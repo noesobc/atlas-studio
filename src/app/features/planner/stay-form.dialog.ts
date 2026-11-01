@@ -35,23 +35,23 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
     <app-modal [eyebrow]="(data.stay ? 'shared.stayForm.eyebrow.edit' : 'shared.stayForm.eyebrow.new') | transloco" [heading]="data.stay ? data.stay.name : ('shared.stayForm.heading' | transloco)">
       <form [formGroup]="form" (ngSubmit)="save()">
         <label class="field">
-          {{ 'shared.itemForm.destination' | transloco }}
-          <select formControlName="destinationId" name="destinationId">
+          <span>{{ 'shared.itemForm.destination' | transloco }} <span class="req" aria-hidden="true">*</span></span>
+          <select formControlName="destinationId" name="destinationId" required>
             @for (d of scenario()?.destinations ?? []; track d.id) {
               <option [value]="d.id">{{ d.name }}</option>
             }
           </select>
         </label>
         <label class="field">
-          {{ 'shared.stayForm.name' | transloco }}
-          <input formControlName="name" name="name" autocomplete="off" [placeholder]="'shared.stayForm.namePlaceholder' | transloco" />
+          <span>{{ 'shared.stayForm.name' | transloco }} <span class="req" aria-hidden="true">*</span></span>
+          <input formControlName="name" name="name" required autocomplete="off" [placeholder]="'shared.stayForm.namePlaceholder' | transloco" />
           @if (form.controls.name.touched && form.controls.name.invalid) {
             <span class="field-error">{{ 'shared.stayForm.nameRequired' | transloco }}</span>
           }
         </label>
         <div class="form-row">
-          <label class="field">{{ 'shared.stayForm.checkInDate' | transloco }}<input type="date" formControlName="checkIn" name="checkIn" autocomplete="off" [min]="trip.startDate" [max]="trip.endDate" /></label>
-          <label class="field" [class.invalid]="form.errors?.['stayDates']">{{ 'shared.stayForm.checkOutDate' | transloco }}<input type="date" formControlName="checkOut" name="checkOut" autocomplete="off" [min]="trip.startDate" [max]="trip.endDate" /></label>
+          <label class="field"><span>{{ 'shared.stayForm.checkInDate' | transloco }} <span class="req" aria-hidden="true">*</span></span><input type="date" formControlName="checkIn" name="checkIn" required autocomplete="off" [min]="trip.startDate" [max]="trip.endDate" /></label>
+          <label class="field" [class.invalid]="form.errors?.['stayDates']"><span>{{ 'shared.stayForm.checkOutDate' | transloco }} <span class="req" aria-hidden="true">*</span></span><input type="date" formControlName="checkOut" name="checkOut" required autocomplete="off" [min]="trip.startDate" [max]="trip.endDate" /></label>
         </div>
         <div class="form-row">
           <label class="field">
@@ -78,7 +78,7 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
           </label>
         </div>
         <div class="field">
-          {{ 'shared.stayForm.location' | transloco }} <small>{{ 'shared.fields.optional' | transloco }}</small>
+          {{ 'shared.stayForm.location' | transloco }}
           <app-place-search [label]="'shared.stayForm.locationLabel' | transloco" [placeholder]="'shared.stayForm.locationPlaceholder' | transloco" (picked)="pick($event)" />
           @if (location(); as l) {
             <small class="location-chip"><app-icon name="pin" /> {{ l.lat.toFixed(4) }}, {{ l.lng.toFixed(4) }}

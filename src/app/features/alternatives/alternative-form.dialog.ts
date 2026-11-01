@@ -24,8 +24,8 @@ export interface AlternativeFormData {
       <form [formGroup]="form" (ngSubmit)="save()">
         <div class="form-row">
           <label class="field">
-            {{ 'studio.alternatives.form.title.' + kind | transloco }}
-            <input formControlName="title" name="title" autocomplete="off" [placeholder]="'studio.alternatives.form.titlePlaceholder.' + kind | transloco" />
+            <span>{{ 'studio.alternatives.form.title.' + kind | transloco }} <span class="req" aria-hidden="true">*</span></span>
+            <input formControlName="title" name="title" required autocomplete="off" [placeholder]="'studio.alternatives.form.titlePlaceholder.' + kind | transloco" />
           </label>
           <label class="field">{{ 'studio.alternatives.form.provider' | transloco }}<input formControlName="provider" name="provider" autocomplete="off" [placeholder]="'studio.alternatives.form.providerPlaceholder.' + kind | transloco" /></label>
         </div>
@@ -40,8 +40,8 @@ export interface AlternativeFormData {
         }
         <div class="form-row wide-first">
           <label class="field">
-            {{ (isStay ? 'studio.alternatives.form.pricePerNight' : 'studio.alternatives.form.pricePerPerson') | transloco }}
-            <input type="number" min="0" step="0.01" formControlName="price" name="price" autocomplete="off" inputmode="decimal" />
+            <span>{{ (isStay ? 'studio.alternatives.form.pricePerNight' : 'studio.alternatives.form.pricePerPerson') | transloco }} <span class="req" aria-hidden="true">*</span></span>
+            <input type="number" min="0" step="0.01" formControlName="price" name="price" required autocomplete="off" inputmode="decimal" />
           </label>
           <label class="field">
             {{ 'shared.fields.currency' | transloco }}
@@ -52,7 +52,7 @@ export interface AlternativeFormData {
             </select>
           </label>
         </div>
-        <label class="field">{{ 'studio.alternatives.form.link' | transloco }} <small>{{ 'shared.fields.optional' | transloco }}</small><input type="url" formControlName="url" name="url" autocomplete="off" placeholder="https://" /></label>
+        <label class="field">{{ 'studio.alternatives.form.link' | transloco }}<input type="url" formControlName="url" name="url" autocomplete="off" placeholder="https://" /></label>
         <div class="form-actions">
           <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
           <button type="submit" class="primary-button">{{ 'shared.actions.save' | transloco }}</button>

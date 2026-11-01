@@ -45,8 +45,8 @@ export interface ScenarioFormData {
           }
         }
         <label class="field">
-          {{ 'shared.scenarioForm.name' | transloco }}
-          <input formControlName="name" name="name" autocomplete="off" [placeholder]="'shared.scenarioForm.namePlaceholder' | transloco" />
+          <span>{{ 'shared.scenarioForm.name' | transloco }} <span class="req" aria-hidden="true">*</span></span>
+          <input formControlName="name" name="name" required autocomplete="off" [placeholder]="'shared.scenarioForm.namePlaceholder' | transloco" />
           @if (form.controls.name.touched && form.controls.name.invalid) {
             <span class="field-error">{{ 'shared.scenarioForm.nameRequired' | transloco }}</span>
           }

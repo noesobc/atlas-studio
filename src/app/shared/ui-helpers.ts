@@ -1,4 +1,4 @@
-import { ExpenseCategory, GeoPoint, ItineraryItem, Trip, TripCover } from '../domain/models';
+import { ExpenseCategory, GeoPoint, ItineraryItem, Trip } from '../domain/models';
 import type { MapMarker } from '../map/trip-map.component';
 import { visitedDestinations } from '../domain/scenario';
 import { IconName } from './icon.component';
@@ -34,15 +34,8 @@ export const CATEGORY_ICONS: Record<ExpenseCategory, IconName> = {
   other: 'receipt',
 };
 
-export const COVER_GRADIENTS: Record<TripCover, string> = {
-  sea: 'linear-gradient(130deg,#26445c,#7ca5a0)',
-  terracotta: 'linear-gradient(130deg,#a15f48,#d8ad82)',
-  sage: 'linear-gradient(130deg,#506c72,#b8c8c1)',
-  night: 'linear-gradient(130deg,#1d2c4a,#6f6aa0)',
-};
-
-/** Cover gradients; their names are translated under `trips.form.covers.<value>`. */
-export const COVERS: { value: TripCover }[] = [{ value: 'sea' }, { value: 'terracotta' }, { value: 'sage' }, { value: 'night' }];
+/** Background behind a trip that has neither a cover photo nor a route to map yet. */
+export const EMPTY_COVER = 'linear-gradient(130deg,#26445c,#7ca5a0)';
 
 /** Markers and line of a trip's route for small, non-interactive map previews. */
 export function routePreview(trip: Trip): { markers: MapMarker[]; route: GeoPoint[]; fit: GeoPoint[] } {

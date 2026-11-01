@@ -302,7 +302,6 @@ function amalfiTrip(): Trip {
     currency: 'EUR',
     budget: { target: 2800, categoryLimits: { stay: 1400, transport: 600 } },
     status: 'planning',
-    cover: 'sea',
     coverImage: AMALFI_PHOTO,
     scenarios: [eq.scenario, co.scenario, av.scenario],
     activeScenarioId: eq.scenario.id,
@@ -331,7 +330,6 @@ function simpleTrip(opts: {
   end: ISODate;
   travelers: number;
   status: Trip['status'];
-  cover: Trip['cover'];
   target: number;
   destinations: Destination[];
   stays: (d: Destination[]) => Stay[];
@@ -368,7 +366,6 @@ function simpleTrip(opts: {
     currency: 'EUR',
     budget: { target: opts.target, categoryLimits: {} },
     status: opts.status,
-    cover: opts.cover,
     scenarios: [scenario],
     activeScenarioId: scenario.id,
     primaryScenarioId: scenario.id,
@@ -544,7 +541,6 @@ function moldovaTrip(): Trip {
     currency: 'EUR',
     budget: { target: 1800, categoryLimits: { stay: 500 } },
     status: 'planning',
-    cover: 'sage',
     scenarios: [base.scenario, north.scenario],
     activeScenarioId: base.scenario.id,
     primaryScenarioId: base.scenario.id,
@@ -572,7 +568,6 @@ export function buildSeedTrips(): Trip[] {
     end: '2027-10-08',
     travelers: 2,
     status: 'confirmed',
-    cover: 'terracotta',
     target: 1400,
     destinations: [dest('Lisbon', 38.7223, -9.1393, 'Portugal'), dest('Sintra', 38.8029, -9.3817, 'Portugal')],
     stays: ([l, s]) => [stay(l.id, 'Memmo Alfama', '2027-10-04', '2027-10-07', 165), stay(s.id, 'Quinta da Capela', '2027-10-07', '2027-10-08', 140)],
@@ -594,7 +589,6 @@ export function buildSeedTrips(): Trip[] {
     end: '2027-04-27',
     travelers: 2,
     status: 'planning',
-    cover: 'night',
     target: 5200,
     destinations: [dest('Tokyo', 35.6762, 139.6503, 'Japan'), dest('Kyoto', 35.0116, 135.7681, 'Japan'), dest('Osaka', 34.6937, 135.5023, 'Japan')],
     stays: ([t, k, o]) => [
@@ -620,7 +614,6 @@ export function buildSeedTrips(): Trip[] {
     end: '2026-05-10',
     travelers: 3,
     status: 'finished',
-    cover: 'sage',
     target: 2100,
     destinations: [dest('Copenhagen', 55.6761, 12.5683, 'Denmark')],
     stays: ([c]) => [stay(c.id, 'Hotel SP34', '2026-05-06', '2026-05-10', 2100, 'DKK')],

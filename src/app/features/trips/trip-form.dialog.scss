@@ -39,23 +39,6 @@
   margin: -8px 0 12px;
 }
 
-.cover-picker {
-  display: flex;
-  gap: 8px;
-
-  button {
-    width: 44px;
-    height: 30px;
-    border-radius: 8px;
-    border: 2px solid transparent;
-
-    &.active {
-      border-color: white;
-      box-shadow: 0 0 0 2px var(--teal);
-    }
-  }
-}
-
 .city-list {
   display: grid;
   gap: 7px;
@@ -228,47 +211,54 @@
   }
 }
 
-.photo-field > span small {
-  color: var(--muted);
-  font-weight: 400;
-}
-
-.photo-box {
-  display: grid;
-  grid-template-columns: 160px 1fr;
-  gap: 12px;
+// Empty: a full-width area that is itself the upload button.
+.photo-drop {
+  display: flex;
   align-items: center;
-}
-
-.photo-preview,
-.photo-empty {
-  width: 160px;
-  aspect-ratio: 16 / 9;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 96px;
+  border: 1px dashed #b9c8c5;
   border-radius: 10px;
-  border: 1px solid var(--line);
-}
-
-.photo-preview {
-  object-fit: cover;
-  display: block;
-}
-
-.photo-empty {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 4px;
-  padding: 8px;
-  text-align: center;
-  font-size: 11px;
-  font-weight: 400;
-  color: var(--muted);
   background: var(--ivory);
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
 
   .icon {
     width: 16px;
     color: var(--teal-700);
   }
+
+  &:hover {
+    border-color: var(--teal);
+    background: #f2f8f6;
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--teal-700);
+    outline-offset: 2px;
+  }
+
+  &.busy {
+    cursor: progress;
+    opacity: 0.7;
+  }
+}
+
+// With a photo: full-width preview, actions underneath.
+.photo-preview {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 7;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--line);
 }
 
 .photo-actions {
@@ -288,11 +278,5 @@
   &.busy {
     cursor: progress;
     opacity: 0.7;
-  }
-}
-
-@media (max-width: 480px) {
-  .photo-box {
-    grid-template-columns: 1fr;
   }
 }

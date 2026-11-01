@@ -60,8 +60,8 @@ export interface BookingData {
           <form [formGroup]="paymentForm" (ngSubmit)="addPayment(r.id)">
             <div class="subhead">{{ 'shared.booking.addPayment' | transloco }}</div>
             <div class="form-row three">
-              <label class="field">{{ 'shared.booking.concept' | transloco }}<input formControlName="concept" name="concept" autocomplete="off" /></label>
-              <label class="field">{{ 'shared.booking.amount' | transloco }}<input type="number" min="0" step="0.01" formControlName="amount" name="amount" autocomplete="off" inputmode="decimal" /></label>
+              <label class="field"><span>{{ 'shared.booking.concept' | transloco }} <span class="req" aria-hidden="true">*</span></span><input formControlName="concept" name="concept" required autocomplete="off" /></label>
+              <label class="field"><span>{{ 'shared.booking.amount' | transloco }} <span class="req" aria-hidden="true">*</span></span><input type="number" min="0" step="0.01" formControlName="amount" name="amount" required autocomplete="off" inputmode="decimal" /></label>
               <label class="field">{{ 'shared.booking.dueDate' | transloco }}<input type="date" formControlName="dueDate" name="dueDate" autocomplete="off" /></label>
             </div>
             <div class="form-actions">
@@ -73,11 +73,11 @@ export interface BookingData {
         } @else {
           <form [formGroup]="form" (ngSubmit)="reserve()">
             <div class="form-row">
-              <label class="field">{{ 'studio.alternatives.form.provider' | transloco }}<input formControlName="provider" name="provider" autocomplete="off" [placeholder]="'shared.booking.providerPlaceholder' | transloco" /></label>
-              <label class="field">{{ 'shared.booking.code' | transloco }} <small>{{ 'shared.fields.optional' | transloco }}</small><input formControlName="code" name="code" autocomplete="off" /></label>
+              <label class="field"><span>{{ 'studio.alternatives.form.provider' | transloco }} <span class="req" aria-hidden="true">*</span></span><input formControlName="provider" name="provider" required autocomplete="off" [placeholder]="'shared.booking.providerPlaceholder' | transloco" /></label>
+              <label class="field">{{ 'shared.booking.code' | transloco }}<input formControlName="code" name="code" autocomplete="off" /></label>
             </div>
             <div class="form-row wide-first">
-              <label class="field">{{ 'shared.booking.confirmedAmount' | transloco }}<input type="number" min="0" step="0.01" formControlName="amount" name="amount" autocomplete="off" inputmode="decimal" /></label>
+              <label class="field"><span>{{ 'shared.booking.confirmedAmount' | transloco }} <span class="req" aria-hidden="true">*</span></span><input type="number" min="0" step="0.01" formControlName="amount" name="amount" required autocomplete="off" inputmode="decimal" /></label>
               <label class="field">
                 {{ 'shared.fields.currency' | transloco }}
                 <select formControlName="currency" name="currency">

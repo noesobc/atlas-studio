@@ -677,3 +677,10 @@ body.is-resizing {
     gap: 0;
   }
 }
+
+/** Required-field marker next to a label (the input carries `required`). */
+.req {
+  color: var(--danger);
+  font-weight: 700;
+  margin-left: 2px;
+}

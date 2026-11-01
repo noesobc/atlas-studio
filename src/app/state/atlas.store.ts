@@ -22,7 +22,6 @@ import {
   Scenario,
   Stay,
   Trip,
-  TripCover,
   TripStatus,
 } from '../domain/models';
 import { convert, DEFAULT_RATES, ExchangeRates } from '../domain/money';
@@ -49,14 +48,13 @@ export interface NewTripDraft {
   travelers: number;
   currency: CurrencyCode;
   target: number;
-  cover: TripCover;
   /** Cover photo as a data URL (already resized); optional. */
   coverImage?: string;
   /** Ordered stops. Only stops with nights get a dated stay; day trips never do. */
   route: { name: string; lat: number; lng: number; country?: string; nights: number | null; dayTrip?: boolean }[];
 }
 
-export type TripInfoPatch = Partial<Pick<Trip, 'name' | 'country' | 'startDate' | 'endDate' | 'travelers' | 'currency' | 'status' | 'cover' | 'coverImage'>> & {
+export type TripInfoPatch = Partial<Pick<Trip, 'name' | 'country' | 'startDate' | 'endDate' | 'travelers' | 'currency' | 'status' | 'coverImage'>> & {
   target?: number;
 };
 
@@ -303,7 +301,6 @@ export class AtlasStore {
       currency: draft.currency,
       budget: { target: draft.target, categoryLimits: {} },
       status: 'planning',
-      cover: draft.cover,
       coverImage: draft.coverImage,
       scenarios: [scenario],
       activeScenarioId: scenario.id,

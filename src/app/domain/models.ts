@@ -51,8 +51,7 @@ export interface Trip {
   currency: CurrencyCode;
   budget: Budget;
   status: TripStatus;
-  /** Visual theme for cards when there is no cover image. */
-  cover: TripCover;
+  /** Cover photo (data URL); without it the trip shows a map of its route. */
   coverImage?: string;
   scenarios: Scenario[];
   activeScenarioId: ID;
@@ -64,7 +63,6 @@ export interface Trip {
   updatedAt: string;
 }
 
-export type TripCover = 'sea' | 'terracotta' | 'sage' | 'night';
 
 export interface Budget {
   /** Target total, in the trip currency. */

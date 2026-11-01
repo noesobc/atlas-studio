@@ -6,13 +6,12 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Va
 import { GeoResult } from '../../core/geocoding.service';
 import { compressCoverImage, CoverImageError, ImageError } from '../../core/image';
 import { addDays, diffDays, today } from '../../domain/dates';
-import { CurrencyCode, Trip, TripCover, TripStatus } from '../../domain/models';
+import { CurrencyCode, Trip, TripStatus } from '../../domain/models';
 import { CURRENCIES } from '../../domain/money';
 import { DirtyAware } from '../../shared/dialog/close-guard';
 import { ModalComponent } from '../../shared/dialog/modal.component';
 import { IconComponent } from '../../shared/icon.component';
 import { PlaceSearchComponent } from '../../shared/place-search.component';
-import { COVER_GRADIENTS, COVERS } from '../../shared/ui-helpers';
 import { AtlasStore } from '../../state/atlas.store';
 import { PluralPipe } from '../../shared/pipes';
 
@@ -55,8 +54,8 @@ function dateOrder(group: AbstractControl): ValidationErrors | null {
       @if (step() === 1) {
         <form [formGroup]="form" (ngSubmit)="next()">
           <label class="field">
-            {{ 'trips.form.name' | transloco }}
-            <input formControlName="name" name="name" autocomplete="off" [placeholder]="'trips.form.namePlaceholder' | transloco" />
+            <span>{{ 'trips.form.name' | transloco }} <span class="req" aria-hidden="true">*</span></span>
+            <input formControlName="name" name="name" required autocomplete="off" [placeholder]="'trips.form.namePlaceholder' | transloco" />
             @if (form.controls.name.touched && form.controls.name.invalid) {
               <span class="field-error">{{ 'trips.form.nameRequired' | transloco }}</span>
             }
@@ -64,14 +63,14 @@ function dateOrder(group: AbstractControl): ValidationErrors | null {
           <div class="form-row">
             <label class="field">{{ 'trips.form.country' | transloco }}<input formControlName="country" name="country" autocomplete="off" [placeholder]="'trips.form.countryPlaceholder' | transloco" /></label>
             <label class="field">
-              {{ 'trips.form.travelers' | transloco }}
-              <input type="number" min="1" formControlName="travelers" name="travelers" autocomplete="off" inputmode="numeric" />
+              <span>{{ 'trips.form.travelers' | transloco }} <span class="req" aria-hidden="true">*</span></span>
+              <input type="number" min="1" formControlName="travelers" name="travelers" required autocomplete="off" inputmode="numeric" />
             </label>
           </div>
           <div class="form-row">
-            <label class="field">{{ 'trips.form.startDate' | transloco }}<input type="date" formControlName="startDate" name="startDate" autocomplete="off" /></label>
+            <label class="field"><span>{{ 'trips.form.startDate' | transloco }} <span class="req" aria-hidden="true">*</span></span><input type="date" formControlName="startDate" name="startDate" required autocomplete="off" /></label>
             <label class="field" [class.invalid]="form.errors?.['dateOrder']">
-              {{ 'trips.form.endDate' | transloco }}<input type="date" formControlName="endDate" name="endDate" autocomplete="off" />
+              <span>{{ 'trips.form.endDate' | transloco }} <span class="req" aria-hidden="true">*</span></span><input type="date" formControlName="endDate" name="endDate" required autocomplete="off" />
             </label>
           </div>
           @if (form.errors?.['dateOrder']) {
@@ -79,7 +78,7 @@ function dateOrder(group: AbstractControl): ValidationErrors | null {
           }
           <div class="form-row wide-first">
             <label class="field">
-              {{ 'trips.form.target' | transloco }} <small>{{ 'shared.fields.optional' | transloco }}</small>
+              {{ 'trips.form.target' | transloco }}
               <input type="number" min="0" formControlName="target" name="target" autocomplete="off" inputmode="decimal" placeholder="2800" />
             </label>
             <label class="field">
@@ -102,43 +101,28 @@ function dateOrder(group: AbstractControl): ValidationErrors | null {
             </label>
           }
           <div class="field photo-field" role="group" aria-labelledby="cover-photo-label" aria-describedby="cover-photo-hint">
-            <span id="cover-photo-label">{{ 'trips.form.photo.label' | transloco }} <small>{{ 'shared.fields.optional' | transloco }}</small></span>
-            <div class="photo-box">
-              @if (coverImage(); as src) {
-                <img class="photo-preview" [src]="src" [alt]="'trips.form.photo.previewAlt' | transloco" />
-              } @else {
-                <div class="photo-empty"><app-icon name="map" /> {{ 'trips.form.photo.fallback' | transloco }}</div>
-              }
+            <span id="cover-photo-label">{{ 'trips.form.photo.label' | transloco }}</span>
+            @if (coverImage(); as src) {
+              <img class="photo-preview" [src]="src" [alt]="'trips.form.photo.previewAlt' | transloco" />
               <div class="photo-actions">
                 <label class="secondary-button file-button" [class.busy]="processingPhoto()">
-                  <input type="file" class="sr-only" name="coverPhoto" accept="image/*" [disabled]="processingPhoto()" (change)="pickPhoto($event)" />
-                  <app-icon name="plus" />
-                  {{ (processingPhoto() ? 'trips.form.photo.processing' : coverImage() ? 'trips.form.photo.change' : 'trips.form.photo.upload') | transloco }}
+                  <input type="file" class="sr-only" name="coverPhoto" accept="image/*" aria-describedby="cover-photo-hint" [disabled]="processingPhoto()" (change)="pickPhoto($event)" />
+                  <app-icon name="refresh" />
+                  {{ (processingPhoto() ? 'trips.form.photo.processing' : 'trips.form.photo.change') | transloco }}
                 </label>
-                @if (coverImage()) {
-                  <button type="button" class="ghost-button" (click)="removePhoto()"><app-icon name="trash" /> {{ 'trips.form.photo.remove' | transloco }}</button>
-                }
+                <button type="button" class="secondary-button" (click)="removePhoto()"><app-icon name="trash" /> {{ 'trips.form.photo.remove' | transloco }}</button>
               </div>
-            </div>
+            } @else {
+              <label class="photo-drop" [class.busy]="processingPhoto()">
+                <input type="file" class="sr-only" name="coverPhoto" accept="image/*" aria-describedby="cover-photo-hint" [disabled]="processingPhoto()" (change)="pickPhoto($event)" />
+                <app-icon name="plus" />
+                <span>{{ (processingPhoto() ? 'trips.form.photo.processing' : 'trips.form.photo.upload') | transloco }}</span>
+              </label>
+            }
             <small id="cover-photo-hint">{{ 'trips.form.photo.hint' | transloco }}</small>
             @if (photoError(); as err) {
               <span class="field-error" role="alert">{{ 'trips.form.photo.error.' + err | transloco }}</span>
             }
-          </div>
-          <div class="field">
-            {{ 'trips.form.cover' | transloco }}
-            <div class="cover-picker">
-              @for (c of covers; track c.value) {
-                <button
-                  type="button"
-                  [style.background]="gradients[c.value]"
-                  [class.active]="form.controls.cover.value === c.value"
-                  (click)="form.controls.cover.setValue(c.value)"
-                  [attr.aria-label]="'trips.form.covers.' + c.value | transloco"
-                  [title]="'trips.form.covers.' + c.value | transloco"
-                ></button>
-              }
-            </div>
           </div>
           <button class="primary-button full" type="submit">
             {{ (editing ? 'shared.actions.saveChanges' : 'trips.form.toRoute') | transloco }} <app-icon name="arrow" />
@@ -217,8 +201,6 @@ export class TripFormDialog implements DirtyAware {
   protected readonly editing = this.data?.trip;
   protected readonly step = signal<1 | 2>(1);
   protected readonly currencies = CURRENCIES;
-  protected readonly covers = COVERS;
-  protected readonly gradients = COVER_GRADIENTS;
   protected readonly route = signal<RouteStop[]>([]);
   /** Cover photo as a data URL (or the sample's URL); null shows the route map instead. */
   protected readonly coverImage = signal<string | null>(this.editing?.coverImage ?? null);
@@ -256,7 +238,6 @@ export class TripFormDialog implements DirtyAware {
       travelers: [this.editing?.travelers ?? 2, [Validators.required, Validators.min(1)]],
       target: [this.editing?.budget.target ?? (null as number | null)],
       currency: [(this.editing?.currency ?? 'EUR') as CurrencyCode],
-      cover: [(this.editing?.cover ?? 'sea') as TripCover],
       status: [(this.editing?.status ?? 'planning') as TripStatus],
     },
     { validators: dateOrder },
@@ -294,7 +275,6 @@ export class TripFormDialog implements DirtyAware {
         endDate: v.endDate,
         travelers: v.travelers,
         currency: v.currency,
-        cover: v.cover,
         coverImage: this.coverImage() ?? undefined,
         status: v.status,
         target: v.target ?? 0,
@@ -340,7 +320,6 @@ export class TripFormDialog implements DirtyAware {
       travelers: v.travelers,
       currency: v.currency,
       target: v.target ?? 0,
-      cover: v.cover,
       coverImage: this.coverImage() ?? undefined,
       route: this.route().map((c) => ({ name: c.name, lat: c.lat, lng: c.lng, country: c.country, nights: c.dayTrip ? null : c.nights, dayTrip: c.dayTrip })),
     });

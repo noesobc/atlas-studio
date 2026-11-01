@@ -9,7 +9,7 @@ import { IconComponent } from '../../shared/icon.component';
 import { MoneyPipe, RangePipe, PluralPipe } from '../../shared/pipes';
 import { tripCountries } from '../../domain/scenario';
 import { TripMapComponent } from '../../map/trip-map.component';
-import { COVER_GRADIENTS, routePreview } from '../../shared/ui-helpers';
+import { EMPTY_COVER, routePreview } from '../../shared/ui-helpers';
 import { AtlasStore } from '../../state/atlas.store';
 import { TripActions } from '../trips/trip-actions.service';
 import { TripCardComponent } from '../trips/trip-card.component';
@@ -57,7 +57,7 @@ export class DashboardPage {
 
   protected readonly heroBackground = computed(() => {
     const t = this.next();
-    return t && !t.coverImage ? COVER_GRADIENTS[t.cover] : null;
+    return t && !t.coverImage ? EMPTY_COVER : null;
   });
 
   protected readonly countdown = computed(() => {

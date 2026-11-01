@@ -32,6 +32,7 @@ let nextListId = 0;
         spellcheck="false"
         [attr.aria-label]="label() || placeholder() || ('shared.placeSearch.placeholder' | transloco)"
         [attr.aria-controls]="listId"
+        [attr.aria-required]="required() || null"
         [attr.aria-activedescendant]="open() && results().length ? listId + '-' + highlighted() : null"
         [placeholder]="placeholder() || ('shared.placeSearch.placeholder' | transloco)"
         [value]="text()"
@@ -81,6 +82,8 @@ export class PlaceSearchComponent {
   readonly label = input('');
   protected readonly listId = `place-list-${++nextListId}`;
   readonly initial = input('');
+  /** Marks the field as required for assistive tech (the form shows the asterisk). */
+  readonly required = input(false);
   readonly picked = output<GeoResult>();
 
   protected readonly text = signal('');

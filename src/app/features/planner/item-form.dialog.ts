@@ -70,8 +70,8 @@ function timeOrder(zones: () => ZonePair) {
 
         <div class="form-row wide-first">
           <label class="field">
-            {{ 'shared.fields.title' | transloco }}
-            <input formControlName="title" name="title" autocomplete="off" [placeholder]="'shared.itemForm.titlePlaceholder' | transloco" />
+            <span>{{ 'shared.fields.title' | transloco }} <span class="req" aria-hidden="true">*</span></span>
+            <input formControlName="title" name="title" required autocomplete="off" [placeholder]="'shared.itemForm.titlePlaceholder' | transloco" />
             @if (form.controls.title.touched && form.controls.title.invalid) {
               <span class="field-error">{{ 'shared.itemForm.titleRequired' | transloco }}</span>
             }

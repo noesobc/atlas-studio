@@ -27,15 +27,15 @@ export interface DestinationFormData {
     >
       <form [formGroup]="form" (ngSubmit)="save()">
         <div class="field">
-          {{ 'shared.destinationForm.place' | transloco }}
-          <app-place-search [label]="'shared.destinationForm.placeLabel' | transloco" [initial]="data.destination?.name ?? ''" [placeholder]="'shared.destinationForm.placePlaceholder' | transloco" (picked)="pick($event)" />
+          <span>{{ 'shared.destinationForm.place' | transloco }} <span class="req" aria-hidden="true">*</span></span>
+          <app-place-search [required]="true" [label]="'shared.destinationForm.placeLabel' | transloco" [initial]="data.destination?.name ?? ''" [placeholder]="'shared.destinationForm.placePlaceholder' | transloco" (picked)="pick($event)" />
           @if (point(); as p) {
             <small class="location-chip"><app-icon name="pin" /> {{ p.lat.toFixed(4) }}, {{ p.lng.toFixed(4) }}</small>
           } @else if (submitted()) {
             <span class="field-error">{{ 'shared.destinationForm.pickFromList' | transloco }}</span>
           }
         </div>
-        <label class="field">{{ 'shared.destinationForm.displayName' | transloco }}<input formControlName="name" name="name" autocomplete="off" /></label>
+        <label class="field"><span>{{ 'shared.destinationForm.displayName' | transloco }} <span class="req" aria-hidden="true">*</span></span><input formControlName="name" name="name" required autocomplete="off" /></label>
         <label class="check-field">
           <input type="checkbox" formControlName="dayTrip" name="dayTrip" />
           <span><strong>{{ 'studio.route.dayTrip' | transloco }}</strong><small>{{ 'shared.destinationForm.dayTripHint' | transloco }}</small></span>
