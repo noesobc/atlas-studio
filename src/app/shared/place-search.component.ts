@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { GeocodingService, GeoResult } from '../core/geocoding.service';
 import { IconComponent } from './icon.component';
@@ -7,7 +8,7 @@ let nextListId = 0;
 /** Text input with place suggestions (offline gazetteer + OpenStreetMap Nominatim). */
 @Component({
   selector: 'app-place-search',
-  imports: [IconComponent],
+  imports: [TranslocoPipe, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display: block; position: relative; }
@@ -29,10 +30,10 @@ let nextListId = 0;
         type="text"
         autocomplete="off"
         spellcheck="false"
-        [attr.aria-label]="label() || placeholder()"
+        [attr.aria-label]="label() || placeholder() || ('shared.placeSearch.placeholder' | transloco)"
         [attr.aria-controls]="listId"
         [attr.aria-activedescendant]="open() && results().length ? listId + '-' + highlighted() : null"
-        [placeholder]="placeholder()"
+        [placeholder]="placeholder() || ('shared.placeSearch.placeholder' | transloco)"
         [value]="text()"
         (input)="onInput($any($event.target).value)"
         (focus)="open.set(text().length > 1)"
@@ -47,7 +48,7 @@ let nextListId = 0;
       />
     </div>
     @if (open()) {
-      <div class="suggestions" role="listbox" [id]="listId" [attr.aria-label]="label() || placeholder()" [attr.aria-busy]="loading()">
+      <div class="suggestions" role="listbox" [id]="listId" [attr.aria-label]="label() || placeholder() || ('shared.placeSearch.placeholder' | transloco)" [attr.aria-busy]="loading()">
         @for (r of results(); track r.label + $index) {
           <button
             type="button"
@@ -62,11 +63,11 @@ let nextListId = 0;
           </button>
         }
         @if (loading()) {
-          <div class="state" role="status">Buscando en OpenStreetMap…</div>
+          <div class="state" role="status">{{ 'shared.placeSearch.searching' | transloco }}</div>
         } @else if (error() && !results().length) {
-          <div class="state" role="status">Sin conexión con el buscador. Prueba con una ciudad conocida.</div>
+          <div class="state" role="status">{{ 'shared.placeSearch.offline' | transloco }}</div>
         } @else if (!results().length) {
-          <div class="state" role="status">Sin resultados</div>
+          <div class="state" role="status">{{ 'shared.placeSearch.empty' | transloco }}</div>
         }
       </div>
     }
@@ -74,7 +75,8 @@ let nextListId = 0;
 })
 export class PlaceSearchComponent {
   private readonly geo = inject(GeocodingService);
-  readonly placeholder = input('Buscar un lugar…');
+  /** Defaults to a generic "Search for a place…". */
+  readonly placeholder = input('');
   /** Accessible name; defaults to the placeholder. */
   readonly label = input('');
   protected readonly listId = `place-list-${++nextListId}`;

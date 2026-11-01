@@ -9,7 +9,7 @@
     <div class="heading-actions calendar-heading-actions">
       @if (trip.scenarios.length > 1) {
       <label>
-        Escenario · {{ store.summary()?.total ?? 0 | money: trip.currency }}
+        {{ 'calendar.scenarioLabel' | transloco: { total: (store.summary()?.total ?? 0 | money: trip.currency) } }}
         <select [value]="trip.activeScenarioId" (change)="store.setActiveScenario($any($event.target).value)">
           @for (s of trip.scenarios; track s.id) {
             <option [value]="s.id" [selected]="s.id === trip.activeScenarioId">{{ s.name }}</option>
@@ -17,25 +17,25 @@
         </select>
       </label>
       }
-      <button class="primary-button collapse-mobile" (click)="addActivity()"><app-icon name="plus" /> Añadir actividad</button>
+      <button class="primary-button collapse-mobile" (click)="addActivity()"><app-icon name="plus" /> {{ 'calendar.addActivity' | transloco }}</button>
     </div>
   </div>
 
   <div class="calendar-toolbar">
-    <div class="view-tabs" role="group" aria-label="Vista del calendario">
+    <div class="view-tabs" role="group" [attr.aria-label]="'calendar.viewLabel' | transloco">
       @for (v of views; track v.value) {
-        <button type="button" [class.active]="view() === v.value" [attr.aria-pressed]="view() === v.value" (click)="setView(v.value)">{{ v.label }}</button>
+        <button type="button" [class.active]="view() === v.value" [attr.aria-pressed]="view() === v.value" (click)="setView(v.value)">{{ 'calendar.views.' + v.value | transloco }}</button>
       }
     </div>
     <div class="week-nav">
-      <button (click)="shift(-1)" aria-label="Anterior"><app-icon name="chevron-left" /></button>
+      <button (click)="shift(-1)" [attr.aria-label]="'calendar.previous' | transloco"><app-icon name="chevron-left" /></button>
       <strong>{{ navLabel() }}</strong>
-      <button (click)="shift(1)" aria-label="Siguiente"><app-icon name="chevron" /></button>
+      <button (click)="shift(1)" [attr.aria-label]="'calendar.next' | transloco"><app-icon name="chevron" /></button>
     </div>
     <div class="calendar-toolbar-actions">
-      <button class="secondary-button" (click)="goToday()">{{ todayInTrip() ? 'Hoy' : 'Inicio del viaje' }}</button>
+      <button class="secondary-button" (click)="goToday()">{{ (todayInTrip() ? 'calendar.today' : 'calendar.tripStart') | transloco }}</button>
       <button class="map-toggle" [class.active]="mapOpen()" (click)="toggleMap()">
-        <app-icon name="map" /> {{ mapOpen() ? 'Ocultar mapa' : 'Mostrar mapa' }}
+        <app-icon name="map" /> {{ (mapOpen() ? 'calendar.hideMap' : 'calendar.showMap') | transloco }}
       </button>
     </div>
   </div>
@@ -46,7 +46,7 @@
       <div class="inspector-copy">
         <strong>{{ item.title }}</strong>
         <span>
-          {{ item.date ? (item.date | day: 'long') : 'Sin fecha' }} · {{ timeLabel(item) }}
+          {{ item.date ? (item.date | day: 'long') : ('shared.noDate' | transloco) }} · {{ timeLabel(item) }}
           @if (item.location) {
             · {{ item.location.name }}
           }
@@ -57,10 +57,10 @@
       }
       <b>{{ item.cost.amount * item.quantity | money: item.cost.currency }}</b>
       <div class="inspector-actions">
-        <button class="secondary-button" (click)="edit(item)"><app-icon name="edit" /> Editar</button>
-        <button class="icon-button plain" (click)="planner.booking('item', item.id)" title="Reserva y pagos" aria-label="Reserva y pagos"><app-icon name="ticket" /></button>
-        <button class="icon-button plain" (click)="planner.deleteItem(item); selectedItemId.set(null)" title="Eliminar" aria-label="Eliminar"><app-icon name="trash" /></button>
-        <button class="icon-button plain" (click)="selectedItemId.set(null)" aria-label="Cerrar"><app-icon name="close" /></button>
+        <button class="secondary-button" (click)="edit(item)"><app-icon name="edit" /> {{ 'shared.actions.edit' | transloco }}</button>
+        <button class="icon-button plain" (click)="planner.booking('item', item.id)" [title]="'studio.agenda.bookingAndPayments' | transloco" [attr.aria-label]="'studio.agenda.bookingAndPayments' | transloco"><app-icon name="ticket" /></button>
+        <button class="icon-button plain" (click)="planner.deleteItem(item); selectedItemId.set(null)" [title]="'shared.actions.delete' | transloco" [attr.aria-label]="'shared.actions.delete' | transloco"><app-icon name="trash" /></button>
+        <button class="icon-button plain" (click)="selectedItemId.set(null)" [attr.aria-label]="'shared.actions.close' | transloco"><app-icon name="close" /></button>
       </div>
     </div>
   }
@@ -72,7 +72,7 @@
           <span></span>
           @for (col of columns(); track col.date) {
             <button [class.today]="col.date === selectedDate()" [class.outside]="!col.inTrip" (click)="selectedDate.set(col.date)" (dblclick)="openDay(col.date)">
-              <small>{{ col.inTrip ? 'DÍA ' + col.dayNumber : 'FUERA DEL VIAJE' }}</small>
+              <small>{{ col.inTrip ? ('calendar.dayCaps' | transloco: { n: col.dayNumber }) : ('calendar.outsideTrip' | transloco) }}</small>
               <strong>{{ col.label }}</strong>
               @if (col.destination) {
                 <em>{{ col.destination }}</em>
@@ -82,25 +82,25 @@
         </div>
 
         <div class="calendar-legend">
-          <span><i class="legend-transport"></i>Transporte</span>
-          <span><i class="legend-stay"></i>Alojamiento</span>
-          <span><i class="legend-food"></i>Comidas</span>
-          <span><i class="legend-activity"></i>Actividades</span>
-          <small>Arrastra un plan para cambiar día u hora · doble clic en un hueco para crear</small>
+          <span><i class="legend-transport"></i>{{ 'shared.categories.transport' | transloco }}</span>
+          <span><i class="legend-stay"></i>{{ 'shared.categories.stay' | transloco }}</span>
+          <span><i class="legend-food"></i>{{ 'calendar.legend.food' | transloco }}</span>
+          <span><i class="legend-activity"></i>{{ 'shared.categories.activity' | transloco }}</span>
+          <small>{{ 'calendar.legend.hint' | transloco }}</small>
         </div>
 
         @for (c of visibleConflicts(); track c.first.id + c.second.id) {
           <div class="conflict-notice">
             <app-icon name="warning" />
             <div>
-              <strong>Conflicto de horario el {{ c.date | day: 'weekday' }} {{ c.date | day: 'day' }}</strong>
-              <span>«{{ c.first.title }}» termina a las {{ c.first.endTime }} y «{{ c.second.title }}» comienza a las {{ c.second.startTime }}.</span>
+              <strong>{{ 'calendar.conflict.title' | transloco: { date: (c.date | day: 'long') } }}</strong>
+              <span>{{ 'calendar.conflict.message' | transloco: { first: c.first.title, end: c.first.endTime, second: c.second.title, start: c.second.startTime } }}</span>
             </div>
             <span class="conflict-actions">
               @if (stayEventOf(c.first) ?? stayEventOf(c.second); as se) {
-                <button (click)="planner.editStay({ stay: se.stay })">Cambiar hora de {{ se.moment === 'in' ? 'check-in' : 'check-out' }}</button>
+                <button (click)="planner.editStay({ stay: se.stay })">{{ (se.moment === 'in' ? 'calendar.conflict.changeCheckIn' : 'calendar.conflict.changeCheckOut') | transloco }}</button>
               }
-              <button (click)="store.resolveConflicts(c.date)">Ajustar horarios</button>
+              <button (click)="store.resolveConflicts(c.date)">{{ 'calendar.conflict.resolve' | transloco }}</button>
             </span>
           </div>
         }
@@ -149,14 +149,14 @@
                   [attr.aria-label]="eventTooltip(ev)"
                 >
                   @if (ev.conflict) {
-                    <span class="conflict-badge"><app-icon name="warning" /> Conflicto</span>
+                    <span class="conflict-badge"><app-icon name="warning" /> {{ 'calendar.conflict.badge' | transloco }}</span>
                   }
                   <div class="ev-title"><app-icon [name]="stayEventOf(ev.item) ? 'hotel' : icon(ev.item)" /><strong>{{ ev.item.title }}</strong></div>
                   <span>
                     @switch (ev.part) {
-                      @case ('departure') { Sale {{ ev.item.startTime }} · llega {{ ev.item.endDate | day: 'short' }} }
-                      @case ('arrival') { Llega {{ ev.item.endTime }} · salió {{ ev.item.date | day: 'short' }} }
-                      @case ('through') { En camino }
+                      @case ('departure') { {{ 'calendar.segment.departure' | transloco: { time: ev.item.startTime, date: (ev.item.endDate | day: 'short') } }} }
+                      @case ('arrival') { {{ 'calendar.segment.arrival' | transloco: { time: ev.item.endTime, date: (ev.item.date | day: 'short') } }} }
+                      @case ('through') { {{ 'calendar.segment.through' | transloco }} }
                       @default { {{ ev.height < 58 ? ev.item.startTime : timeLabel(ev.item) }} }
                     }
                   </span>
@@ -170,7 +170,7 @@
         </div>
       } @else {
         <div class="month-calendar">
-          @for (d of ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM']; track d) {
+          @for (d of weekdays(); track d) {
             <strong class="month-weekday">{{ d }}</strong>
           }
           @for (cell of monthCells(); track cell.date) {
@@ -187,7 +187,7 @@
               (click)="selectedDate.set(cell.date)"
               (dblclick)="openDay(cell.date)"
             >
-              <button type="button" class="month-num" (click)="$event.stopPropagation(); openDay(cell.date)" [attr.aria-label]="'Abrir el día ' + (cell.date | day: 'long')">{{ cell.day }}</button>
+              <button type="button" class="month-num" (click)="$event.stopPropagation(); openDay(cell.date)" [attr.aria-label]="'calendar.openDay' | transloco: { date: (cell.date | day: 'long') }">{{ cell.day }}</button>
               @for (item of cell.items; track item.id) {
                 <button
                   type="button"
@@ -201,14 +201,14 @@
                   (dblclick)="edit(item, $event)"
                 >
                   @if (item.date !== cell.date) {
-                    Llega {{ item.endTime }} · {{ item.title }}
+                    {{ 'calendar.arrivesAt' | transloco: { time: item.endTime, title: item.title } }}
                   } @else {
                     {{ item.startTime ? item.startTime + ' · ' : '' }}{{ item.title }}
                   }
                 </button>
               }
               @if (cell.more) {
-                <button class="more" (click)="$event.stopPropagation(); openDay(cell.date)">+{{ cell.more }} más</button>
+                <button class="more" (click)="$event.stopPropagation(); openDay(cell.date)">{{ cell.more | plural: 'more' }}</button>
               }
             </div>
           }
@@ -217,11 +217,11 @@
     </div>
 
     @if (mapOpen()) {
-      <div class="handle-map" appResizeHandle aria-label="Ajustar ancho del mapa" [valueNow]="layout.calendarMap()" [valueMin]="260" (resized)="resizeMap($event)" (reset)="layout.calendarMap.set(defaults.calendarMap)"></div>
+      <div class="handle-map" appResizeHandle [attr.aria-label]="'calendar.resizeMap' | transloco" [valueNow]="layout.calendarMap()" [valueMin]="260" (resized)="resizeMap($event)" (reset)="layout.calendarMap.set(defaults.calendarMap)"></div>
       <app-trip-map class="calendar-map" [markers]="mapMarkers()" [route]="mapRoute()" [fit]="mapFit()" [focus]="mapFocus()" (markerClick)="onMapMarker($event)">
         <div class="map-overlay-label">
-          <span>UBICACIONES</span>
-          <strong>{{ selectedDayNumber() > 0 ? 'Día ' + selectedDayNumber() + ' · ' : '' }}{{ selectedDate() | day: 'dayMonth' }}</strong>
+          <span>{{ 'calendar.locations' | transloco }}</span>
+          <strong>{{ selectedDayNumber() > 0 ? ('studio.dayNumber' | transloco: { n: selectedDayNumber() }) + ' · ' : '' }}{{ selectedDate() | day: 'dayMonth' }}</strong>
         </div>
       </app-trip-map>
     }

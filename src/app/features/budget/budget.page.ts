@@ -1,3 +1,5 @@
+import { TranslocoPipe } from '@jsverse/transloco';
+import { PercentPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BudgetLine, LINE_STATUS_LABELS, LineStatus } from '../../domain/budget';
@@ -23,7 +25,7 @@ const CATEGORY_COLORS: Record<ExpenseCategory, string> = {
 
 @Component({
   selector: 'app-budget-page',
-  imports: [PluralPipe, IconComponent, MoneyPipe, RangePipe, DayPipe, RouterLink, ClickOutsideDirective, MenuDirective],
+  imports: [TranslocoPipe, PercentPipe, PluralPipe, IconComponent, MoneyPipe, RangePipe, DayPipe, RouterLink, ClickOutsideDirective, MenuDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './budget.page.scss',
   templateUrl: './budget.page.html',

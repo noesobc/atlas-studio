@@ -1,1 +1,862 @@
-{}
+{
+  "shared": {
+    "noDate": "No date",
+    "allDay": "All day",
+    "checkIn": "Check-in",
+    "checkOut": "Check-out",
+    "duration": {
+      "hm": "{{h}}h {{m}}m",
+      "h": "{{h}}h",
+      "m": "{{m}}m"
+    },
+    "categories": {
+      "stay": "Accommodation",
+      "transport": "Transport",
+      "activity": "Activities",
+      "food": "Food & drink",
+      "other": "Other"
+    },
+    "itemTypes": {
+      "transport": "Transport",
+      "activity": "Activity",
+      "food": "Food",
+      "other": "Other"
+    },
+    "transportModes": {
+      "flight": "Flight",
+      "train": "Train",
+      "bus": "Bus",
+      "car": "Car",
+      "ferry": "Ferry",
+      "transfer": "Transfer",
+      "other": "Other"
+    },
+    "tripStatus": {
+      "planning": "Planning",
+      "confirmed": "Confirmed",
+      "finished": "Finished"
+    },
+    "lineStatus": {
+      "estimated": "Estimated",
+      "reserved": "Booked",
+      "paid": "Paid"
+    },
+    "currencies": {
+      "EUR": "Euro",
+      "USD": "US dollar",
+      "GBP": "British pound",
+      "JPY": "Japanese yen",
+      "CHF": "Swiss franc",
+      "DKK": "Danish krone",
+      "MXN": "Mexican peso",
+      "MDL": "Moldovan leu"
+    },
+    "plural": {
+      "scenario": {
+        "one": "{{count}} scenario",
+        "other": "{{count}} scenarios"
+      },
+      "trip": {
+        "one": "{{count}} trip",
+        "other": "{{count}} trips"
+      },
+      "savedTrip": {
+        "one": "{{count}} trip saved",
+        "other": "{{count}} trips saved"
+      },
+      "night": {
+        "one": "{{count}} night",
+        "other": "{{count}} nights"
+      },
+      "nightAssigned": {
+        "one": "{{count}} night assigned",
+        "other": "{{count}} nights assigned"
+      },
+      "day": {
+        "one": "{{count}} day",
+        "other": "{{count}} days"
+      },
+      "dayWord": {
+        "one": "day",
+        "other": "days"
+      },
+      "traveler": {
+        "one": "{{count}} traveler",
+        "other": "{{count}} travelers"
+      },
+      "person": {
+        "one": "{{count}} person",
+        "other": "{{count}} people"
+      },
+      "destination": {
+        "one": "{{count}} destination",
+        "other": "{{count}} destinations"
+      },
+      "plan": {
+        "one": "{{count}} plan",
+        "other": "{{count}} plans"
+      },
+      "activity": {
+        "one": "{{count}} activity",
+        "other": "{{count}} activities"
+      },
+      "option": {
+        "one": "{{count}} option",
+        "other": "{{count}} options"
+      },
+      "expense": {
+        "one": "{{count}} expense",
+        "other": "{{count}} expenses"
+      },
+      "payment": {
+        "one": "{{count}} payment",
+        "other": "{{count}} payments"
+      },
+      "booking": {
+        "one": "{{count}} booking",
+        "other": "{{count}} bookings"
+      },
+      "confirmedBooking": {
+        "one": "{{count}} confirmed booking",
+        "other": "{{count}} confirmed bookings"
+      },
+      "bookingRecord": {
+        "one": "booking record",
+        "other": "booking records"
+      },
+      "bookedStays": {
+        "one": "one has a booking recorded",
+        "other": "{{count}} have bookings recorded"
+      },
+      "pendingDecision": {
+        "one": "{{count}} pending decision",
+        "other": "{{count}} pending decisions"
+      },
+      "result": {
+        "one": "{{count}} result",
+        "other": "{{count}} results"
+      },
+      "remainsUndated": {
+        "one": "will stay",
+        "other": "will stay"
+      },
+      "more": {
+        "one": "+{{count}} more",
+        "other": "+{{count}} more"
+      }
+    },
+    "actions": {
+      "cancel": "Cancel",
+      "save": "Save",
+      "done": "Done",
+      "undo": "Undo",
+      "edit": "Edit",
+      "delete": "Delete",
+      "close": "Close",
+      "add": "Add",
+      "saveChanges": "Save changes",
+      "back": "Back",
+      "confirm": "Confirm"
+    },
+    "fields": {
+      "departure": "Departure",
+      "arrival": "Arrival",
+      "currency": "Currency",
+      "optional": "Optional",
+      "notes": "Notes",
+      "title": "Title",
+      "start": "Start",
+      "end": "End",
+      "day": "Day"
+    },
+    "budget": {
+      "label": "Budget · {{scenario}}",
+      "left": "{{amount}} left",
+      "over": "{{amount}} over target",
+      "noTarget": "No target",
+      "setTarget": "Set a target"
+    },
+    "nav": {
+      "main": "Main",
+      "home": "Home",
+      "trips": "My trips",
+      "currentTrip": "Current trip",
+      "studio": "Trip Studio",
+      "scenarios": "Scenarios",
+      "calendar": "Calendar",
+      "budget": "Budgets"
+    },
+    "shell": {
+      "skipToContent": "Skip to content",
+      "brandHome": "Atlas Studio · Home",
+      "showSidebar": "Show sidebar",
+      "hideSidebar": "Hide sidebar",
+      "showMenu": "Show menu",
+      "hideMenu": "Hide menu",
+      "userRole": "Independent traveler",
+      "userOptions": "User options",
+      "resetDemo": "Restore sample data",
+      "resetDemoMessage": "All trips saved in this browser will be deleted and the sample trips will be loaded.",
+      "resetDemoConfirm": "Restore",
+      "loading": "Loading your trips…",
+      "dismissToast": "Dismiss notification"
+    },
+    "search": {
+      "placeholder": "Search…",
+      "label": "Search trips, destinations and plans",
+      "results": "Search results",
+      "empty": "No results for “{{query}}”",
+      "tripMeta": "Trip · {{country}}",
+      "destinationMeta": "Destination · {{trip}}",
+      "planMeta": "Plan · {{trip}}"
+    },
+    "placeSearch": {
+      "placeholder": "Search for a place…",
+      "searching": "Searching OpenStreetMap…",
+      "offline": "Can't reach the search service. Try a well-known city.",
+      "empty": "No results"
+    },
+    "map": {
+      "label": "Trip map",
+      "loading": "Loading map…"
+    },
+    "discard": {
+      "title": "Discard changes?",
+      "message": "You've changed this form and the changes haven't been saved.",
+      "confirm": "Discard changes"
+    },
+    "itemForm": {
+      "eyebrow": {
+        "edit": "EDIT PLAN",
+        "newExpense": "NEW EXPENSE",
+        "newPlan": "NEW PLAN"
+      },
+      "type": "Type",
+      "titlePlaceholder": "e.g. Visit Villa Rufolo",
+      "titleRequired": "A title is required",
+      "mode": "Mode",
+      "destination": "Destination",
+      "noDestination": "No destination",
+      "detailHint": "Optional · e.g. flight number, meeting point",
+      "origin": "Origin",
+      "originPlaceholder": "Departure airport, station or city…",
+      "removeOrigin": "Remove origin",
+      "noOrigin": "No origin: the departure uses the destination’s local time.",
+      "arrivalDestination": "Arrival destination",
+      "arrivalDay": "Arrival day",
+      "ends": "Ends",
+      "sameDay": "Same day",
+      "localTimeHint": "Use each place’s local time. The arrival day is worked out from the time zones; change it if you need to.",
+      "arrivalBeforeDeparture": "The arrival is before the departure.",
+      "endBeforeStart": "The end time must be after the start.",
+      "arrivesNextDay": "Arrives the next day",
+      "endsNextDay": "Ends the next day",
+      "arrivalPlace": "Arrival place",
+      "mapLocation": "Location on the map",
+      "locationPlaceholder": "Search for an address or place…",
+      "removeLocation": "Remove location",
+      "noLocation": "No location: it will show at the day’s destination.",
+      "unitPrice": "Unit price",
+      "quantity": "Quantity / people",
+      "total": "Total",
+      "bookingNote": "Booked with {{provider}} for {{amount}}. If you change the price, the budget keeps counting the confirmed amount until you edit the booking.",
+      "realDuration": "Actual duration {{duration}}"
+    },
+    "stayForm": {
+      "eyebrow": {
+        "edit": "EDIT STAY",
+        "new": "NEW STAY"
+      },
+      "heading": "Add accommodation",
+      "name": "Accommodation name",
+      "namePlaceholder": "e.g. Casa Angelina",
+      "nameRequired": "Enter the name",
+      "checkInDate": "Check-in",
+      "checkOutDate": "Check-out",
+      "checkInTime": "Check-in time",
+      "checkOutTime": "Check-out time",
+      "usualTime": "Optional · usually {{time}}",
+      "dateOrder": "Check-out must be after check-in.",
+      "location": "Location",
+      "locationLabel": "Accommodation location",
+      "locationPlaceholder": "Search for an address…"
+    },
+    "destinationForm": {
+      "eyebrow": {
+        "edit": "EDIT DESTINATION",
+        "new": "NEW DESTINATION"
+      },
+      "heading": "Add to the route",
+      "subtitle": "Search for a city or place to put it on the map.",
+      "place": "Place",
+      "placeLabel": "Destination place",
+      "placePlaceholder": "e.g. Sorrento",
+      "pickFromList": "Pick a place from the list",
+      "displayName": "Display name",
+      "dayTripHint": "You'll visit without staying overnight, so it doesn't need a stay."
+    },
+    "scenarioForm": {
+      "eyebrow": {
+        "rename": "RENAME",
+        "new": "NEW SCENARIO"
+      },
+      "heading": "Create another version of the trip",
+      "subtitle": "Each scenario has its own route, itinerary and budget.",
+      "blank": "Blank",
+      "blankHint": "Start from scratch",
+      "duplicateNamed": "Duplicate {{name}}",
+      "duplicateNotice": "Bookings and confirmed payments are not duplicated: the new scenario starts with everything “estimated”.",
+      "name": "Name",
+      "namePlaceholder": "e.g. Short getaway",
+      "nameRequired": "Give it a name",
+      "description": "Description",
+      "descriptionPlaceholder": "What makes it different?",
+      "create": "Create scenario",
+      "copyName": "{{name}} (copy)"
+    },
+    "booking": {
+      "eyebrow": {
+        "confirmed": "CONFIRMED BOOKING",
+        "confirm": "CONFIRM BOOKING"
+      },
+      "status": "Status: {{status}}",
+      "due": "Due {{date}}",
+      "markPending": "Mark as pending",
+      "deletePayment": "Delete payment",
+      "noPayments": "No payments recorded.",
+      "addPayment": "Add payment",
+      "concept": "Description",
+      "amount": "Amount",
+      "dueDate": "Due",
+      "deleteRecord": "Delete record",
+      "providerPlaceholder": "e.g. Booking, Vueling",
+      "code": "Confirmation code",
+      "confirmedAmount": "Confirmed amount",
+      "paidNow": "Paid now",
+      "restDue": "Balance due",
+      "orCondition": "or condition",
+      "conditionPlaceholder": "At the destination",
+      "payment": "Payment",
+      "initialPayment": "Deposit",
+      "balance": "Balance",
+      "deleteRecordTitle": "Delete the record of this booking?",
+      "deleteRecordMessage": "Atlas only removes its record and payments from your plan; it does not cancel the booking with the provider. To actually cancel it, do so directly with {{provider}}. The expense will show as estimated again."
+    },
+    "confirmDelete": {
+      "named": "Delete “{{name}}”?",
+      "summary": "for {{amount}}",
+      "summaryPaid": "for {{amount}} ({{paid}} already paid)",
+      "scenarioWithBookings": {
+        "title": "“{{name}}” has bookings recorded",
+        "message": "It includes {{bookings}} {{summary}}. Deleting the scenario also deletes their records, and they stop counting in the budget, including what was already paid. Atlas only removes its record and payments from your plan; it does not cancel anything with the provider.",
+        "confirm": "Delete scenario and {{records}}"
+      },
+      "scenario": {
+        "message": "Its route, itinerary and alternatives will be deleted.",
+        "confirm": "Delete scenario"
+      },
+      "item": {
+        "message": "It will be removed from the itinerary and the budget ({{category}})."
+      },
+      "stay": {
+        "message": "The stay and its cost will be removed from the budget."
+      },
+      "destinationWithBookings": {
+        "title": "{{name}} has booked stays",
+        "message": "Removing the destination deletes its stays, and {{booked}} {{summary}}; those records will be deleted too. Atlas only removes its record and payments from your plan; it does not cancel anything with the provider. Linked plans are kept without a destination.",
+        "confirm": "Remove destination and {{records}}"
+      },
+      "destination": {
+        "title": "Remove {{name}} from the route?",
+        "message": "Its stays will be deleted too. Linked plans are kept without a destination.",
+        "confirm": "Remove destination"
+      },
+      "booked": {
+        "title": "“{{name}}” has a booking recorded",
+        "message": "Booked with {{provider}} {{summary}}. Deleting it also deletes its booking record, and it stops counting in the budget, including what was already paid. Atlas doesn’t cancel bookings: if needed, cancel it directly with {{provider}}.",
+        "confirm": {
+          "plan": "Delete plan and booking record",
+          "stay": "Delete stay and booking record"
+        }
+      }
+    },
+    "store": {
+      "storageUnavailable": "Couldn't open local storage. Changes won't be saved.",
+      "saveFailed": "Error saving to local storage.",
+      "mainPlan": "Main plan",
+      "mainPlanDescription": "First version of the trip",
+      "tripCreated": "Trip “{{name}}” created",
+      "tripDeleted": "Trip “{{name}}” deleted",
+      "primarySet": "Scenario set as primary",
+      "scenarioCreated": "Scenario “{{name}}” created",
+      "scenarioDuplicated": "Scenario duplicated · bookings and payments are not copied",
+      "needsScenario": "A trip needs at least one scenario",
+      "scenarioDeleted": "Scenario deleted",
+      "movedBooked": "This plan is booked: remember to change the booking with the provider too",
+      "resolvedLocked": "Times adjusted · booked plans were not moved",
+      "resolved": "Times adjusted to avoid overlaps",
+      "currentOption": "Current option",
+      "optionLocked": "This option has a booking recorded. Delete its record first to choose another one.",
+      "bookingConfirmed": "Booking confirmed",
+      "bookingRemoved": "Booking record deleted · cancel it with the provider if needed",
+      "demoRestored": "Sample data restored"
+    },
+    "resize": {
+      "valueText": "{{px}} pixels wide"
+    }
+  },
+  "home": {
+    "hero": {
+      "target": "Target budget · {{amount}}",
+      "open": "Open trip"
+    },
+    "countdown": {
+      "title": "Next departure",
+      "viewCalendar": "View calendar",
+      "now": "Now!",
+      "ongoingLine1": "trip",
+      "ongoingLine2": "in progress",
+      "toTakeOff": "until take-off"
+    },
+    "tasks": {
+      "title": "To do",
+      "progress": "{{done}} of {{total}} done",
+      "done": "Done",
+      "pending": "Pending",
+      "overdue": "Overdue",
+      "thisWeek": "This week",
+      "delete": "Delete task",
+      "deleteNamed": "Delete task {{title}}",
+      "deleted": "Task “{{title}}” deleted",
+      "empty": "No pending tasks.",
+      "new": "New task",
+      "newPlaceholder": "New task for {{trip}}…",
+      "add": "Add task"
+    },
+    "finances": {
+      "title": "Financial summary",
+      "details": "View details",
+      "target": "Target",
+      "undefined": "Not set",
+      "estimated": "Estimated",
+      "available": "Available",
+      "overTarget": "Over target",
+      "confirmed": "Confirmed"
+    },
+    "empty": {
+      "title": "No upcoming trips yet",
+      "message": "Create your first trip and start comparing plans, routes and budgets."
+    },
+    "seeAll": "See all"
+  },
+  "trips": {
+    "title": "All your trips",
+    "subtitle": "{{trips}} on this device.",
+    "create": "Create trip",
+    "filterByStatus": "Filter by status",
+    "filters": {
+      "all": "All",
+      "planning": "Planning",
+      "confirmed": "Confirmed",
+      "finished": "Finished"
+    },
+    "searchLabel": "Search trips by name or country",
+    "searchPlaceholder": "Search by name or country…",
+    "listHeading": "Trip list",
+    "newCard": {
+      "title": "Plan a new trip",
+      "subtitle": "Start with an idea"
+    },
+    "notFound": {
+      "title": "We couldn't find this trip",
+      "message": "It may have been deleted, or the link may be wrong.",
+      "action": "See my trips"
+    },
+    "delete": {
+      "title": "Delete “{{name}}”?",
+      "messageWithBookings": "Its scenarios will be deleted, along with the records of its {{bookings}} and payments (they are not cancelled with the providers). This action cannot be undone.",
+      "message": "Its scenarios and itineraries will be deleted. This action cannot be undone.",
+      "confirmWithRecords": "Delete trip and records",
+      "confirm": "Delete trip"
+    },
+    "form": {
+      "eyebrow": {
+        "edit": "EDIT TRIP",
+        "info": "GENERAL INFORMATION",
+        "route": "INITIAL ROUTE"
+      },
+      "heading": {
+        "info": "Let's start with the essentials",
+        "route": "Sketch a first idea"
+      },
+      "subtitle": {
+        "edit": "Changing the dates shifts the whole itinerary.",
+        "info": "You only need a first idea. You can change everything later.",
+        "route": "Add the cities you're sure about. You can complete the route in Trip Studio."
+      },
+      "step": "Step {{step}} of {{total}}",
+      "name": "Trip name or idea",
+      "namePlaceholder": "e.g. Amalfi Coast in September",
+      "nameRequired": "Give your trip a name",
+      "country": "Country or region",
+      "countryPlaceholder": "e.g. Italy",
+      "travelers": "Travelers",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "dateOrder": "The end date must be after the start date.",
+      "target": "Target budget",
+      "status": "Status",
+      "cover": "Cover",
+      "covers": {
+        "sea": "Sea",
+        "terracotta": "Terracotta",
+        "sage": "Sage",
+        "night": "Night"
+      },
+      "toRoute": "Continue to route",
+      "dragToReorder": "Drag to reorder",
+      "stopKind": "Stop type in {{city}}",
+      "overnight": "Overnight",
+      "dayTrip": "Day trip",
+      "nights": "Nights",
+      "noNight": "No night",
+      "removeCity": "Remove city",
+      "emptyRoute": "No cities yet. Search for the first stop below.",
+      "addCityLabel": "Add a city to the route",
+      "addCityPlaceholder": "Add another city…",
+      "nightsSummary": "{{planned}} of {{total}}.",
+      "tooManyNights": "That is more nights than the trip has.",
+      "undatedAfterGap": "{{cities}} {{verb}} without dates because an earlier city has no nights; you can adjust it in Trip Studio.",
+      "undatedCities": "Cities without nights stay undated; you can assign them in Trip Studio.",
+      "nightsOptional": "Nights are optional: enter them only if you already know them. Mark “Day trip” for cities you will visit without staying overnight.",
+      "toStudio": "Continue to Trip Studio"
+    },
+    "progress": {
+      "completed": "Trip completed",
+      "bookings": "Bookings confirmed",
+      "tasks": "Tasks completed"
+    }
+  },
+  "studio": {
+    "alternatives": {
+      "kind": {
+        "transport": "Transport",
+        "stay": "Accommodation",
+        "activity": "Activity"
+      },
+      "status": {
+        "pending": "Pending",
+        "decided": "Decided",
+        "reserved": "Booked",
+        "single": "One option"
+      },
+      "optionsFor": "Options for {{title}}",
+      "cheapest": "Cheapest",
+      "chosen": "Chosen",
+      "openLink": "Open link for {{title}}",
+      "editOption": "Edit option {{title}}",
+      "deleteOption": "Delete option {{title}}",
+      "deleteOptionShort": "Delete option",
+      "cannotDeleteChosen": "You can't delete the chosen option",
+      "addOption": "Add option",
+      "lockedByBooking": "The chosen option has a booking recorded, so the comparison is locked. To choose another one, first delete the booking record (and cancel it with the provider if needed).",
+      "manageBooking": "Manage booking",
+      "addAnother": "Add at least one more option to compare them.",
+      "deleted": "Option “{{title}}” deleted",
+      "form": {
+        "editHeading": "Edit option",
+        "newHeading": "New option",
+        "title": {
+          "transport": "Identifier",
+          "stay": "Accommodation",
+          "activity": "Activity"
+        },
+        "titlePlaceholder": {
+          "transport": "e.g. VY 6500",
+          "stay": "e.g. Hotel Villa Sarah",
+          "activity": "e.g. Private boat tour"
+        },
+        "provider": "Provider",
+        "providerPlaceholder": {
+          "transport": "Vueling, Trenitalia…",
+          "stay": "Booking, Airbnb…",
+          "activity": "GetYourGuide, local operator…"
+        },
+        "details": "Details",
+        "detailsPlaceholder": "Direct · Carry-on only",
+        "rating": "Rating (0–5)",
+        "pricePerNight": "Price per night",
+        "pricePerPerson": "Price per person",
+        "link": "Link"
+      }
+    },
+    "editTrip": "Edit trip",
+    "dayNumber": "Day {{n}}",
+    "panels": {
+      "label": "Visible panels",
+      "left": "Route & agenda",
+      "toggleLeft": "Show or hide route and agenda",
+      "right": "Budget",
+      "toggleRight": "Show or hide budget and alternatives",
+      "itinerary": "Itinerary",
+      "details": "Budget and alternatives",
+      "resizeLeft": "Resize the agenda",
+      "resizeRight": "Resize the budget"
+    },
+    "map": {
+      "label": "Map of {{trip}}",
+      "fullRouteCaps": "FULL ROUTE",
+      "selectedDayCaps": "SELECTED DAY",
+      "selectedDay": "Selected day",
+      "fullRoute": "Full route",
+      "accommodation": "Accommodation",
+      "departure": "Departure",
+      "departureAt": "Departure {{time}}"
+    },
+    "agenda": {
+      "modeLabel": "Planning mode",
+      "title": "Daily agenda",
+      "addToDayLabel": "Add a plan to this day",
+      "addPlan": "Add plan",
+      "previousDay": "Previous day",
+      "nextDay": "Next day",
+      "dayOf": "Day {{n}} of {{total}}",
+      "noDestination": "No destination assigned",
+      "usualTime": "Usual time; you can set it by editing the stay",
+      "arrival": "Arrival · left {{date}} at {{time}}",
+      "toDecide": "to decide",
+      "free": "Free",
+      "moreOptions": "More options",
+      "options": "Options",
+      "bookingAndPayments": "Booking & payments",
+      "viewOptions": "View options",
+      "addAnotherOption": "Add another option",
+      "approxTime": "approx. time",
+      "stayIn": "Accommodation in {{place}}",
+      "freeDay": "Free day",
+      "freeDayMessage": "No plans for this day yet.",
+      "addToItinerary": "Add to itinerary"
+    },
+    "route": {
+      "title": "Route & stays",
+      "addStay": "Add stay",
+      "dayTrip": "Day trip",
+      "noDates": "No dates yet",
+      "optionsFor": "Options for {{name}}",
+      "editDestination": "Edit destination",
+      "removeFromRoute": "Remove from route",
+      "empty": "Empty route",
+      "emptyMessage": "Add the first destination to start sketching the trip.",
+      "addDestination": "Add destination",
+      "scenarioHint": "This route belongs to “{{scenario}}”: other scenarios don’t change.",
+      "distanceFrom": "≈ {{km}} km from {{place}}"
+    },
+    "details": {
+      "estimatedBudget": "Estimated budget · {{scenario}}",
+      "budgetUsage": "Budget used: {{percent}}",
+      "selectedPlan": "Selected plan",
+      "close": "Close details",
+      "when": "When",
+      "zones": "Time zones",
+      "from": "From",
+      "to": "To",
+      "where": "Where",
+      "detail": "Detail",
+      "cost": "Cost",
+      "booking": "Booking",
+      "stay": "Stay",
+      "dates": "Dates",
+      "perNight": "{{amount}}/night",
+      "destination": "Destination",
+      "stays": "Stays",
+      "none": "None",
+      "plans": "Plans",
+      "plansHere": "{{plans}} at this destination",
+      "elementOptions": "Options for this item",
+      "compareOptions": "Compare {{options}}",
+      "stayOption": "Accommodation · {{name}}"
+    }
+  },
+  "scenarios": {
+    "title": "Compare versions of the trip",
+    "subtitleSingle": "Your trip has a single plan. Create another scenario only if you want to weigh a different version of the whole trip (another route, pace or budget).",
+    "subtitleMany": "Each scenario is an independent version of the trip: its own route, itinerary and budget.",
+    "viewBudget": "View budget",
+    "new": "New scenario",
+    "newHint": "Blank or duplicating an existing one",
+    "active": "Active",
+    "activeBadge": "ACTIVE",
+    "primary": "Primary",
+    "primaryScenario": "Primary scenario",
+    "noDescription": "No description",
+    "actionsFor": "Actions for {{name}}",
+    "menu": {
+      "duplicate": "Duplicate",
+      "rename": "Rename",
+      "makePrimary": "Make primary"
+    },
+    "perPerson": "{{amount}} per person",
+    "vsPrimary": "{{amount}} vs. primary",
+    "baseline": "Comparison baseline",
+    "underTarget": "{{amount}} under target",
+    "overTarget": "{{amount}} over target",
+    "activate": "Activate",
+    "openInStudio": "Open in Trip Studio",
+    "compare": {
+      "kicker": "Detailed comparison",
+      "title": "Scenarios side by side",
+      "metric": "Metric",
+      "route": "Route",
+      "stays": "Accommodation",
+      "total": "Total cost",
+      "perPerson": "Per person",
+      "margin": "Margin vs. target",
+      "confirmed": "Confirmed",
+      "destinations": "Destinations",
+      "nights": "Nights",
+      "activities": "Activities",
+      "footnote": "Duplicating a scenario copies its route and plans, but not its bookings or confirmed payments."
+    },
+    "bar": {
+      "createAlternative": "Create an alternative to this plan",
+      "actions": "Scenario actions",
+      "duplicate": "Duplicate scenario",
+      "compare": "Compare",
+      "activePerPerson": "Active · {{amount}}/person",
+      "versus": "vs.",
+      "deltaPerPerson": "{{delta}} · {{amount}}/person",
+      "fullComparison": "See full comparison",
+      "closeComparison": "Close comparison"
+    }
+  },
+  "calendar": {
+    "scenarioLabel": "Scenario · {{total}}",
+    "addActivity": "Add activity",
+    "viewLabel": "Calendar view",
+    "views": {
+      "day": "Day",
+      "three": "3 days",
+      "week": "Week",
+      "month": "Month"
+    },
+    "heading": {
+      "day": "Your day, in detail",
+      "three": "The next three days",
+      "week": "Your week at a glance"
+    },
+    "previous": "Previous",
+    "next": "Next",
+    "today": "Today",
+    "tripStart": "Trip start",
+    "hideMap": "Hide map",
+    "showMap": "Show map",
+    "dayCaps": "DAY {{n}}",
+    "outsideTrip": "OUTSIDE THE TRIP",
+    "legend": {
+      "food": "Meals",
+      "hint": "Drag a plan to change its day or time · double-click an empty slot to create one"
+    },
+    "conflict": {
+      "title": "Schedule conflict on {{date}}",
+      "message": "“{{first}}” ends at {{end}} and “{{second}}” starts at {{start}}.",
+      "changeCheckIn": "Change check-in time",
+      "changeCheckOut": "Change check-out time",
+      "resolve": "Adjust times",
+      "badge": "Conflict"
+    },
+    "segment": {
+      "departure": "Leaves {{time}} · arrives {{date}}",
+      "arrival": "Arrives {{time}} · left {{date}}",
+      "through": "On the way"
+    },
+    "openDay": "Open {{date}}",
+    "arrivesAt": "Arrives {{time}} · {{title}}",
+    "resizeMap": "Resize the map",
+    "locations": "LOCATIONS",
+    "spansDays": "Spans several days: edit it to change dates or times",
+    "toast": {
+      "moved": "Plan moved to {{date}}",
+      "outsideTrip": "You can only move plans within the trip dates"
+    }
+  },
+  "budget": {
+    "title": "Trip budget",
+    "currencyButtonLabel": "Trip currency: {{currency}}. Change currency and exchange rates",
+    "currencyButtonTitle": "Trip currency and exchange rates",
+    "compareScenarios": "Compare scenarios",
+    "addExpense": "Add expense",
+    "scenario": "Scenario",
+    "currentCaps": "CURRENT",
+    "target": {
+      "label": "Target budget",
+      "editLabel": "Edit target budget, currently {{amount}}",
+      "optional": "Optional: helps you track your margin"
+    },
+    "cards": {
+      "total": "Estimated total cost",
+      "usage": "{{percent}} of budget",
+      "confirmed": "Confirmed cost",
+      "confirmedToPay": "{{amount}} confirmed, still to pay",
+      "paid": "Money paid",
+      "paidOf": "Of {{amount}} confirmed"
+    },
+    "strip": {
+      "setOne": "set one to see your margin",
+      "available": "budget available",
+      "over": "over target",
+      "confirmedUnpaid": "confirmed, pending payment",
+      "unconfirmed": "estimated, not confirmed",
+      "toPay": "estimated total still to spend"
+    },
+    "distribution": {
+      "kicker": "Breakdown",
+      "title": "Where is the budget going?",
+      "limits": "Limits",
+      "estimated": "Estimated cost",
+      "filterBy": "Filter expenses by {{category}}",
+      "noLimit": "No limit",
+      "limitFor": "Limit for {{category}}",
+      "exceeds": "Exceeds {{amount}}",
+      "limit": "Limit {{amount}}"
+    },
+    "payments": {
+      "title": "Upcoming confirmed payments",
+      "pending": "{{amount}} pending",
+      "markPaid": "Mark as paid",
+      "allClear": "All caught up",
+      "allClearMessage": "No pending payments in this scenario."
+    },
+    "expenses": {
+      "kicker": "Details",
+      "title": "Trip expenses",
+      "search": "Search expenses",
+      "category": "Category",
+      "allCategories": "All categories",
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "columns": {
+        "item": "Item",
+        "date": "Date",
+        "price": "Price",
+        "qty": "Qty",
+        "total": "Total",
+        "status": "Status"
+      },
+      "changedAfterBooking": "The plan changed after booking; the confirmed amount counts",
+      "planEstimate": "Plan: {{amount}}",
+      "confirmBooking": "Confirm booking",
+      "empty": "No expenses match the filters."
+    },
+    "currency": {
+      "eyebrow": "TRIP CURRENCY",
+      "heading": "Which currency should the budget use?",
+      "subtitle": "Totals, the target and limits are shown in this currency. Each expense keeps the currency you recorded it in.",
+      "label": "Trip currency",
+      "current": "Current",
+      "convertNotice": "The target and limits will be converted to {{currency}} with the exchange rates below.",
+      "rates": "Exchange rates",
+      "rateLabel": "How many {{code}} 1 {{base}} is worth",
+      "ratesHelp": "All expenses are in {{currency}}. If you record an expense in another currency, you can adjust its exchange rate here."
+    }
+  }
+}

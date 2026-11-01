@@ -1,3 +1,5 @@
+import { t } from '../../core/i18n/locale';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { CdkScrollable } from '@angular/cdk/scrolling';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
@@ -8,6 +10,8 @@ import {
   diffDays,
   formatDate,
   isBetween,
+  longDayLabel,
+  monthLabel,
   minutesToTime,
   rangeLabel,
   shortDayLabel,
@@ -38,7 +42,7 @@ const WEEK_COLUMN_MIN = 120;
 
 @Component({
   selector: 'app-calendar-page',
-  imports: [PluralPipe, IconComponent, MoneyPipe, DayPipe, RangePipe, TripMapComponent, CdkDropListGroup, CdkDropList, CdkDrag, CdkScrollable, ResizeHandleDirective],
+  imports: [TranslocoPipe, PluralPipe, IconComponent, MoneyPipe, DayPipe, RangePipe, TripMapComponent, CdkDropListGroup, CdkDropList, CdkDrag, CdkScrollable, ResizeHandleDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './calendar.page.scss',
   templateUrl: './calendar.page.html',
@@ -55,12 +59,14 @@ export class CalendarPage {
   protected readonly statusLabels = LINE_STATUS_LABELS;
   protected readonly icon = itemIcon;
   protected readonly timeLabel = itemTimeLabel;
-  protected readonly views: { value: View; label: string }[] = [
-    { value: 'day', label: 'Día' },
-    { value: 'three', label: '3 días' },
-    { value: 'week', label: 'Semana' },
-    { value: 'month', label: 'Mes' },
-  ];
+  /** Labels: `calendar.views.<value>`. */
+  protected readonly views: { value: View }[] = [{ value: 'day' }, { value: 'three' }, { value: 'week' }, { value: 'month' }];
+
+  /** Weekday headers of the month grid (Monday first), in the active locale. */
+  protected readonly weekdays = computed(() => {
+    const monday = startOfWeek(this.anchor());
+    return Array.from({ length: 7 }, (_, i) => formatDate(addDays(monday, i), { weekday: 'short' }).replace('.', '').toUpperCase());
+  });
 
   protected readonly trip = this.store.currentTrip;
   private readonly query = initialQueryParams();
@@ -109,7 +115,7 @@ export class CalendarPage {
     if (zones) parts.push(zones);
     if (item.origin && item.location) parts.push(`${item.origin.name} → ${item.location.name}`);
     else if (item.location) parts.push(item.location.name);
-    if (ev.part) parts.push('Abarca varios días: edítalo para cambiar fechas u horas');
+    if (ev.part) parts.push(t('calendar.spansDays'));
     return parts.join(' · ');
   }
 
@@ -126,15 +132,13 @@ export class CalendarPage {
   protected readonly heading = computed(() => {
     switch (this.view()) {
       case 'day':
-        return 'Tu día, en detalle';
+        return t('calendar.heading.day');
       case 'three':
-        return 'Próximos tres días';
-      case 'month': {
-        const m = formatDate(this.anchor(), { month: 'long', year: 'numeric' });
-        return m.charAt(0).toUpperCase() + m.slice(1);
-      }
+        return t('calendar.heading.three');
+      case 'month':
+        return monthLabel(this.anchor());
       default:
-        return 'Tu semana, de un vistazo';
+        return t('calendar.heading.week');
     }
   });
 
@@ -195,7 +199,7 @@ export class CalendarPage {
       const day = days.find((d) => d.date === date);
       return {
         date,
-        label: `${shortDayLabel(date)} ${formatDate(date, { month: 'short' }).toUpperCase()}`,
+        label: formatDate(date, { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '').toUpperCase(),
         inTrip: isBetween(date, trip.startDate, trip.endDate),
         dayNumber: diffDays(trip.startDate, date) + 1,
         destination: day?.destinationName,
@@ -422,13 +426,13 @@ export class CalendarPage {
     const date = event.container.data;
     if (!this.canDropOn(date) || date === event.previousContainer.data) return;
     this.store.moveItem(event.item.data, date);
-    this.toast.show(`Plan movido al ${formatDate(date, { weekday: 'long', day: 'numeric' })}`);
+    this.toast.show(t('calendar.toast.moved', { date: longDayLabel(date) }));
   }
 
   private canDropOn(date: ISODate): boolean {
-    const t = this.trip()!;
-    if (isBetween(date, t.startDate, t.endDate)) return true;
-    this.toast.show('Solo puedes mover planes dentro de las fechas del viaje', 'warning');
+    const trip = this.trip()!;
+    if (isBetween(date, trip.startDate, trip.endDate)) return true;
+    this.toast.show(t('calendar.toast.outsideTrip'), 'warning');
     return false;
   }
 

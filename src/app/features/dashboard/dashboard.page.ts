@@ -1,3 +1,5 @@
+import { t } from '../../core/i18n/locale';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { diffDays, formatDate, today } from '../../domain/dates';
@@ -14,7 +16,7 @@ import { TripCardComponent } from '../trips/trip-card.component';
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [PluralPipe, RouterLink, IconComponent, MoneyPipe, RangePipe, TripCardComponent, TripMapComponent],
+  imports: [TranslocoPipe, PluralPipe, RouterLink, IconComponent, MoneyPipe, RangePipe, TripCardComponent, TripMapComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard.page.html',
   styleUrl: './dashboard.page.scss',
@@ -70,7 +72,7 @@ export class DashboardPage {
     return {
       days,
       ongoing: days <= 0,
-      date: formatDate(t.startDate, { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase().replace('.', ''),
+      date: formatDate(t.startDate, { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase(),
       detail: `${weekday.charAt(0).toUpperCase() + weekday.slice(1)}${firstTransport ? ' · ' + firstTransport.title : ''}`,
     };
   });
@@ -91,16 +93,16 @@ export class DashboardPage {
   });
 
   protected taskDue(due?: string): string {
-    if (!due) return 'Pendiente';
+    if (!due) return t('home.tasks.pending');
     const d = diffDays(today(), due);
-    if (d < 0) return 'Vencida';
-    if (d <= 7) return 'Esta semana';
+    if (d < 0) return t('home.tasks.overdue');
+    if (d <= 7) return t('home.tasks.thisWeek');
     return formatDate(due, { day: 'numeric', month: 'short' });
   }
 
   protected removeTask(trip: Trip, task: Task): void {
     this.store.removeTask(trip.id, task.id);
-    this.toast.showWithAction(`Tarea «${task.title}» eliminada`, { label: 'Deshacer', run: () => this.store.restoreTrip(trip) });
+    this.toast.showWithAction(t('home.tasks.deleted', { title: task.title }), { label: t('shared.actions.undo'), run: () => this.store.restoreTrip(trip) });
   }
 
   protected addTask(tripId: ID): void {

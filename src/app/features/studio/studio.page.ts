@@ -1,3 +1,6 @@
+import { t } from '../../core/i18n/locale';
+import { plural } from '../../core/i18n/plural';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, viewChild } from '@angular/core';
 import { LAYOUT_DEFAULTS, LayoutPrefsService } from '../../core/layout-prefs.service';
 import { STATUS_LABELS } from '../../domain/models';
@@ -15,7 +18,7 @@ import { StudioState } from './studio-state';
 
 @Component({
   selector: 'app-studio-page',
-  imports: [PluralPipe, IconComponent, RangePipe, ScenarioBarComponent, ItineraryPanelComponent, DetailsPanelComponent, TripMapComponent, ResizeHandleDirective],
+  imports: [TranslocoPipe, PluralPipe, IconComponent, RangePipe, ScenarioBarComponent, ItineraryPanelComponent, DetailsPanelComponent, TripMapComponent, ResizeHandleDirective],
   providers: [StudioState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './studio.page.scss',
@@ -29,32 +32,32 @@ import { StudioState } from './studio-state';
           <p class="page-subtitle">{{ trip.startDate | range: trip.endDate }} · {{ state.days().length | plural: 'day' }} · {{ trip.travelers | plural: 'traveler' }}</p>
         </div>
         <div class="heading-actions">
-          <div class="view-toggles" role="group" aria-label="Paneles visibles">
+          <div class="view-toggles" role="group" [attr.aria-label]="'studio.panels.label' | transloco">
             <button
               class="view-toggle"
               [class.active]="layout.studioShowLeft()"
               [attr.aria-pressed]="layout.studioShowLeft()"
               (click)="layout.studioShowLeft.set(!layout.studioShowLeft())"
-              title="Mostrar u ocultar ruta y agenda"
+              [title]="'studio.panels.toggleLeft' | transloco"
             >
-              <app-icon name="route" /> Ruta y agenda
+              <app-icon name="route" /> {{ 'studio.panels.left' | transloco }}
             </button>
             <button
               class="view-toggle"
               [class.active]="layout.studioShowRight()"
               [attr.aria-pressed]="layout.studioShowRight()"
               (click)="layout.studioShowRight.set(!layout.studioShowRight())"
-              title="Mostrar u ocultar presupuesto y alternativas"
+              [title]="'studio.panels.toggleRight' | transloco"
             >
-              <app-icon name="wallet" /> Presupuesto
+              <app-icon name="wallet" /> {{ 'studio.panels.right' | transloco }}
             </button>
           </div>
-          <button class="secondary-button" (click)="trips.edit(trip)"><app-icon name="edit" /> Editar viaje</button>
+          <button class="secondary-button" (click)="trips.edit(trip)"><app-icon name="edit" /> {{ 'studio.editTrip' | transloco }}</button>
           @if (trip.scenarios.length > 1) {
             @if (isPrimary()) {
-              <button class="secondary-button primary-flag" disabled><app-icon name="star" /> Escenario principal</button>
+              <button class="secondary-button primary-flag" disabled><app-icon name="star" /> {{ 'scenarios.primaryScenario' | transloco }}</button>
             } @else {
-              <button class="primary-button" (click)="store.setPrimaryScenario(trip.activeScenarioId)"><app-icon name="star" /> Marcar como principal</button>
+              <button class="primary-button" (click)="store.setPrimaryScenario(trip.activeScenarioId)"><app-icon name="star" /> {{ 'scenarios.menu.makePrimary' | transloco }}</button>
             }
           }
         </div>
@@ -71,10 +74,10 @@ import { StudioState } from './studio-state';
         [style.--right-w.px]="layout.studioRight()"
       >
         @if (layout.studioShowLeft()) {
-          <section class="itinerary-panel" aria-label="Itinerario">
+          <section class="itinerary-panel" [attr.aria-label]="'studio.panels.itinerary' | transloco">
             <app-itinerary-panel />
           </section>
-          <div class="handle-left" appResizeHandle aria-label="Ajustar ancho de la agenda" [valueNow]="layout.studioLeft()" [valueMin]="320" (resized)="resizeLeft($event)" (reset)="layout.studioLeft.set(defaults.studioLeft)"></div>
+          <div class="handle-left" appResizeHandle [attr.aria-label]="'studio.panels.resizeLeft' | transloco" [valueNow]="layout.studioLeft()" [valueMin]="320" (resized)="resizeLeft($event)" (reset)="layout.studioLeft.set(defaults.studioLeft)"></div>
         }
 
         <app-trip-map
@@ -84,22 +87,22 @@ import { StudioState } from './studio-state';
           [links]="state.links()"
           [fit]="state.fit()"
           [focus]="state.focus()"
-          [ariaLabel]="'Mapa de ' + trip.name"
+          [ariaLabel]="'studio.map.label' | transloco: { trip: trip.name }"
           (markerClick)="state.selectFromMap($event)"
         >
           <div class="map-overlay-label">
-            <span>{{ state.mapMode() === 'full' ? 'RUTA COMPLETA' : 'DÍA SELECCIONADO' }}</span>
+            <span>{{ (state.mapMode() === 'full' ? 'studio.map.fullRouteCaps' : 'studio.map.selectedDayCaps') | transloco }}</span>
             <strong>{{ mapCaption() }}</strong>
           </div>
           <div class="map-overlay-toggle">
-            <button [class.active]="state.mapMode() === 'day'" (click)="state.mapMode.set('day')">Día seleccionado</button>
-            <button [class.active]="state.mapMode() === 'full'" (click)="state.mapMode.set('full')">Ruta completa</button>
+            <button [class.active]="state.mapMode() === 'day'" (click)="state.mapMode.set('day')">{{ 'studio.map.selectedDay' | transloco }}</button>
+            <button [class.active]="state.mapMode() === 'full'" (click)="state.mapMode.set('full')">{{ 'studio.map.fullRoute' | transloco }}</button>
           </div>
         </app-trip-map>
 
         @if (layout.studioShowRight()) {
-          <div class="handle-right" appResizeHandle aria-label="Ajustar ancho del presupuesto" [valueNow]="layout.studioRight()" [valueMin]="300" (resized)="resizeRight($event)" (reset)="layout.studioRight.set(defaults.studioRight)"></div>
-          <aside class="details-panel" aria-label="Presupuesto y alternativas">
+          <div class="handle-right" appResizeHandle [attr.aria-label]="'studio.panels.resizeRight' | transloco" [valueNow]="layout.studioRight()" [valueMin]="300" (resized)="resizeRight($event)" (reset)="layout.studioRight.set(defaults.studioRight)"></div>
+          <aside class="details-panel" [attr.aria-label]="'studio.panels.details' | transloco">
             <app-details-panel />
           </aside>
         }
@@ -148,8 +151,8 @@ export class StudioPage {
 
   protected readonly mapCaption = computed(() => {
     const scenario = this.store.activeScenario();
-    if (this.state.mapMode() === 'full') return `${scenario?.destinations.length ?? 0} destinos`;
+    if (this.state.mapMode() === 'full') return plural(scenario?.destinations.length ?? 0, 'destination');
     const day = this.state.day();
-    return day ? `Día ${day.index + 1}${day.destinationName ? ' · ' + day.destinationName : ''}` : '';
+    return day ? `${t('studio.dayNumber', { n: day.index + 1 })}${day.destinationName ? ' · ' + day.destinationName : ''}` : '';
   });
 }

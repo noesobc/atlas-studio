@@ -1,3 +1,4 @@
+import { t, translatedLabels } from '../core/i18n/locale';
 import { plural } from '../core/i18n/plural';
 import { compactRange, diffDays, formatDate } from './dates';
 import { convert, ExchangeRates } from './money';
@@ -17,11 +18,7 @@ import {
 
 export type LineStatus = 'estimated' | 'reserved' | 'paid';
 
-export const LINE_STATUS_LABELS: Record<LineStatus, string> = {
-  estimated: 'Estimado',
-  reserved: 'Reservado',
-  paid: 'Pagado',
-};
+export const LINE_STATUS_LABELS = translatedLabels<LineStatus>('shared.lineStatus', ['estimated', 'reserved', 'paid']);
 
 /** A single cost line of a scenario: one stay or one itinerary item. */
 export interface BudgetLine {
@@ -139,7 +136,7 @@ export function budgetLines(trip: Trip, scenario: Scenario, rates: ExchangeRates
         title: item.title,
         category: itemCategory(item),
         date: item.date,
-        dateLabel: !item.date ? 'Sin fecha' : item.endDate && item.endDate > item.date ? compactRange(item.date, item.endDate) : formatDate(item.date, { day: 'numeric', month: 'short', year: 'numeric' }),
+        dateLabel: !item.date ? t('shared.noDate') : item.endDate && item.endDate > item.date ? compactRange(item.date, item.endDate) : formatDate(item.date, { day: 'numeric', month: 'short', year: 'numeric' }),
         unit: item.cost,
         quantity: item.quantity || 1,
         quantityLabel: `${item.quantity || 1}`,

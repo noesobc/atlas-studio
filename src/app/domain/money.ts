@@ -1,14 +1,16 @@
+import { activeLocale } from '../core/i18n/locale';
 import { CurrencyCode, Money } from './models';
 
-export const CURRENCIES: { code: CurrencyCode; label: string; symbol: string }[] = [
-  { code: 'EUR', label: 'Euro', symbol: '€' },
-  { code: 'USD', label: 'Dólar estadounidense', symbol: '$' },
-  { code: 'GBP', label: 'Libra esterlina', symbol: '£' },
-  { code: 'JPY', label: 'Yen japonés', symbol: '¥' },
-  { code: 'CHF', label: 'Franco suizo', symbol: 'CHF' },
-  { code: 'DKK', label: 'Corona danesa', symbol: 'kr' },
-  { code: 'MXN', label: 'Peso mexicano', symbol: 'MX$' },
-  { code: 'MDL', label: 'Leu moldavo', symbol: 'lei' },
+/** Supported currencies; their names are translated under `shared.currencies.<code>`. */
+export const CURRENCIES: { code: CurrencyCode; symbol: string }[] = [
+  { code: 'EUR', symbol: '€' },
+  { code: 'USD', symbol: '$' },
+  { code: 'GBP', symbol: '£' },
+  { code: 'JPY', symbol: '¥' },
+  { code: 'CHF', symbol: 'CHF' },
+  { code: 'DKK', symbol: 'kr' },
+  { code: 'MXN', symbol: 'MX$' },
+  { code: 'MDL', symbol: 'lei' },
 ];
 
 /** Units of each currency per 1 EUR. Editable by the user and persisted. */
@@ -31,27 +33,24 @@ export function convert(money: Money, to: CurrencyCode, rates: ExchangeRates): n
   return inEur * (rates[to] || 1);
 }
 
-const formatters = new Map<number, Intl.NumberFormat>();
-const SYMBOLS = Object.fromEntries(CURRENCIES.map((c) => [c.code, c.symbol])) as Record<CurrencyCode, string>;
+const formatters = new Map<string, Intl.NumberFormat>();
 
-/** Formats like the design: symbol first and Spanish grouping, e.g. "€2.800", "¥21.000". */
+/** Money in the active locale, e.g. "$4,270", "€2,800", "¥21,000" in en-US. */
 export function formatMoney(amount: number, currency: CurrencyCode = 'EUR', opts: { decimals?: boolean; sign?: boolean } = {}): string {
   // Decimals only when they carry information (never for yen).
   const digits = opts.decimals && currency !== 'JPY' && !Number.isInteger(Math.round(amount * 100) / 100) ? 2 : 0;
-  let f = formatters.get(digits);
+  const locale = activeLocale();
+  const key = `${locale}|${currency}|${digits}|${!!opts.sign}`;
+  let f = formatters.get(key);
   if (!f) {
-    // es-ES skips grouping for 4-digit numbers unless useGrouping is "always".
-    f = new Intl.NumberFormat('es-ES', {
+    f = new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency,
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
-      useGrouping: 'always',
-    } as unknown as Intl.NumberFormatOptions);
-    formatters.set(digits, f);
+      signDisplay: opts.sign ? 'exceptZero' : 'auto',
+    });
+    formatters.set(key, f);
   }
-  const symbol = SYMBOLS[currency] ?? currency;
-  const number = f.format(Math.abs(amount));
-  const abs = symbol.length > 1 && symbol !== 'MX$' ? `${number} ${symbol}` : `${symbol}${number}`;
-  if (amount < 0) return `−${abs}`;
-  if (opts.sign && amount > 0) return `+${abs}`;
-  return abs;
+  return f.format(amount);
 }

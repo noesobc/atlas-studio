@@ -1,3 +1,6 @@
+import { t } from '../../core/i18n/locale';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { PercentPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { LINE_STATUS_LABELS, stayNights } from '../../domain/budget';
 import { CATEGORY_LABELS, CATEGORY_ORDER } from '../../domain/models';
@@ -13,7 +16,7 @@ import { StudioState } from './studio-state';
 
 @Component({
   selector: 'app-details-panel',
-  imports: [PluralPipe, IconComponent, MoneyPipe, DayPipe],
+  imports: [TranslocoPipe, PercentPipe, PluralPipe, IconComponent, MoneyPipe, DayPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './details-panel.component.scss',
   templateUrl: './details-panel.component.html',
@@ -30,6 +33,7 @@ export class DetailsPanelComponent {
   protected readonly icon = itemIcon;
   protected readonly timeLabel = itemTimeLabel;
   protected readonly zoneLabel = itemZoneLabel;
+  protected readonly stayTitle = (name: string) => t('studio.details.stayOption', { name });
   protected readonly stayNights = stayNights;
 
   protected readonly trip = this.store.currentTrip;

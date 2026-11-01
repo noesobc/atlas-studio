@@ -1,19 +1,24 @@
-import { inject, LOCALE_ID, Pipe, PipeTransform } from '@angular/core';
+import { Pipe, PipeTransform } from '@angular/core';
 import { plural, PluralKey } from '../core/i18n/plural';
 import { compactRange, formatDate, longDayLabel, rangeLabel, shortDayLabel } from '../domain/dates';
 import { CurrencyCode, ISODate } from '../domain/models';
 import { formatMoney } from '../domain/money';
 
-/** {{ n | plural: 'night' }} → "1 noche" / "3 noches" (Intl.PluralRules, see core/i18n/plural.ts). */
-@Pipe({ name: 'plural' })
+/**
+ * Formatting pipes follow the active language (core/i18n/locale.ts), so they are
+ * impure: a language switch re-renders them like the transloco pipe. They only
+ * call cached Intl formatters.
+ */
+
+/** {{ n | plural: 'night' }} → "1 night" / "3 nights" (Intl.PluralRules, see core/i18n/plural.ts). */
+@Pipe({ name: 'plural', pure: false })
 export class PluralPipe implements PipeTransform {
-  private readonly locale = inject(LOCALE_ID);
   transform(count: number | null | undefined, key: PluralKey): string {
-    return plural(count ?? 0, key, this.locale);
+    return plural(count ?? 0, key);
   }
 }
 
-@Pipe({ name: 'money' })
+@Pipe({ name: 'money', pure: false })
 export class MoneyPipe implements PipeTransform {
   transform(value: number | null | undefined, currency: CurrencyCode = 'EUR', decimals = false, sign = false): string {
     if (value === null || value === undefined || isNaN(value)) return '—';
@@ -23,7 +28,7 @@ export class MoneyPipe implements PipeTransform {
 
 export type DateFormat = 'short' | 'long' | 'day' | 'dayMonth' | 'full' | 'weekday' | 'month';
 
-@Pipe({ name: 'day' })
+@Pipe({ name: 'day', pure: false })
 export class DayPipe implements PipeTransform {
   transform(value: ISODate | null | undefined, format: DateFormat = 'dayMonth'): string {
     if (!value) return '';
@@ -46,7 +51,7 @@ export class DayPipe implements PipeTransform {
   }
 }
 
-@Pipe({ name: 'range' })
+@Pipe({ name: 'range', pure: false })
 export class RangePipe implements PipeTransform {
   transform(start: ISODate | null | undefined, end: ISODate | null | undefined, compact = false): string {
     if (!start || !end) return '';

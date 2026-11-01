@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { TripStatus } from '../../domain/models';
 import { IconComponent } from '../../shared/icon.component';
@@ -11,7 +12,7 @@ type Filter = 'all' | TripStatus;
 
 @Component({
   selector: 'app-trips-page',
-  imports: [PluralPipe, IconComponent, TripCardComponent],
+  imports: [TranslocoPipe, PluralPipe, IconComponent, TripCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -37,36 +38,36 @@ type Filter = 'all' | TripStatus;
     <section class="page">
       <div class="page-head">
         <div>
-          <span class="eyebrow">Mis viajes</span>
-          <h1 class="page-title">Todos tus viajes</h1>
-          <p class="page-subtitle">{{ store.trips().length | plural: 'savedTrip' }} en este dispositivo.</p>
+          <span class="eyebrow">{{ 'shared.nav.trips' | transloco }}</span>
+          <h1 class="page-title">{{ 'trips.title' | transloco }}</h1>
+          <p class="page-subtitle">{{ 'trips.subtitle' | transloco: { trips: (store.trips().length | plural: 'savedTrip') } }}</p>
         </div>
-        <button class="primary-button collapse-mobile" (click)="actions.create()"><app-icon name="plus" /> Crear viaje</button>
+        <button class="primary-button collapse-mobile" (click)="actions.create()"><app-icon name="plus" /> {{ 'trips.create' | transloco }}</button>
       </div>
 
       <div class="toolbar">
-        <div class="filters" role="group" aria-label="Filtrar por estado">
-          @for (f of filters; track f.value) {
-            <button type="button" [class.active]="filter() === f.value" [attr.aria-pressed]="filter() === f.value" (click)="filter.set(f.value)">
-              {{ f.label }}<span>{{ count(f.value) }}</span>
+        <div class="filters" role="group" [attr.aria-label]="'trips.filterByStatus' | transloco">
+          @for (f of filters; track f) {
+            <button type="button" [class.active]="filter() === f" [attr.aria-pressed]="filter() === f" (click)="filter.set(f)">
+              {{ 'trips.filters.' + f | transloco }}<span>{{ count(f) }}</span>
             </button>
           }
         </div>
         <label class="search">
           <app-icon name="search" />
-          <input type="search" name="q" autocomplete="off" aria-label="Buscar viajes por nombre o país" placeholder="Buscar por nombre o país…" [value]="query()" (input)="query.set($any($event.target).value)" />
+          <input type="search" name="q" autocomplete="off" [attr.aria-label]="'trips.searchLabel' | transloco" [placeholder]="'trips.searchPlaceholder' | transloco" [value]="query()" (input)="query.set($any($event.target).value)" />
         </label>
       </div>
 
-      <h2 class="sr-only">Listado de viajes</h2>
+      <h2 class="sr-only">{{ 'trips.listHeading' | transloco }}</h2>
       <div class="grid">
         @for (trip of visible(); track trip.id) {
           <app-trip-card [trip]="trip" [detailed]="true" (edit)="actions.edit($event)" (remove)="actions.remove($event)" />
         }
         <button class="new-card" (click)="actions.create()">
           <span><app-icon name="plus" /></span>
-          <strong>Planear un nuevo viaje</strong>
-          <small>Empieza por una idea</small>
+          <strong>{{ 'trips.newCard.title' | transloco }}</strong>
+          <small>{{ 'trips.newCard.subtitle' | transloco }}</small>
         </button>
       </div>
     </section>
@@ -83,12 +84,7 @@ export class TripsPage {
     syncQueryParams(() => ({ status: this.filter() === 'all' ? null : this.filter(), q: this.query().trim() || null }));
   }
 
-  protected readonly filters: { value: Filter; label: string }[] = [
-    { value: 'all', label: 'Todos' },
-    { value: 'planning', label: 'En planificación' },
-    { value: 'confirmed', label: 'Confirmados' },
-    { value: 'finished', label: 'Finalizados' },
-  ];
+  protected readonly filters: Filter[] = ['all', 'planning', 'confirmed', 'finished'];
 
   protected readonly visible = computed(() => {
     const f = this.filter();

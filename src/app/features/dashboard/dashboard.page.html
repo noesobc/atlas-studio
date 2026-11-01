@@ -1,7 +1,7 @@
 <section class="dashboard">
   <div class="dashboard-head">
-    <h1 class="sr-only">Inicio</h1>
-    <button class="primary-button" (click)="actions.create()"><app-icon name="plus" /> Crear viaje</button>
+    <h1 class="sr-only">{{ 'shared.nav.home' | transloco }}</h1>
+    <button class="primary-button" (click)="actions.create()"><app-icon name="plus" /> {{ 'trips.create' | transloco }}</button>
   </div>
 
   @if (next(); as trip) {
@@ -20,9 +20,9 @@
           <span><app-icon name="users" /> {{ trip.travelers | plural: 'traveler' }}</span>
           <span><app-icon name="layers" /> {{ trip.scenarios.length | plural: 'scenario' }}</span>
           @if (trip.budget.target) {
-            <span>Presupuesto objetivo · {{ trip.budget.target | money: trip.currency }}</span>
+            <span>{{ 'home.hero.target' | transloco: { amount: (trip.budget.target | money: trip.currency) } }}</span>
           }
-          <span class="open-trip">Abrir viaje <app-icon name="arrow" /></span>
+          <span class="open-trip">{{ 'home.hero.open' | transloco }} <app-icon name="arrow" /></span>
         </div>
       </div>
     </a>
@@ -30,15 +30,15 @@
     <div class="home-overview">
       <article class="overview-card">
         <div class="overview-title">
-          <span><app-icon name="calendar" /> Próxima salida</span>
-          <a [routerLink]="['/trips', trip.id, 'calendar']" (click)="store.selectTrip(trip.id)">Ver calendario</a>
+          <span><app-icon name="calendar" /> {{ 'home.countdown.title' | transloco }}</span>
+          <a [routerLink]="['/trips', trip.id, 'calendar']" (click)="store.selectTrip(trip.id)">{{ 'home.countdown.viewCalendar' | transloco }}</a>
         </div>
         @if (countdown(); as c) {
           <div class="countdown">
             @if (c.ongoing) {
-              <strong class="ongoing">¡Ya!</strong><span>viaje<br />en curso</span>
+              <strong class="ongoing">{{ 'home.countdown.now' | transloco }}</strong><span>{{ 'home.countdown.ongoingLine1' | transloco }}<br />{{ 'home.countdown.ongoingLine2' | transloco }}</span>
             } @else {
-              <strong>{{ c.days }}</strong><span>{{ c.days | plural: 'dayWord' }}<br />para despegar</span>
+              <strong>{{ c.days }}</strong><span>{{ c.days | plural: 'dayWord' }}<br />{{ 'home.countdown.toTakeOff' | transloco }}</span>
             }
             <i></i>
             <div>
@@ -50,57 +50,57 @@
 
       <article class="overview-card task-card">
         <div class="overview-title">
-          <span><app-icon name="check" /> Por hacer</span>
-          <b>{{ taskStats().done }} de {{ taskStats().total }} completadas</b>
+          <span><app-icon name="check" /> {{ 'home.tasks.title' | transloco }}</span>
+          <b>{{ 'home.tasks.progress' | transloco: { done: taskStats().done, total: taskStats().total } }}</b>
         </div>
         @for (row of tasks(); track row.task.id) {
           <label class="task-row">
             <input type="checkbox" [checked]="row.task.done" (change)="store.toggleTask(row.trip.id, row.task.id)" />
             <span><b>{{ row.task.title }}</b><small>{{ row.trip.name }}</small></span>
-            <em>{{ row.task.done ? 'Hecho' : taskDue(row.task.due) }}</em>
+            <em>{{ row.task.done ? ('home.tasks.done' | transloco) : taskDue(row.task.due) }}</em>
             <button
               type="button"
               class="task-remove"
               (click)="$event.preventDefault(); removeTask(row.trip, row.task)"
-              [attr.aria-label]="'Eliminar tarea ' + row.task.title"
-              title="Eliminar tarea"
+              [attr.aria-label]="'home.tasks.deleteNamed' | transloco: { title: row.task.title }"
+              [title]="'home.tasks.delete' | transloco"
             >
               <app-icon name="trash" />
             </button>
           </label>
         } @empty {
-          <p class="muted-note">Sin tareas pendientes.</p>
+          <p class="muted-note">{{ 'home.tasks.empty' | transloco }}</p>
         }
         <form class="task-add" (submit)="$event.preventDefault(); addTask(trip.id)">
           <input
             name="new-task"
             autocomplete="off"
-            placeholder="Nueva tarea para {{ trip.name }}…"
+            [placeholder]="'home.tasks.newPlaceholder' | transloco: { trip: trip.name }"
             [value]="newTask()"
             (input)="newTask.set($any($event.target).value)"
-            aria-label="Nueva tarea"
+            [attr.aria-label]="'home.tasks.new' | transloco"
           />
-          <button type="submit" [disabled]="!newTask().trim()" aria-label="Añadir tarea"><app-icon name="plus" /></button>
+          <button type="submit" [disabled]="!newTask().trim()" [attr.aria-label]="'home.tasks.add' | transloco"><app-icon name="plus" /></button>
         </form>
       </article>
 
       <article class="overview-card expense-card">
         <div class="overview-title">
-          <span><app-icon name="wallet" /> Resumen financiero</span>
-          <a [routerLink]="['/trips', trip.id, 'budget']" (click)="store.selectTrip(trip.id)">Ver detalle</a>
+          <span><app-icon name="wallet" /> {{ 'home.finances.title' | transloco }}</span>
+          <a [routerLink]="['/trips', trip.id, 'budget']" (click)="store.selectTrip(trip.id)">{{ 'home.finances.details' | transloco }}</a>
         </div>
         @if (nextSummary(); as s) {
           <div class="home-finances">
-            <div><span>Objetivo</span><strong>{{ s.target > 0 ? (s.target | money: trip.currency) : 'Sin definir' }}</strong></div>
-            <div><span>Estimado{{ trip.scenarios.length > 1 ? ' · ' + nextScenario()?.name : '' }}</span><strong>{{ s.total | money: trip.currency }}</strong></div>
+            <div><span>{{ 'home.finances.target' | transloco }}</span><strong>{{ s.target > 0 ? (s.target | money: trip.currency) : ('home.finances.undefined' | transloco) }}</strong></div>
+            <div><span>{{ 'home.finances.estimated' | transloco }}{{ trip.scenarios.length > 1 ? ' · ' + nextScenario()?.name : '' }}</span><strong>{{ s.total | money: trip.currency }}</strong></div>
             @if (s.target > 0) {
               <div class="available" [class.over]="s.available < 0">
-                <span>{{ s.available >= 0 ? 'Disponible' : 'Por encima del objetivo' }}</span>
+                <span>{{ (s.available >= 0 ? 'home.finances.available' : 'home.finances.overTarget') | transloco }}</span>
                 <strong>{{ (s.available < 0 ? -s.available : s.available) | money: trip.currency }}</strong>
               </div>
             } @else {
               <div class="available">
-                <span>Confirmado</span>
+                <span>{{ 'home.finances.confirmed' | transloco }}</span>
                 <strong>{{ s.confirmed | money: trip.currency }}</strong>
               </div>
             }
@@ -110,15 +110,15 @@
     </div>
   } @else {
     <div class="empty-state hero-empty">
-      <strong>Aún no tienes viajes próximos</strong>
-      Crea tu primer viaje y empieza a comparar planes, rutas y presupuestos.
-      <button class="primary-button" (click)="actions.create()"><app-icon name="plus" /> Crear viaje</button>
+      <strong>{{ 'home.empty.title' | transloco }}</strong>
+      {{ 'home.empty.message' | transloco }}
+      <button class="primary-button" (click)="actions.create()"><app-icon name="plus" /> {{ 'trips.create' | transloco }}</button>
     </div>
   }
 
   <div class="section-row">
-    <h2>Todos tus viajes</h2>
-    <a class="link-button" routerLink="/trips">Ver todos <app-icon name="arrow" /></a>
+    <h2>{{ 'trips.title' | transloco }}</h2>
+    <a class="link-button" routerLink="/trips">{{ 'home.seeAll' | transloco }} <app-icon name="arrow" /></a>
   </div>
   <div class="trip-grid">
     @for (trip of store.trips().slice(0, 3); track trip.id) {
@@ -126,8 +126,8 @@
     }
     <button class="new-card" (click)="actions.create()">
       <span><app-icon name="plus" /></span>
-      <strong>Planear un nuevo viaje</strong>
-      <small>Empieza por una idea</small>
+      <strong>{{ 'trips.newCard.title' | transloco }}</strong>
+      <small>{{ 'trips.newCard.subtitle' | transloco }}</small>
     </button>
   </div>
 </section>

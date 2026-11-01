@@ -18,7 +18,7 @@ export class AlternativeActions {
   }
 
   /**
-   * "Añadir otra opción": starts a comparison from the element's current option
+   * "Add another option": starts a comparison from the element's current option
    * (if there is none yet) and opens the panel straight on the new-option form.
    */
   addOption(kind: AlternativeGroup['kind'], targetId: ID, title: string): void {

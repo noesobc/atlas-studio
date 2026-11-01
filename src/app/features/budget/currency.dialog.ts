@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CurrencyCode } from '../../domain/models';
@@ -10,32 +11,32 @@ import { AtlasStore } from '../../state/atlas.store';
 /** Trip currency and exchange rates, opened from the budget header. */
 @Component({
   selector: 'app-currency-dialog',
-  imports: [ModalComponent, IconComponent],
+  imports: [TranslocoPipe, ModalComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './currency.dialog.scss',
   template: `
     <app-modal
-      eyebrow="MONEDA DEL VIAJE"
-      heading="¿En qué moneda ves el presupuesto?"
-      subtitle="Los totales, el objetivo y los límites se muestran en esta moneda. Cada gasto conserva la moneda en que lo registraste."
+      [eyebrow]="'budget.currency.eyebrow' | transloco"
+      [heading]="'budget.currency.heading' | transloco"
+      [subtitle]="'budget.currency.subtitle' | transloco"
     >
-      <div class="currency-options" role="radiogroup" aria-label="Moneda del viaje">
+      <div class="currency-options" role="radiogroup" [attr.aria-label]="'budget.currency.label' | transloco">
         @for (c of currencies; track c.code) {
           <button type="button" role="radio" class="currency-option" [class.active]="base() === c.code" [attr.aria-checked]="base() === c.code" (click)="selectBase(c.code)">
             <span class="symbol">{{ c.symbol }}</span>
-            <span><strong>{{ c.code }}</strong><small>{{ c.label }}</small></span>
+            <span><strong>{{ c.code }}</strong><small>{{ 'shared.currencies.' + c.code | transloco }}</small></span>
             @if (c.code === original) {
-              <em>Actual</em>
+              <em>{{ 'budget.currency.current' | transloco }}</em>
             }
           </button>
         }
       </div>
 
       @if (base() !== original) {
-        <p class="notice"><app-icon name="info" /> El objetivo y los límites se convertirán a {{ base() }} con los tipos de cambio de abajo.</p>
+        <p class="notice"><app-icon name="info" /> {{ 'budget.currency.convertNotice' | transloco: { currency: base() } }}</p>
       }
 
-      <h3 class="rates-title">Tipos de cambio</h3>
+      <h3 class="rates-title">{{ 'budget.currency.rates' | transloco }}</h3>
       @if (foreign().length) {
         <div class="rates-grid">
           @for (c of foreign(); track c.code) {
@@ -50,19 +51,19 @@ import { AtlasStore } from '../../state/atlas.store';
                 [name]="'rate-' + c.code"
                 [value]="rateFor(c.code)"
                 (input)="setDraft(c.code, $any($event.target).valueAsNumber)"
-                [attr.aria-label]="'Cuántos ' + c.code + ' vale 1 ' + base()"
+                [attr.aria-label]="'budget.currency.rateLabel' | transloco: { code: c.code, base: base() }"
               />
               <b>{{ c.code }}</b>
             </label>
           }
         </div>
       } @else {
-        <p class="rates-help">Todos los gastos están en {{ base() }}. Si registras un gasto en otra moneda, podrás ajustar aquí su tipo de cambio.</p>
+        <p class="rates-help">{{ 'budget.currency.ratesHelp' | transloco: { currency: base() } }}</p>
       }
 
       <div class="form-actions">
-        <button type="button" class="secondary-button" (click)="ref.close()">Cancelar</button>
-        <button type="button" class="primary-button" (click)="save()">Guardar</button>
+        <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
+        <button type="button" class="primary-button" (click)="save()">{{ 'shared.actions.save' | transloco }}</button>
       </div>
     </app-modal>
   `,

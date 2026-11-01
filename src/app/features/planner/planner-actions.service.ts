@@ -1,3 +1,4 @@
+import { t } from '../../core/i18n/locale';
 import { plural } from '../../core/i18n/plural';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -57,15 +58,15 @@ export class PlannerActions {
     const ok = await this.dialogs.confirm(
       bookings.length
         ? {
-            title: `«${scenario.name}» tiene reservas registradas`,
-            message: `Incluye ${plural(bookings.length, 'booking')} ${this.bookingSummary(bookings)}. Al eliminar el escenario se borrarán también sus registros y dejarán de contar en el presupuesto, también lo ya pagado. Atlas solo borra su registro y sus pagos de tu planificación; no la anula con el proveedor.`,
-            confirmLabel: `Eliminar escenario y ${plural(bookings.length, 'bookingRecord')}`,
+            title: t('shared.confirmDelete.scenarioWithBookings.title', { name: scenario.name }),
+            message: t('shared.confirmDelete.scenarioWithBookings.message', { bookings: plural(bookings.length, 'booking'), summary: this.bookingSummary(bookings) }),
+            confirmLabel: t('shared.confirmDelete.scenarioWithBookings.confirm', { records: plural(bookings.length, 'bookingRecord') }),
             danger: true,
           }
         : {
-            title: `¿Eliminar «${scenario.name}»?`,
-            message: 'Se borrarán su ruta, su itinerario y sus alternativas.',
-            confirmLabel: 'Eliminar escenario',
+            title: t('shared.confirmDelete.named', { name: scenario.name }),
+            message: t('shared.confirmDelete.scenario.message'),
+            confirmLabel: t('shared.confirmDelete.scenario.confirm'),
             danger: true,
           },
     );
@@ -77,7 +78,7 @@ export class PlannerActions {
     const ok = await this.dialogs.confirm(
       booking
         ? this.bookedTargetConfirm(item.title, booking, 'plan')
-        : { title: `¿Eliminar «${item.title}»?`, message: `Se quitará del itinerario y del presupuesto (${CATEGORY_LABELS[item.type]}).`, confirmLabel: 'Eliminar', danger: true },
+        : { title: t('shared.confirmDelete.named', { name: item.title }), message: t('shared.confirmDelete.item.message', { category: CATEGORY_LABELS[item.type] }), confirmLabel: t('shared.actions.delete'), danger: true },
     );
     if (ok) this.store.removeItem(item.id, { removeReservation: !!booking });
   }
@@ -86,8 +87,8 @@ export class PlannerActions {
     const booking = this.store.reservationFor(stay.id);
     const ok = await this.dialogs.confirm(
       booking
-        ? this.bookedTargetConfirm(stay.name, booking, 'estancia')
-        : { title: `¿Eliminar «${stay.name}»?`, message: 'Se quitará la estancia y su coste del presupuesto.', confirmLabel: 'Eliminar', danger: true },
+        ? this.bookedTargetConfirm(stay.name, booking, 'stay')
+        : { title: t('shared.confirmDelete.named', { name: stay.name }), message: t('shared.confirmDelete.stay.message'), confirmLabel: t('shared.actions.delete'), danger: true },
     );
     if (ok) this.store.removeStay(stay.id, { removeReservation: !!booking });
   }
@@ -98,37 +99,38 @@ export class PlannerActions {
     const ok = await this.dialogs.confirm(
       bookings.length
         ? {
-            title: `${destination.name} tiene estancias reservadas`,
-            message: `Quitar el destino elimina sus estancias, y ${plural(bookings.length, 'bookedStays')} ${this.bookingSummary(bookings)}; esos registros también se borrarán. Atlas solo borra su registro y sus pagos de tu planificación; no la anula con el proveedor. Los planes asociados se conservarán sin destino.`,
-            confirmLabel: `Quitar destino y ${plural(bookings.length, 'bookingRecord')}`,
+            title: t('shared.confirmDelete.destinationWithBookings.title', { name: destination.name }),
+            message: t('shared.confirmDelete.destinationWithBookings.message', { booked: plural(bookings.length, 'bookedStays'), summary: this.bookingSummary(bookings) }),
+            confirmLabel: t('shared.confirmDelete.destinationWithBookings.confirm', { records: plural(bookings.length, 'bookingRecord') }),
             danger: true,
           }
         : {
-            title: `¿Quitar ${destination.name} de la ruta?`,
-            message: 'También se eliminarán sus estancias. Los planes asociados se conservarán sin destino.',
-            confirmLabel: 'Quitar destino',
+            title: t('shared.confirmDelete.destination.title', { name: destination.name }),
+            message: t('shared.confirmDelete.destination.message'),
+            confirmLabel: t('shared.confirmDelete.destination.confirm'),
             danger: true,
           },
     );
     if (ok) this.store.removeDestination(destination.id, { removeReservations: bookings.length > 0 });
   }
 
-  private bookedTargetConfirm(title: string, booking: Reservation, what: 'plan' | 'estancia') {
+  private bookedTargetConfirm(title: string, booking: Reservation, what: 'plan' | 'stay') {
     return {
-      title: `«${title}» tiene una reserva registrada`,
-      message: `Reservado con ${booking.provider} ${this.bookingSummary([booking])}. Al eliminarlo se borra también su registro de reserva y deja de contar en el presupuesto, incluido lo ya pagado. Atlas no anula reservas: si hace falta, cancélala directamente con ${booking.provider}.`,
-      confirmLabel: `Eliminar ${what} y registro de reserva`,
+      title: t('shared.confirmDelete.booked.title', { name: title }),
+      message: t('shared.confirmDelete.booked.message', { provider: booking.provider, summary: this.bookingSummary([booking]) }),
+      confirmLabel: t(`shared.confirmDelete.booked.confirm.${what}`),
       danger: true,
     };
   }
 
-  /** "por €630 (€200 ya pagados)" */
+  /** "for €630 (€200 already paid)" */
   private bookingSummary(bookings: Reservation[]): string {
     const trip = this.store.currentTrip()!;
     const rates = this.store.rates();
     const ids = new Set(bookings.map((b) => b.id));
     const total = bookings.reduce((sum, b) => sum + convert(b.amount, trip.currency, rates), 0);
     const paid = trip.payments.filter((p) => ids.has(p.reservationId) && p.paidAt).reduce((sum, p) => sum + convert(p.amount, trip.currency, rates), 0);
-    return `por ${formatMoney(total, trip.currency)}${paid > 0 ? ` (${formatMoney(paid, trip.currency)} ya pagados)` : ''}`;
+    const amount = formatMoney(total, trip.currency);
+    return paid > 0 ? t('shared.confirmDelete.summaryPaid', { amount, paid: formatMoney(paid, trip.currency) }) : t('shared.confirmDelete.summary', { amount });
   }
 }

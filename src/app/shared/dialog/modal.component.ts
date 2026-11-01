@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { DialogRef } from '@angular/cdk/dialog';
 import { afterNextRender, ChangeDetectionStrategy, Component, inject, input, OnDestroy } from '@angular/core';
 import { IconComponent } from '../icon.component';
@@ -13,11 +14,11 @@ interface LabelledContainer {
 /** Visual shell for dialogs and drawers opened through DialogService. */
 @Component({
   selector: 'app-modal',
-  imports: [IconComponent],
+  imports: [TranslocoPipe, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'modal', '[class.drawer]': 'variant() === "drawer"', '[class.wide]': 'wide()' },
   template: `
-    <button type="button" class="modal-close icon-button plain" (click)="close()" aria-label="Cerrar">
+    <button type="button" class="modal-close icon-button plain" (click)="close()" [attr.aria-label]="'shared.actions.close' | transloco">
       <app-icon name="close" />
     </button>
     <ng-content select="[modal-top]" />

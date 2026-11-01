@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -15,35 +16,35 @@ export interface AlternativeFormData {
 
 @Component({
   selector: 'app-alternative-form-dialog',
-  imports: [ReactiveFormsModule, ModalComponent],
+  imports: [TranslocoPipe, ReactiveFormsModule, ModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../planner/planner-forms.scss',
   template: `
-    <app-modal [eyebrow]="data.group.title" [heading]="data.alternative ? 'Editar opción' : 'Nueva opción'">
+    <app-modal [eyebrow]="data.group.title" [heading]="(data.alternative ? 'studio.alternatives.form.editHeading' : 'studio.alternatives.form.newHeading') | transloco">
       <form [formGroup]="form" (ngSubmit)="save()">
         <div class="form-row">
           <label class="field">
-            {{ isStay ? 'Alojamiento' : isActivity ? 'Actividad' : 'Identificador' }}
-            <input formControlName="title" name="title" autocomplete="off" [placeholder]="isStay ? 'Ej. Hotel Villa Sarah' : isActivity ? 'Ej. Tour privado en barco' : 'Ej. VY 6500'" />
+            {{ 'studio.alternatives.form.title.' + kind | transloco }}
+            <input formControlName="title" name="title" autocomplete="off" [placeholder]="'studio.alternatives.form.titlePlaceholder.' + kind | transloco" />
           </label>
-          <label class="field">Proveedor<input formControlName="provider" name="provider" autocomplete="off" [placeholder]="isStay ? 'Booking, Airbnb…' : isActivity ? 'GetYourGuide, operador local…' : 'Vueling, Trenitalia…'" /></label>
+          <label class="field">{{ 'studio.alternatives.form.provider' | transloco }}<input formControlName="provider" name="provider" autocomplete="off" [placeholder]="'studio.alternatives.form.providerPlaceholder.' + kind | transloco" /></label>
         </div>
-        <label class="field">Detalles<input formControlName="details" name="details" autocomplete="off" placeholder="Directo · Equipaje de mano" /></label>
+        <label class="field">{{ 'studio.alternatives.form.details' | transloco }}<input formControlName="details" name="details" autocomplete="off" [placeholder]="'studio.alternatives.form.detailsPlaceholder' | transloco" /></label>
         @if (!isStay) {
           <div class="form-row">
-            <label class="field">Salida<input type="time" formControlName="startTime" name="startTime" autocomplete="off" /></label>
-            <label class="field">Llegada<input type="time" formControlName="endTime" name="endTime" autocomplete="off" /></label>
+            <label class="field">{{ 'shared.fields.departure' | transloco }}<input type="time" formControlName="startTime" name="startTime" autocomplete="off" /></label>
+            <label class="field">{{ 'shared.fields.arrival' | transloco }}<input type="time" formControlName="endTime" name="endTime" autocomplete="off" /></label>
           </div>
         } @else {
-          <label class="field">Valoración (0–5)<input type="number" min="0" max="5" step="0.1" formControlName="rating" name="rating" autocomplete="off" /></label>
+          <label class="field">{{ 'studio.alternatives.form.rating' | transloco }}<input type="number" min="0" max="5" step="0.1" formControlName="rating" name="rating" autocomplete="off" /></label>
         }
         <div class="form-row wide-first">
           <label class="field">
-            {{ isStay ? 'Precio por noche' : 'Precio por persona' }}
+            {{ (isStay ? 'studio.alternatives.form.pricePerNight' : 'studio.alternatives.form.pricePerPerson') | transloco }}
             <input type="number" min="0" step="0.01" formControlName="price" name="price" autocomplete="off" inputmode="decimal" />
           </label>
           <label class="field">
-            Moneda
+            {{ 'shared.fields.currency' | transloco }}
             <select formControlName="currency" name="currency">
               @for (c of currencies; track c.code) {
                 <option [value]="c.code">{{ c.code }}</option>
@@ -51,10 +52,10 @@ export interface AlternativeFormData {
             </select>
           </label>
         </div>
-        <label class="field">Enlace <small>Opcional</small><input type="url" formControlName="url" name="url" autocomplete="off" placeholder="https://" /></label>
+        <label class="field">{{ 'studio.alternatives.form.link' | transloco }} <small>{{ 'shared.fields.optional' | transloco }}</small><input type="url" formControlName="url" name="url" autocomplete="off" placeholder="https://" /></label>
         <div class="form-actions">
-          <button type="button" class="secondary-button" (click)="ref.close()">Cancelar</button>
-          <button type="submit" class="primary-button">Guardar</button>
+          <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
+          <button type="submit" class="primary-button">{{ 'shared.actions.save' | transloco }}</button>
         </div>
       </form>
     </app-modal>
@@ -72,7 +73,7 @@ export class AlternativeFormDialog implements DirtyAware {
   private readonly fb = inject(FormBuilder);
   protected readonly currencies = CURRENCIES;
   protected readonly isStay = this.data.group.kind === 'stay';
-  protected readonly isActivity = this.data.group.kind === 'activity';
+  protected readonly kind = this.data.group.kind;
   private readonly a = this.data.alternative;
 
   protected readonly form = this.fb.nonNullable.group({

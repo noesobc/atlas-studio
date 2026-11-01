@@ -1,3 +1,4 @@
+import { t } from '../../core/i18n/locale';
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { stayNights } from '../../domain/budget';
 import { today } from '../../domain/dates';
@@ -97,7 +98,7 @@ export class StudioState {
     }
     const stay = scenario.stays.find((s) => s.id === day?.stayId);
     if (stay?.location) {
-      markers.push({ id: `stay:${stay.id}`, kind: 'stay', ...stay.location, label: stay.name, sublabel: 'Alojamiento', active: sel?.kind === 'stay' && sel.id === stay.id });
+      markers.push({ id: `stay:${stay.id}`, kind: 'stay', ...stay.location, label: stay.name, sublabel: t('studio.map.accommodation'), active: sel?.kind === 'stay' && sel.id === stay.id });
     }
     for (const entry of this.agenda()) {
       if (entry.kind !== 'item') continue;
@@ -110,7 +111,7 @@ export class StudioState {
           lat: origin.lat,
           lng: origin.lng,
           label: origin.name,
-          sublabel: entry.item.startTime ? `Salida ${entry.item.startTime}` : 'Salida',
+          sublabel: entry.item.startTime ? t('studio.map.departureAt', { time: entry.item.startTime }) : t('studio.map.departure'),
           active: sel?.kind === 'item' && sel.id === entry.item.id,
         });
       }

@@ -1,4 +1,7 @@
-import { buildSeedTrips, patchSeedJourneys } from '../data/seed';
+import { TestBed } from '@angular/core/testing';
+import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
+import en from '../../assets/i18n/en.json';
+import { buildSeedTrips, localizeSampleTrips } from '../data/seed';
 import { alternativeOptions, groupStatus } from '../features/alternatives/alternatives.logic';
 import { budgetLines, summarize } from './budget';
 import { Trip } from './models';
@@ -6,7 +9,15 @@ import { DEFAULT_RATES, formatMoney } from './money';
 import { applyAlternative, duplicateScenario, findConflicts, itemTimeLabel, itemZoneLabel, moveItem, resolveConflicts, stayEvents, tripCountries } from './scenario';
 import { arrivalFor, inferArrivalDate, migrateTripZones, realMinutes, zoneAt } from './timezones';
 import { plural } from '../core/i18n/plural';
-import { timeToMinutes } from './dates';
+import { compactRange, formatDate, formatDuration, rangeLabel, timeToMinutes } from './dates';
+
+// Domain labels (plurals, durations, "All day"…) come from en.json through Transloco.
+beforeAll(() => {
+  TestBed.configureTestingModule({
+    imports: [TranslocoTestingModule.forRoot({ langs: { en }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' }, preloadLangs: true })],
+  });
+  TestBed.inject(TranslocoService);
+});
 
 function amalfi(): Trip {
   return buildSeedTrips()[0];
@@ -22,9 +33,9 @@ describe('budget', () => {
   it('derives line status from reservations and payments', () => {
     const trip = amalfi();
     const lines = budgetLines(trip, trip.scenarios[0], DEFAULT_RATES);
-    expect(lines.find((l) => l.title === 'Vuelo Barcelona → Nápoles')?.status).toBe('paid');
+    expect(lines.find((l) => l.title === 'Flight Barcelona → Naples')?.status).toBe('paid');
     expect(lines.find((l) => l.title === 'Casa Angelina')?.status).toBe('reserved');
-    expect(lines.find((l) => l.title === 'Cena en Capri')?.status).toBe('estimated');
+    expect(lines.find((l) => l.title === 'Dinner in Capri')?.status).toBe('estimated');
   });
 
   it('converts foreign currencies into the trip currency', () => {
@@ -40,7 +51,7 @@ describe('scenarios', () => {
   it('duplicates planning data with new ids but without reservations', () => {
     const trip = amalfi();
     const source = trip.scenarios[0];
-    const copy = duplicateScenario(source, 'Copia');
+    const copy = duplicateScenario(source, 'Copy');
     trip.scenarios.push(copy);
 
     expect(copy.id).not.toBe(source.id);
@@ -60,7 +71,7 @@ describe('scenarios', () => {
   it('applies an alternative to its target so the budget follows', () => {
     const trip = amalfi();
     const scenario = trip.scenarios[1]; // Confort: nothing booked
-    const group = scenario.alternativeGroups.find((g) => g.title === 'Vuelo de ida')!;
+    const group = scenario.alternativeGroups.find((g) => g.title === 'Outbound flight')!;
     const cheapest = group.alternatives.find((a) => a.title === 'AZ 0077')!;
     const next = applyAlternative(scenario, group.id, cheapest.id);
     const flight = next.items.find((i) => i.id === group.targetId)!;
@@ -75,7 +86,7 @@ describe('scenarios', () => {
     const ferry = group.alternatives.find((a) => a.title.startsWith('Ferry'))!;
     const next = applyAlternative(scenario, group.id, ferry.id);
     const item = next.items.find((i) => i.id === group.targetId)!;
-    expect(item.title).toBe('Ferry y Grotta Azzurra por libre');
+    expect(item.title).toBe('Ferry and Blue Grotto on your own');
     expect(item.startTime).toBe('09:00');
     expect(summarize(trip, next, DEFAULT_RATES).total).toBe(3180 - (150 - 38) * 2);
   });
@@ -83,7 +94,7 @@ describe('scenarios', () => {
   it('keeps counting the confirmed amount when a booked plan changes', () => {
     const trip = amalfi();
     const scenario = trip.scenarios[0]; // Equilibrado: outbound flight booked for €184
-    const group = scenario.alternativeGroups.find((g) => g.title === 'Vuelo de ida')!;
+    const group = scenario.alternativeGroups.find((g) => g.title === 'Outbound flight')!;
     const cheaper = group.alternatives.find((a) => a.title === 'AZ 0077')!;
     const next = applyAlternative(scenario, group.id, cheaper.id);
     const line = budgetLines(trip, next, DEFAULT_RATES).find((l) => l.targetId === group.targetId)!;
@@ -94,8 +105,8 @@ describe('scenarios', () => {
 
   it('never moves booked plans when resolving conflicts', () => {
     const scenario = amalfi().scenarios[0];
-    const rufolo = scenario.items.find((i) => i.title === 'Ravello y Villa Rufolo')!;
-    const lunch = scenario.items.find((i) => i.title === 'Almuerzo en Ravello')!;
+    const rufolo = scenario.items.find((i) => i.title === 'Ravello and Villa Rufolo')!;
+    const lunch = scenario.items.find((i) => i.title === 'Lunch in Ravello')!;
     // Pretend the lunch (12:30) is booked: the visit (10:00–13:30) must move instead.
     const fixed = resolveConflicts(scenario.items, '2029-09-14', new Set([lunch.id]));
     expect(fixed.find((i) => i.id === lunch.id)).toMatchObject({ startTime: '12:30', endTime: '14:00' });
@@ -110,8 +121,8 @@ describe('scenarios', () => {
       const g = s.alternativeGroups.find((x) => x.title === title)!;
       return groupStatus(g, alternativeOptions(trip, s, g, DEFAULT_RATES));
     };
-    expect(status(0, 'Vuelo de ida')).toBe('reserved'); // booked in Equilibrado
-    expect(status(1, 'Vuelo de ida')).toBe('pending'); // same comparison, no booking in Confort
+    expect(status(0, 'Outbound flight')).toBe('reserved'); // booked in Balanced
+    expect(status(1, 'Outbound flight')).toBe('pending'); // same comparison, no booking in Comfort
     const decided = { ...confort.alternativeGroups[0], decided: true };
     expect(groupStatus(decided, alternativeOptions(trip, confort, decided, DEFAULT_RATES))).toBe('decided');
     const single = { ...eq.alternativeGroups[0], alternatives: eq.alternativeGroups[0].alternatives.slice(1, 2) };
@@ -126,7 +137,7 @@ describe('scenarios', () => {
 
     const fixed = { ...scenario, items: resolveConflicts(scenario.items, '2029-09-14') };
     expect(findConflicts(fixed)).toHaveLength(0);
-    const lunch = fixed.items.find((i) => i.title === 'Almuerzo en Ravello')!;
+    const lunch = fixed.items.find((i) => i.title === 'Lunch in Ravello')!;
     expect(lunch.startTime).toBe('13:30');
     expect(lunch.endTime).toBe('15:00');
   });
@@ -142,7 +153,7 @@ describe('scenarios', () => {
     });
 
     it('labels departure and arrival in local times', () => {
-      expect(itemTimeLabel(flight())).toBe('15:45 → 10:30 (+1 día)');
+      expect(itemTimeLabel(flight())).toBe('15:45 → 10:30 (+1 day)');
     });
 
     it('moves the arrival together with the departure', () => {
@@ -179,7 +190,7 @@ describe('scenarios', () => {
         .filter((e) => e.explicit)
         .map((e): [number, number] => [timeToMinutes(e.time), timeToMinutes(e.time) + 30]);
       const fixed = resolveConflicts(scenario.items, '2029-09-12', new Set(), busy);
-      expect(fixed.find((i) => i.title === 'Paseo por Positano')).toMatchObject({ startTime: '17:30', endTime: '19:30' });
+      expect(fixed.find((i) => i.title === 'Walk around Positano')).toMatchObject({ startTime: '17:30', endTime: '19:30' });
     });
   });
 
@@ -191,17 +202,30 @@ describe('scenarios', () => {
 });
 
 describe('formatMoney', () => {
-  it('uses the prototype format', () => {
-    expect(formatMoney(2800)).toBe('€2.800');
-    expect(formatMoney(-380)).toBe('−€380');
+  it('formats with the active locale (en-US)', () => {
+    expect(formatMoney(4270, 'USD')).toBe('$4,270');
+    expect(formatMoney(2800)).toBe('€2,800');
+    expect(formatMoney(-380)).toBe('-€380');
     expect(formatMoney(840, 'EUR', { sign: true })).toBe('+€840');
-    expect(formatMoney(21000, 'JPY', { decimals: true })).toBe('¥21.000');
+    expect(formatMoney(21000, 'JPY', { decimals: true })).toBe('¥21,000');
+    expect(formatMoney(12.5, 'EUR', { decimals: true })).toBe('€12.50');
+  });
+});
+
+describe('dates', () => {
+  it('formats with the active locale (en-US)', () => {
+    expect(formatDate('2027-07-16', { day: 'numeric', month: 'short', year: 'numeric' })).toBe('Jul 16, 2027');
+    // Intl puts thin spaces around the range dash.
+    const plain = (v: string) => v.replace(/\s/g, ' ');
+    expect(plain(rangeLabel('2027-07-16', '2027-07-26'))).toBe('Jul 16 – 26, 2027');
+    expect(plain(compactRange('2027-09-28', '2027-10-03'))).toBe('Sep 28 – Oct 3');
+    expect(formatDuration(715)).toBe('11h 55m');
   });
 });
 
 describe('time zones', () => {
-  const sjo = { name: 'Aeropuerto Juan Santamaría', lat: 9.9939, lng: -84.2088 };
-  const zrh = { name: 'Aeropuerto de Zúrich', lat: 47.4582, lng: 8.5555 };
+  const sjo = { name: 'Juan Santamaría Airport', lat: 9.9939, lng: -84.2088 };
+  const zrh = { name: 'Zurich Airport', lat: 47.4582, lng: 8.5555 };
 
   it('looks up IANA zones from coordinates', () => {
     expect(zoneAt(sjo)).toBe('America/Costa_Rica');
@@ -222,27 +246,27 @@ describe('time zones', () => {
     const moved = moveItem(flight, '2027-09-20', '20:00');
     expect(moved.endDate).toBe('2027-09-21');
     expect(moved.endTime).toBe('15:00');
-    expect(itemZoneLabel(moved)).toMatch(/→ .* · 11 h$/);
+    expect(itemZoneLabel(moved)).toMatch(/→ .* · 11h$/);
   });
 
   it('migrates saved trips: zones on destinations and items, origin from a far-away pin', () => {
     const trip = amalfi();
     const napoles = trip.scenarios[0].destinations[0];
-    const item = { ...trip.scenarios[0].items[0], type: 'transport' as const, origin: undefined, startZone: undefined, endZone: undefined, destinationId: napoles.id, location: { name: 'Aeropuerto de Barcelona', lat: 41.2974, lng: 2.0833 } };
+    const item = { ...trip.scenarios[0].items[0], type: 'transport' as const, origin: undefined, startZone: undefined, endZone: undefined, destinationId: napoles.id, location: { name: 'Barcelona Airport', lat: 41.2974, lng: 2.0833 } };
     const old: Trip = { ...trip, scenarios: [{ ...trip.scenarios[0], destinations: trip.scenarios[0].destinations.map((d) => ({ ...d, timeZone: undefined })), items: [item] }] };
     const { trip: migrated, changed } = migrateTripZones(old);
     expect(changed).toBe(true);
     expect(migrated.scenarios[0].destinations[0].timeZone).toBe('Europe/Rome');
     const m = migrated.scenarios[0].items[0];
-    expect(m.origin?.name).toBe('Aeropuerto de Barcelona');
+    expect(m.origin?.name).toBe('Barcelona Airport');
     expect(m.location?.name).toBe(napoles.name);
     expect([m.startZone, m.endZone]).toEqual(['Europe/Madrid', 'Europe/Rome']);
     expect(migrateTripZones(migrated).changed).toBe(false);
   });
 
-  it('seeds flights with zones (Tokio lands the next morning)', () => {
-    const tokio = buildSeedTrips().find((t) => t.country === 'Japón')!;
-    const flight = tokio.scenarios[0].items.find((i) => i.title === 'Vuelo Madrid → Tokio')!;
+  it('seeds flights with zones (Tokyo lands the next morning)', () => {
+    const tokyo = buildSeedTrips().find((t) => t.country === 'Japan')!;
+    const flight = tokyo.scenarios[0].items.find((i) => i.title === 'Flight Madrid → Tokyo')!;
     expect(flight.startZone).toBe('Europe/Madrid');
     expect(flight.endZone).toBe('Asia/Tokyo');
     expect(realMinutes(flight)).toBe(12 * 60 + 30);
@@ -251,12 +275,12 @@ describe('time zones', () => {
 
 describe('plurals', () => {
   it('selects the form with Intl.PluralRules', () => {
-    expect(plural(1, 'scenario')).toBe('1 escenario');
-    expect(plural(3, 'scenario')).toBe('3 escenarios');
-    expect(plural(1, 'savedTrip')).toBe('1 viaje guardado');
-    expect(plural(0, 'night')).toBe('0 noches');
-    expect(plural(1000, 'night')).toBe('1000 noches');
-    expect(plural(2, 'night', 'ro')).toBe('2 noches'); // unknown locale falls back to Spanish forms
+    expect(plural(1, 'scenario')).toBe('1 scenario');
+    expect(plural(3, 'scenario')).toBe('3 scenarios');
+    expect(plural(1, 'savedTrip')).toBe('1 trip saved');
+    expect(plural(0, 'night')).toBe('0 nights');
+    expect(plural(1000, 'night')).toBe('1,000 nights');
+    expect(plural(2, 'person')).toBe('2 people');
   });
 });
 
@@ -265,30 +289,23 @@ describe('tripCountries', () => {
     const trip = amalfi();
     const s = trip.scenarios[0];
     const home = { id: 'home', name: 'San José', lat: 9.93, lng: -84.08, country: 'Costa Rica' };
-    const zurich = { ...s.destinations[0], id: 'zrh', name: 'Zúrich', country: 'Suiza' };
-    const paris = { ...s.destinations[0], id: 'par', name: 'París', country: 'Francia' };
-    const strasbourg = { ...s.destinations[0], id: 'sxb', name: 'Estrasburgo', country: 'Francia' };
-    const multi: Trip = { ...trip, country: 'Suiza', scenarios: [{ ...s, destinations: [home, zurich, strasbourg, paris], stays: s.stays.map((st) => ({ ...st, destinationId: 'zrh' })), items: [] }], activeScenarioId: s.id };
-    expect(tripCountries(multi)).toBe('Suiza, Francia');
+    const zurich = { ...s.destinations[0], id: 'zrh', name: 'Zurich', country: 'Switzerland' };
+    const paris = { ...s.destinations[0], id: 'par', name: 'Paris', country: 'France' };
+    const strasbourg = { ...s.destinations[0], id: 'sxb', name: 'Strasbourg', country: 'France' };
+    const multi: Trip = { ...trip, country: 'Switzerland', scenarios: [{ ...s, destinations: [home, zurich, strasbourg, paris], stays: s.stays.map((st) => ({ ...st, destinationId: 'zrh' })), items: [] }], activeScenarioId: s.id };
+    expect(tripCountries(multi)).toBe('Switzerland, France');
   });
 });
 
-describe('seed v3 patch', () => {
-  it('adds origins to sample flights saved by an older seed, without touching user trips', () => {
-    const trips = buildSeedTrips().map((t) => ({
-      ...t,
-      scenarios: t.scenarios.map((s) => ({
-        ...s,
-        items: s.items.map((i) => (i.title === 'Vuelo Madrid → Tokio' ? { ...i, origin: undefined, endTime: '23:59', endDate: undefined, startZone: undefined, endZone: undefined } : i.origin ? { ...i, origin: undefined } : i)),
-      })),
-    }));
-    const user: Trip = { ...trips[0], id: 'mine', name: 'Mi viaje' };
-    const { trips: patched } = patchSeedJourneys([...trips, user]);
-    const tokio = migrateTripZones(patched.find((t) => t.country === 'Japón')!).trip;
-    const flight = tokio.scenarios[0].items.find((i) => i.title === 'Vuelo Madrid → Tokio')!;
-    expect(flight.origin?.name).toBe('Aeropuerto de Madrid-Barajas');
-    expect([flight.endDate, flight.endTime]).toEqual(['2027-04-17', '08:00']);
-    expect(realMinutes(flight)).toBe(750);
-    expect(patched.find((t) => t.id === 'mine')).toBe(user);
+describe('seed v4: English sample trips', () => {
+  it('replaces stored Spanish samples, keeping their id, and leaves user trips alone', () => {
+    const fresh = buildSeedTrips();
+    const legacyAmalfi: Trip = { ...fresh[0], id: 'old-amalfi', name: 'Costa Amalfitana' };
+    const user: Trip = { ...fresh[1], id: 'mine', name: 'Mi viaje' };
+    const { trips, changed } = localizeSampleTrips([legacyAmalfi, user]);
+    expect(trips[0]).toMatchObject({ id: 'old-amalfi', name: 'Amalfi Coast', country: 'Italy' });
+    expect(trips[0].scenarios.map((s) => s.name)).toEqual(['Balanced', 'Comfort', 'Adventure']);
+    expect(trips[1]).toBe(user);
+    expect(changed.map((t) => t.id)).toEqual(['old-amalfi']);
   });
 });

@@ -1,3 +1,4 @@
+import { activeLocale, t } from '../core/i18n/locale';
 import { ISODate, TimeOfDay } from './models';
 
 const DAY_MS = 86_400_000;
@@ -70,60 +71,62 @@ export function minutesToTime(minutes: number): TimeOfDay {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
+/** "2h 30m" between two times of the same day. */
 export function durationLabel(start: TimeOfDay, end: TimeOfDay): string {
   const mins = timeToMinutes(end) - timeToMinutes(start);
-  if (mins <= 0) return '';
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return h && m ? `${h} h ${m} min` : h ? `${h} h` : `${m} min`;
+  return mins > 0 ? formatDuration(mins) : '';
+}
+
+/** "11h 55m", "2h", "45m" in the active language. */
+export function formatDuration(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return h && m ? t('shared.duration.hm', { h, m }) : h ? t('shared.duration.h', { h }) : t('shared.duration.m', { m });
 }
 
 const fmtCache = new Map<string, Intl.DateTimeFormat>();
 function fmt(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
-  const key = JSON.stringify(options);
+  const locale = activeLocale();
+  const key = locale + JSON.stringify(options);
   let f = fmtCache.get(key);
   if (!f) {
-    f = new Intl.DateTimeFormat('es-ES', options);
+    f = new Intl.DateTimeFormat(locale, options);
     fmtCache.set(key, f);
   }
   return f;
 }
 
+/** Formats a date with the active locale. */
 export function formatDate(date: ISODate, options: Intl.DateTimeFormatOptions): string {
   return fmt(options).format(parseDate(date));
 }
 
-/** "MIÉ 12" */
+function capitalize(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** "WED 12" */
 export function shortDayLabel(date: ISODate): string {
   const wd = formatDate(date, { weekday: 'short' }).replace('.', '').toUpperCase();
   return `${wd} ${parseDate(date).getDate()}`;
 }
 
-/** "Miércoles, 12 sep. 2029" */
+/** "Wednesday, Sep 12, 2029" */
 export function longDayLabel(date: ISODate): string {
-  const s = formatDate(date, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
-  return s.charAt(0).toUpperCase() + s.slice(1);
+  return capitalize(formatDate(date, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }));
 }
 
-/** "12–19 de septiembre de 2029" or "28 sep – 3 oct 2029" */
+/** "Sep 12 – 19, 2029" or "Sep 28 – Oct 3, 2029": the locale decides what repeats. */
 export function rangeLabel(start: ISODate, end: ISODate): string {
-  const a = parseDate(start);
-  const b = parseDate(end);
-  if (a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth()) {
-    return `${a.getDate()}–${b.getDate()} de ${formatDate(end, { month: 'long' })} de ${b.getFullYear()}`;
-  }
-  if (a.getFullYear() === b.getFullYear()) {
-    return `${formatDate(start, { day: 'numeric', month: 'short' })} – ${formatDate(end, { day: 'numeric', month: 'short' })} ${b.getFullYear()}`;
-  }
-  return `${formatDate(start, { day: 'numeric', month: 'short', year: 'numeric' })} – ${formatDate(end, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  return fmt({ day: 'numeric', month: 'short', year: 'numeric' }).formatRange(parseDate(start), parseDate(end));
 }
 
-/** "4–8 oct" style compact range */
+/** "Oct 4 – 8" compact range without the year. */
 export function compactRange(start: ISODate, end: ISODate): string {
-  const a = parseDate(start);
-  const b = parseDate(end);
-  if (a.getMonth() === b.getMonth()) {
-    return `${a.getDate()}–${b.getDate()} ${formatDate(end, { month: 'short' }).replace('.', '')}`;
-  }
-  return `${formatDate(start, { day: 'numeric', month: 'short' }).replace('.', '')} – ${formatDate(end, { day: 'numeric', month: 'short' }).replace('.', '')}`;
+  return fmt({ day: 'numeric', month: 'short' }).formatRange(parseDate(start), parseDate(end));
+}
+
+/** "September 2029" */
+export function monthLabel(date: ISODate): string {
+  return capitalize(formatDate(date, { month: 'long', year: 'numeric' }));
 }

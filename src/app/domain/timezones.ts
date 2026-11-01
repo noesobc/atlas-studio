@@ -1,5 +1,7 @@
 import tzlookup from '@photostructure/tz-lookup';
 import { DateTime } from 'luxon';
+import { activeLocale } from '../core/i18n/locale';
+import { formatDuration } from './dates';
 import { Destination, GeoPoint, ISODate, ItineraryItem, Place, Scenario, TimeOfDay, Trip } from './models';
 
 /**
@@ -56,15 +58,11 @@ export function arrivalFor(date: ISODate, startTime: TimeOfDay, minutes: number,
 /** Short zone name for display, e.g. "GMT-6" or "CEST". */
 export function zoneShortName(zone: string | undefined, date: ISODate, time: TimeOfDay = '12:00'): string {
   if (!zone) return '';
-  return toInstant(date, time, zone).setLocale('es').toFormat('ZZZZ');
+  return toInstant(date, time, zone).setLocale(activeLocale()).toFormat('ZZZZ');
 }
 
-/** "11 h 55 min" */
-export function formatMinutes(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return h && m ? `${h} h ${m} min` : h ? `${h} h` : `${m} min`;
-}
+/** "11h 55m" */
+export const formatMinutes = formatDuration;
 
 /** Fills the zones of an item from its places: origin → start zone, arrival place/destination → end zone. */
 export function withZones(item: ItineraryItem, scenario: Pick<Scenario, 'destinations'>): ItineraryItem {

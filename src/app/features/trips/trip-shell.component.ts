@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { AtlasStore } from '../../state/atlas.store';
@@ -5,7 +6,7 @@ import { AtlasStore } from '../../state/atlas.store';
 /** Binds the `:tripId` route param to the store so child pages read the current trip. */
 @Component({
   selector: 'app-trip-shell',
-  imports: [RouterOutlet, RouterLink],
+  imports: [TranslocoPipe, RouterOutlet, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (ready()) {
@@ -13,9 +14,9 @@ import { AtlasStore } from '../../state/atlas.store';
     } @else if (store.loaded()) {
       <div class="page">
         <div class="empty-state">
-          <strong>No encontramos este viaje</strong>
-          Puede que se haya eliminado o que el enlace no sea correcto.
-          <a class="primary-button" routerLink="/trips">Ver mis viajes</a>
+          <strong>{{ 'trips.notFound.title' | transloco }}</strong>
+          {{ 'trips.notFound.message' | transloco }}
+          <a class="primary-button" routerLink="/trips">{{ 'trips.notFound.action' | transloco }}</a>
         </div>
       </div>
     }

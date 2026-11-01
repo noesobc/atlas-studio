@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -15,34 +16,34 @@ export interface DestinationFormData {
 
 @Component({
   selector: 'app-destination-form-dialog',
-  imports: [ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent],
+  imports: [TranslocoPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './planner-forms.scss',
   template: `
     <app-modal
-      [eyebrow]="data.destination ? 'EDITAR DESTINO' : 'NUEVO DESTINO'"
-      [heading]="data.destination ? data.destination.name : 'Añadir a la ruta'"
-      subtitle="Busca una ciudad o lugar para situarlo en el mapa."
+      [eyebrow]="(data.destination ? 'shared.destinationForm.eyebrow.edit' : 'shared.destinationForm.eyebrow.new') | transloco"
+      [heading]="data.destination ? data.destination.name : ('shared.destinationForm.heading' | transloco)"
+      [subtitle]="'shared.destinationForm.subtitle' | transloco"
     >
       <form [formGroup]="form" (ngSubmit)="save()">
         <div class="field">
-          Lugar
-          <app-place-search label="Lugar del destino" [initial]="data.destination?.name ?? ''" placeholder="Ej. Sorrento" (picked)="pick($event)" />
+          {{ 'shared.destinationForm.place' | transloco }}
+          <app-place-search [label]="'shared.destinationForm.placeLabel' | transloco" [initial]="data.destination?.name ?? ''" [placeholder]="'shared.destinationForm.placePlaceholder' | transloco" (picked)="pick($event)" />
           @if (point(); as p) {
             <small class="location-chip"><app-icon name="pin" /> {{ p.lat.toFixed(4) }}, {{ p.lng.toFixed(4) }}</small>
           } @else if (submitted()) {
-            <span class="field-error">Elige un lugar de la lista</span>
+            <span class="field-error">{{ 'shared.destinationForm.pickFromList' | transloco }}</span>
           }
         </div>
-        <label class="field">Nombre visible<input formControlName="name" name="name" autocomplete="off" /></label>
+        <label class="field">{{ 'shared.destinationForm.displayName' | transloco }}<input formControlName="name" name="name" autocomplete="off" /></label>
         <label class="check-field">
           <input type="checkbox" formControlName="dayTrip" name="dayTrip" />
-          <span><strong>Excursión de un día</strong><small>Lo visitáis sin dormir allí, así que no necesita estancia.</small></span>
+          <span><strong>{{ 'studio.route.dayTrip' | transloco }}</strong><small>{{ 'shared.destinationForm.dayTripHint' | transloco }}</small></span>
         </label>
-        <label class="field">Notas<textarea formControlName="notes" name="notes" autocomplete="off" rows="2"></textarea></label>
+        <label class="field">{{ 'shared.fields.notes' | transloco }}<textarea formControlName="notes" name="notes" autocomplete="off" rows="2"></textarea></label>
         <div class="form-actions">
-          <button type="button" class="secondary-button" (click)="ref.close()">Cancelar</button>
-          <button type="submit" class="primary-button">{{ data.destination ? 'Guardar' : 'Añadir destino' }}</button>
+          <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
+          <button type="submit" class="primary-button">{{ (data.destination ? 'shared.actions.save' : 'studio.route.addDestination') | transloco }}</button>
         </div>
       </form>
     </app-modal>

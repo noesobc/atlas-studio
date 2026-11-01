@@ -1,3 +1,5 @@
+import { t } from '../../core/i18n/locale';
+import { plural } from '../../core/i18n/plural';
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -25,11 +27,11 @@ export class TripActions {
 
   async remove(trip: Trip): Promise<void> {
     const ok = await this.dialogs.confirm({
-      title: `¿Eliminar «${trip.name}»?`,
+      title: t('trips.delete.title', { name: trip.name }),
       message: trip.reservations.length
-        ? `Se borrarán sus escenarios y también los registros de sus ${trip.reservations.length} reservas y pagos (no se anulan con los proveedores). Esta acción no se puede deshacer.`
-        : 'Se borrarán sus escenarios e itinerarios. Esta acción no se puede deshacer.',
-      confirmLabel: trip.reservations.length ? 'Eliminar viaje y registros' : 'Eliminar viaje',
+        ? t('trips.delete.messageWithBookings', { bookings: plural(trip.reservations.length, 'booking') })
+        : t('trips.delete.message'),
+      confirmLabel: t(trip.reservations.length ? 'trips.delete.confirmWithRecords' : 'trips.delete.confirm'),
       danger: true,
     });
     if (ok) this.store.deleteTrip(trip.id);

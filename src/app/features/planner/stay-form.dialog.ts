@@ -1,3 +1,5 @@
+import { t } from '../../core/i18n/locale';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
@@ -26,14 +28,14 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-stay-form-dialog',
-  imports: [PluralPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent],
+  imports: [TranslocoPipe, PluralPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './planner-forms.scss',
   template: `
-    <app-modal [eyebrow]="data.stay ? 'EDITAR ESTANCIA' : 'NUEVA ESTANCIA'" [heading]="data.stay ? data.stay.name : 'Añadir alojamiento'">
+    <app-modal [eyebrow]="(data.stay ? 'shared.stayForm.eyebrow.edit' : 'shared.stayForm.eyebrow.new') | transloco" [heading]="data.stay ? data.stay.name : ('shared.stayForm.heading' | transloco)">
       <form [formGroup]="form" (ngSubmit)="save()">
         <label class="field">
-          Destino
+          {{ 'shared.itemForm.destination' | transloco }}
           <select formControlName="destinationId" name="destinationId">
             @for (d of scenario()?.destinations ?? []; track d.id) {
               <option [value]="d.id">{{ d.name }}</option>
@@ -41,33 +43,33 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
           </select>
         </label>
         <label class="field">
-          Nombre del alojamiento
-          <input formControlName="name" name="name" autocomplete="off" placeholder="Ej. Casa Angelina" />
+          {{ 'shared.stayForm.name' | transloco }}
+          <input formControlName="name" name="name" autocomplete="off" [placeholder]="'shared.stayForm.namePlaceholder' | transloco" />
           @if (form.controls.name.touched && form.controls.name.invalid) {
-            <span class="field-error">Indica el nombre</span>
+            <span class="field-error">{{ 'shared.stayForm.nameRequired' | transloco }}</span>
           }
         </label>
         <div class="form-row">
-          <label class="field">Entrada<input type="date" formControlName="checkIn" name="checkIn" autocomplete="off" [min]="trip.startDate" [max]="trip.endDate" /></label>
-          <label class="field" [class.invalid]="form.errors?.['stayDates']">Salida<input type="date" formControlName="checkOut" name="checkOut" autocomplete="off" [min]="trip.startDate" [max]="trip.endDate" /></label>
+          <label class="field">{{ 'shared.stayForm.checkInDate' | transloco }}<input type="date" formControlName="checkIn" name="checkIn" autocomplete="off" [min]="trip.startDate" [max]="trip.endDate" /></label>
+          <label class="field" [class.invalid]="form.errors?.['stayDates']">{{ 'shared.stayForm.checkOutDate' | transloco }}<input type="date" formControlName="checkOut" name="checkOut" autocomplete="off" [min]="trip.startDate" [max]="trip.endDate" /></label>
         </div>
         <div class="form-row">
           <label class="field">
-            Hora de check-in <small>Opcional · habitual {{ defaultIn }}</small>
+            {{ 'shared.stayForm.checkInTime' | transloco }} <small>{{ 'shared.stayForm.usualTime' | transloco: { time: defaultIn } }}</small>
             <input type="time" formControlName="checkInTime" name="checkInTime" autocomplete="off" />
           </label>
           <label class="field">
-            Hora de check-out <small>Opcional · habitual {{ defaultOut }}</small>
+            {{ 'shared.stayForm.checkOutTime' | transloco }} <small>{{ 'shared.stayForm.usualTime' | transloco: { time: defaultOut } }}</small>
             <input type="time" formControlName="checkOutTime" name="checkOutTime" autocomplete="off" />
           </label>
         </div>
         @if (form.errors?.['stayDates']) {
-          <p class="field-error inline-error">La salida debe ser posterior a la entrada.</p>
+          <p class="field-error inline-error">{{ 'shared.stayForm.dateOrder' | transloco }}</p>
         }
         <div class="form-row wide-first">
-          <label class="field">Precio por noche<input type="number" min="0" step="0.01" formControlName="rate" name="rate" autocomplete="off" inputmode="decimal" /></label>
+          <label class="field">{{ 'studio.alternatives.form.pricePerNight' | transloco }}<input type="number" min="0" step="0.01" formControlName="rate" name="rate" autocomplete="off" inputmode="decimal" /></label>
           <label class="field">
-            Moneda
+            {{ 'shared.fields.currency' | transloco }}
             <select formControlName="currency" name="currency">
               @for (c of currencies; track c.code) {
                 <option [value]="c.code">{{ c.code }}</option>
@@ -76,15 +78,15 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
           </label>
         </div>
         <div class="field">
-          Ubicación <small>Opcional</small>
-          <app-place-search label="Ubicación del alojamiento" placeholder="Buscar dirección…" (picked)="pick($event)" />
+          {{ 'shared.stayForm.location' | transloco }} <small>{{ 'shared.fields.optional' | transloco }}</small>
+          <app-place-search [label]="'shared.stayForm.locationLabel' | transloco" [placeholder]="'shared.stayForm.locationPlaceholder' | transloco" (picked)="pick($event)" />
           @if (location(); as l) {
             <small class="location-chip"><app-icon name="pin" /> {{ l.lat.toFixed(4) }}, {{ l.lng.toFixed(4) }}
-              <button type="button" (click)="location.set(null)" aria-label="Quitar ubicación"><app-icon name="close" /></button>
+              <button type="button" (click)="location.set(null)" [attr.aria-label]="'shared.itemForm.removeLocation' | transloco"><app-icon name="close" /></button>
             </small>
           }
         </div>
-        <label class="field">Notas<textarea formControlName="notes" name="notes" autocomplete="off" rows="2"></textarea></label>
+        <label class="field">{{ 'shared.fields.notes' | transloco }}<textarea formControlName="notes" name="notes" autocomplete="off" rows="2"></textarea></label>
         @if (bookingNote) {
           <p class="notice"><app-icon name="ticket" /> {{ bookingNote }}</p>
         }
@@ -92,8 +94,8 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
           <span>{{ nights() | plural: 'night' }}</span><strong>{{ total() }}</strong>
         </div>
         <div class="form-actions">
-          <button type="button" class="secondary-button" (click)="ref.close()">Cancelar</button>
-          <button type="submit" class="primary-button" [disabled]="!(scenario()?.destinations?.length)">Guardar</button>
+          <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
+          <button type="submit" class="primary-button" [disabled]="!(scenario()?.destinations?.length)">{{ 'shared.actions.save' | transloco }}</button>
         </div>
       </form>
     </app-modal>
@@ -105,7 +107,7 @@ export class StayFormDialog implements DirtyAware {
     const id = this.data.stay?.id;
     const booking = id ? this.store.reservationFor(id) : undefined;
     return booking
-      ? `Reservado con ${booking.provider} por ${formatMoney(booking.amount.amount, booking.amount.currency)}. Si cambias el precio, el presupuesto seguirá contando el importe confirmado hasta que modifiques la reserva.`
+      ? t('shared.itemForm.bookingNote', { provider: booking.provider, amount: formatMoney(booking.amount.amount, booking.amount.currency) })
       : '';
   }
 

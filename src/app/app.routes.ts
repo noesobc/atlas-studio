@@ -1,14 +1,15 @@
 import { Routes } from '@angular/router';
 
+/** Route titles are translation keys (see TranslatedTitleStrategy). */
 export const routes: Routes = [
   {
     path: '',
-    title: 'Inicio · Atlas Studio',
+    title: 'shared.nav.home',
     loadComponent: () => import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage),
   },
   {
     path: 'trips',
-    title: 'Mis viajes · Atlas Studio',
+    title: 'shared.nav.trips',
     loadComponent: () => import('./features/trips/trips.page').then((m) => m.TripsPage),
   },
   {
@@ -18,24 +19,24 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'studio' },
       {
         path: 'studio',
-        title: 'Trip Studio · Atlas Studio',
+        title: 'shared.nav.studio',
         loadComponent: () => import('./features/studio/studio.page').then((m) => m.StudioPage),
       },
       {
         path: 'scenarios',
-        title: 'Escenarios · Atlas Studio',
+        title: 'shared.nav.scenarios',
         loadComponent: () => import('./features/scenarios/scenarios.page').then((m) => m.ScenariosPage),
       },
       // Alternatives are managed per element in Trip Studio; old links keep working.
       { path: 'alternatives', redirectTo: 'studio' },
       {
         path: 'calendar',
-        title: 'Calendario · Atlas Studio',
+        title: 'shared.nav.calendar',
         loadComponent: () => import('./features/calendar/calendar.page').then((m) => m.CalendarPage),
       },
       {
         path: 'budget',
-        title: 'Presupuestos · Atlas Studio',
+        title: 'shared.nav.budget',
         loadComponent: () => import('./features/budget/budget.page').then((m) => m.BudgetPage),
       },
     ],

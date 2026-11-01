@@ -1,3 +1,5 @@
+import { t } from '../../core/i18n/locale';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject, Signal, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
@@ -20,7 +22,7 @@ export interface ItemFormData {
   startTime?: string;
   type?: ItemType;
   destinationId?: ID;
-  /** Render as side drawer (budget "Añadir gasto"). */
+  /** Render as side drawer (budget "Add expense"). */
   drawer?: boolean;
 }
 
@@ -47,18 +49,18 @@ function timeOrder(zones: () => ZonePair) {
 
 @Component({
   selector: 'app-item-form-dialog',
-  imports: [ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent, DayPipe],
+  imports: [TranslocoPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent, DayPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './planner-forms.scss',
   template: `
     <app-modal
       [wide]="!data.drawer"
       [variant]="data.drawer ? 'drawer' : 'modal'"
-      [eyebrow]="data.item ? 'EDITAR PLAN' : data.drawer ? 'NUEVO CONCEPTO' : 'NUEVO PLAN'"
-      [heading]="data.item ? data.item.title : data.drawer ? 'Añadir gasto' : 'Añadir al itinerario'"
+      [eyebrow]="(data.item ? 'shared.itemForm.eyebrow.edit' : data.drawer ? 'shared.itemForm.eyebrow.newExpense' : 'shared.itemForm.eyebrow.newPlan') | transloco"
+      [heading]="data.item ? data.item.title : ((data.drawer ? 'budget.addExpense' : 'studio.agenda.addToItinerary') | transloco)"
     >
       <form [formGroup]="form" (ngSubmit)="save()">
-        <div class="segmented" role="radiogroup" aria-label="Tipo">
+        <div class="segmented" role="radiogroup" [attr.aria-label]="'shared.itemForm.type' | transloco">
           @for (t of types; track t) {
             <button type="button" role="radio" [attr.aria-checked]="form.controls.type.value === t" [class.active]="form.controls.type.value === t" (click)="form.controls.type.setValue(t)">
               <app-icon [name]="iconFor(t)" /> {{ typeLabels[t] }}
@@ -68,15 +70,15 @@ function timeOrder(zones: () => ZonePair) {
 
         <div class="form-row wide-first">
           <label class="field">
-            Título
-            <input formControlName="title" name="title" autocomplete="off" placeholder="Ej. Visita a Villa Rufolo" />
+            {{ 'shared.fields.title' | transloco }}
+            <input formControlName="title" name="title" autocomplete="off" [placeholder]="'shared.itemForm.titlePlaceholder' | transloco" />
             @if (form.controls.title.touched && form.controls.title.invalid) {
-              <span class="field-error">El título es obligatorio</span>
+              <span class="field-error">{{ 'shared.itemForm.titleRequired' | transloco }}</span>
             }
           </label>
           @if (form.controls.type.value === 'transport') {
             <label class="field">
-              Medio
+              {{ 'shared.itemForm.mode' | transloco }}
               <select formControlName="transportMode" name="transportMode">
                 @for (m of modes; track m) {
                   <option [value]="m">{{ modeLabels[m] }}</option>
@@ -85,9 +87,9 @@ function timeOrder(zones: () => ZonePair) {
             </label>
           } @else {
             <label class="field">
-              Destino
+              {{ 'shared.itemForm.destination' | transloco }}
               <select formControlName="destinationId" name="destinationId">
-                <option value="">Sin destino</option>
+                <option value="">{{ 'shared.itemForm.noDestination' | transloco }}</option>
                 @for (d of scenario()?.destinations ?? []; track d.id) {
                   <option [value]="d.id">{{ d.name }}</option>
                 }
@@ -97,41 +99,41 @@ function timeOrder(zones: () => ZonePair) {
         </div>
 
         <label class="field">
-          Detalle <small>Opcional · p. ej. número de vuelo, punto de encuentro</small>
+          {{ 'studio.details.detail' | transloco }} <small>{{ 'shared.itemForm.detailHint' | transloco }}</small>
           <input formControlName="subtitle" name="subtitle" autocomplete="off" />
         </label>
 
         <div class="form-row three">
           <label class="field">
-            Día
+            {{ 'shared.fields.day' | transloco }}
             <select formControlName="date" name="date">
-              <option value="">Sin fecha</option>
+              <option value="">{{ 'shared.noDate' | transloco }}</option>
               @for (d of store.days(); track d.date) {
-                <option [value]="d.date">Día {{ d.index + 1 }} · {{ d.date | day: 'short' }}</option>
+                <option [value]="d.date">{{ 'studio.dayNumber' | transloco: { n: d.index + 1 } }} · {{ d.date | day: 'short' }}</option>
               }
             </select>
           </label>
-          <label class="field">{{ isTransport() ? 'Salida' : 'Inicio' }}<input type="time" formControlName="startTime" name="startTime" autocomplete="off" /></label>
-          <label class="field" [class.invalid]="form.errors?.['timeOrder']">{{ isTransport() ? 'Llegada' : 'Fin' }}<input type="time" formControlName="endTime" name="endTime" autocomplete="off" /></label>
+          <label class="field">{{ (isTransport() ? 'shared.fields.departure' : 'shared.fields.start') | transloco }}<input type="time" formControlName="startTime" name="startTime" autocomplete="off" /></label>
+          <label class="field" [class.invalid]="form.errors?.['timeOrder']">{{ (isTransport() ? 'shared.fields.arrival' : 'shared.fields.end') | transloco }}<input type="time" formControlName="endTime" name="endTime" autocomplete="off" /></label>
         </div>
         @if (isTransport()) {
           <div class="form-row">
             <div class="field">
-              Origen
-              <app-place-search label="Origen" [initial]="origin()?.name ?? ''" placeholder="Aeropuerto, estación o ciudad de salida…" (picked)="pickOrigin($event)" />
+              {{ 'shared.itemForm.origin' | transloco }}
+              <app-place-search [label]="'shared.itemForm.origin' | transloco" [initial]="origin()?.name ?? ''" [placeholder]="'shared.itemForm.originPlaceholder' | transloco" (picked)="pickOrigin($event)" />
               @if (origin(); as o) {
                 <small class="location-chip">
                   <app-icon name="pin" /> {{ o.name }}
-                  <button type="button" (click)="setOrigin(null)" aria-label="Quitar origen"><app-icon name="close" /></button>
+                  <button type="button" (click)="setOrigin(null)" [attr.aria-label]="'shared.itemForm.removeOrigin' | transloco"><app-icon name="close" /></button>
                 </small>
               } @else {
-                <small>Sin origen: la salida se toma en la hora local del destino.</small>
+                <small>{{ 'shared.itemForm.noOrigin' | transloco }}</small>
               }
             </div>
             <label class="field">
-              Destino de llegada
+              {{ 'shared.itemForm.arrivalDestination' | transloco }}
               <select formControlName="destinationId" name="destinationId">
-                <option value="">Sin destino</option>
+                <option value="">{{ 'shared.itemForm.noDestination' | transloco }}</option>
                 @for (d of scenario()?.destinations ?? []; track d.id) {
                   <option [value]="d.id">{{ d.name }}</option>
                 }
@@ -141,14 +143,14 @@ function timeOrder(zones: () => ZonePair) {
         }
         @if (showArrivalDay()) {
           <label class="field arrival-day">
-            {{ isTransport() ? 'Día de llegada' : 'Termina' }}
+            {{ (isTransport() ? 'shared.itemForm.arrivalDay' : 'shared.itemForm.ends') | transloco }}
             <select formControlName="endDate" name="endDate">
-              <option value="">El mismo día</option>
+              <option value="">{{ 'shared.itemForm.sameDay' | transloco }}</option>
               @for (o of arrivalOptions(); track o.value) {
                 <option [value]="o.value">{{ o.label }}</option>
               }
             </select>
-            <small>Usa la hora local de cada lugar. El día de llegada se calcula con las zonas horarias; cámbialo si lo necesitas.</small>
+            <small>{{ 'shared.itemForm.localTimeHint' | transloco }}</small>
           </label>
         }
         @if (duration(); as d) {
@@ -156,51 +158,51 @@ function timeOrder(zones: () => ZonePair) {
         }
         @if (form.errors?.['timeOrder']) {
           <p class="field-error inline-error">
-            {{ isTransport() ? 'La llegada es anterior a la salida.' : 'La hora de fin debe ser posterior al inicio.' }}
+            {{ (isTransport() ? 'shared.itemForm.arrivalBeforeDeparture' : 'shared.itemForm.endBeforeStart') | transloco }}
             @if (values().date) {
-              <button type="button" class="link-button" (click)="arriveNextDay()">{{ isTransport() ? 'Llega al día siguiente' : 'Termina al día siguiente' }}</button>
+              <button type="button" class="link-button" (click)="arriveNextDay()">{{ (isTransport() ? 'shared.itemForm.arrivesNextDay' : 'shared.itemForm.endsNextDay') | transloco }}</button>
             }
           </p>
         }
 
         <div class="field">
-          {{ isTransport() ? 'Lugar de llegada' : 'Ubicación en el mapa' }}
-          <app-place-search [label]="isTransport() ? 'Lugar de llegada' : 'Ubicación en el mapa'" [initial]="location()?.name ?? ''" placeholder="Buscar dirección o lugar…" (picked)="pickPlace($event)" />
+          {{ (isTransport() ? 'shared.itemForm.arrivalPlace' : 'shared.itemForm.mapLocation') | transloco }}
+          <app-place-search [label]="(isTransport() ? 'shared.itemForm.arrivalPlace' : 'shared.itemForm.mapLocation') | transloco" [initial]="location()?.name ?? ''" [placeholder]="'shared.itemForm.locationPlaceholder' | transloco" (picked)="pickPlace($event)" />
           @if (location(); as l) {
             <small class="location-chip">
               <app-icon name="pin" /> {{ l.name }} · {{ l.lat.toFixed(4) }}, {{ l.lng.toFixed(4) }}
-              <button type="button" (click)="setLocation(null)" aria-label="Quitar ubicación"><app-icon name="close" /></button>
+              <button type="button" (click)="setLocation(null)" [attr.aria-label]="'shared.itemForm.removeLocation' | transloco"><app-icon name="close" /></button>
             </small>
           } @else {
-            <small>Sin ubicación: se mostrará en el destino del día.</small>
+            <small>{{ 'shared.itemForm.noLocation' | transloco }}</small>
           }
         </div>
 
         <div class="form-row three">
-          <label class="field">Precio unitario<input type="number" min="0" step="0.01" formControlName="amount" name="amount" autocomplete="off" inputmode="decimal" /></label>
+          <label class="field">{{ 'shared.itemForm.unitPrice' | transloco }}<input type="number" min="0" step="0.01" formControlName="amount" name="amount" autocomplete="off" inputmode="decimal" /></label>
           <label class="field">
-            Moneda
+            {{ 'shared.fields.currency' | transloco }}
             <select formControlName="currency" name="currency">
               @for (c of currencies; track c.code) {
                 <option [value]="c.code">{{ c.code }}</option>
               }
             </select>
           </label>
-          <label class="field">Cantidad / personas<input type="number" min="1" formControlName="quantity" name="quantity" autocomplete="off" inputmode="numeric" /></label>
+          <label class="field">{{ 'shared.itemForm.quantity' | transloco }}<input type="number" min="1" formControlName="quantity" name="quantity" autocomplete="off" inputmode="numeric" /></label>
         </div>
 
-        <label class="field">Notas<textarea formControlName="notes" name="notes" autocomplete="off" rows="2"></textarea></label>
+        <label class="field">{{ 'shared.fields.notes' | transloco }}<textarea formControlName="notes" name="notes" autocomplete="off" rows="2"></textarea></label>
 
         @if (bookingNote) {
           <p class="notice"><app-icon name="ticket" /> {{ bookingNote }}</p>
         }
         <div class="drawer-total">
-          <span>Total</span><strong>{{ total() }}</strong>
+          <span>{{ 'shared.itemForm.total' | transloco }}</span><strong>{{ total() }}</strong>
         </div>
 
         <div class="form-actions">
-          <button type="button" class="secondary-button" (click)="ref.close()">Cancelar</button>
-          <button type="submit" class="primary-button">{{ data.item ? 'Guardar cambios' : 'Añadir' }}</button>
+          <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
+          <button type="submit" class="primary-button">{{ (data.item ? 'shared.actions.saveChanges' : 'shared.actions.add') | transloco }}</button>
         </div>
       </form>
     </app-modal>
@@ -212,7 +214,7 @@ export class ItemFormDialog implements DirtyAware {
     const id = this.data.item?.id;
     const booking = id ? this.store.reservationFor(id) : undefined;
     return booking
-      ? `Reservado con ${booking.provider} por ${formatMoney(booking.amount.amount, booking.amount.currency)}. Si cambias el precio, el presupuesto seguirá contando el importe confirmado hasta que modifiques la reserva.`
+      ? t('shared.itemForm.bookingNote', { provider: booking.provider, amount: formatMoney(booking.amount.amount, booking.amount.currency) })
       : '';
   }
 
@@ -270,16 +272,19 @@ export class ItemFormDialog implements DirtyAware {
     return { start, end };
   });
 
-  /** "Duración real 11 h 55 min · GMT-6 → CEST" once the times are complete. */
+  /** "Actual duration 11h 55m · GMT-6 → CEST" once the times are complete. */
   protected readonly duration = computed(() => {
     const v = this.values();
     if (!v.date || !v.startTime || !v.endTime) return '';
     const { start, end } = this.zones();
     const mins = realMinutes({ date: v.date, endDate: v.endDate || undefined, startTime: v.startTime, endTime: v.endTime, startZone: start, endZone: end });
     if (!mins || mins <= 0) return '';
-    const label = `Duración real ${formatMinutes(mins)}`;
-    if (!start || !end || start === end) return label;
-    return `${label} · ${zoneShortName(start, v.date, v.startTime)} → ${zoneShortName(end, v.endDate || v.date, v.endTime)}`;
+    const label = t('shared.itemForm.realDuration', { duration: formatMinutes(mins) });
+    if (!start || !end) return label;
+    const from = zoneShortName(start, v.date, v.startTime);
+    const to = zoneShortName(end, v.endDate || v.date, v.endTime);
+    // Different zones with the same offset (Madrid → Rome) add nothing.
+    return from === to ? label : `${label} · ${from} → ${to}`;
   });
   protected readonly total = computed(() => {
     const v = this.values();

@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { STATUS_LABELS, Trip } from '../../domain/models';
@@ -9,7 +10,7 @@ import { AtlasStore } from '../../state/atlas.store';
 
 @Component({
   selector: 'app-trip-card',
-  imports: [PluralPipe, RouterLink, IconComponent, RangePipe, MoneyPipe, TripMapComponent],
+  imports: [TranslocoPipe, PluralPipe, RouterLink, IconComponent, RangePipe, MoneyPipe, TripMapComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './trip-card.component.scss',
   template: `
@@ -44,8 +45,8 @@ import { AtlasStore } from '../../state/atlas.store';
     </a>
     @if (detailed()) {
       <div class="card-actions">
-        <button type="button" class="icon-button plain" (click)="edit.emit(t)" aria-label="Editar viaje" title="Editar"><app-icon name="edit" /></button>
-        <button type="button" class="icon-button plain" (click)="remove.emit(t)" aria-label="Eliminar viaje" title="Eliminar"><app-icon name="trash" /></button>
+        <button type="button" class="icon-button plain" (click)="edit.emit(t)" [attr.aria-label]="'studio.editTrip' | transloco" [title]="'shared.actions.edit' | transloco"><app-icon name="edit" /></button>
+        <button type="button" class="icon-button plain" (click)="remove.emit(t)" [attr.aria-label]="'trips.delete.confirm' | transloco" [title]="'shared.actions.delete' | transloco"><app-icon name="trash" /></button>
       </div>
     }
   `,

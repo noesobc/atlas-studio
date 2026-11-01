@@ -7,6 +7,8 @@
  * which is why duplicating a scenario never duplicates them.
  */
 
+import { translatedLabels } from '../core/i18n/locale';
+
 export type ID = string;
 
 /** ISO date `YYYY-MM-DD` (local, no timezone). */
@@ -212,35 +214,12 @@ export interface Task {
   due?: ISODate;
 }
 
-export const CATEGORY_LABELS: Record<ExpenseCategory, string> = {
-  stay: 'Alojamiento',
-  transport: 'Transporte',
-  activity: 'Actividades',
-  food: 'Alimentación',
-  other: 'Otros',
-};
-
 export const CATEGORY_ORDER: ExpenseCategory[] = ['stay', 'transport', 'activity', 'food', 'other'];
 
-export const ITEM_TYPE_LABELS: Record<ItemType, string> = {
-  transport: 'Transporte',
-  activity: 'Actividad',
-  food: 'Comida',
-  other: 'Otro',
-};
+export const CATEGORY_LABELS = translatedLabels<ExpenseCategory>('shared.categories', CATEGORY_ORDER);
 
-export const TRANSPORT_MODE_LABELS: Record<TransportMode, string> = {
-  flight: 'Vuelo',
-  train: 'Tren',
-  bus: 'Autobús',
-  car: 'Coche',
-  ferry: 'Ferry',
-  transfer: 'Traslado',
-  other: 'Otro',
-};
+export const ITEM_TYPE_LABELS = translatedLabels<ItemType>('shared.itemTypes', ['transport', 'activity', 'food', 'other']);
 
-export const STATUS_LABELS: Record<TripStatus, string> = {
-  planning: 'En planificación',
-  confirmed: 'Confirmado',
-  finished: 'Finalizado',
-};
+export const TRANSPORT_MODE_LABELS = translatedLabels<TransportMode>('shared.transportModes', ['flight', 'train', 'bus', 'car', 'ferry', 'transfer', 'other']);
+
+export const STATUS_LABELS = translatedLabels<TripStatus>('shared.tripStatus', ['planning', 'confirmed', 'finished']);

@@ -41,12 +41,8 @@ export const COVER_GRADIENTS: Record<TripCover, string> = {
   night: 'linear-gradient(130deg,#1d2c4a,#6f6aa0)',
 };
 
-export const COVERS: { value: TripCover; label: string }[] = [
-  { value: 'sea', label: 'Mar' },
-  { value: 'terracotta', label: 'Terracota' },
-  { value: 'sage', label: 'Salvia' },
-  { value: 'night', label: 'Noche' },
-];
+/** Cover gradients; their names are translated under `trips.form.covers.<value>`. */
+export const COVERS: { value: TripCover }[] = [{ value: 'sea' }, { value: 'terracotta' }, { value: 'sage' }, { value: 'night' }];
 
 /** Markers and line of a trip's route for small, non-interactive map previews. */
 export function routePreview(trip: Trip): { markers: MapMarker[]; route: GeoPoint[]; fit: GeoPoint[] } {

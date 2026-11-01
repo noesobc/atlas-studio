@@ -13,6 +13,7 @@ import {
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
 import type * as Leaflet from 'leaflet';
 import { GeoPoint } from '../domain/models';
 
@@ -51,17 +52,18 @@ const escape = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<':
  */
 @Component({
   selector: 'app-trip-map',
+  imports: [TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   styleUrl: './trip-map.component.scss',
   template: `
-    <div class="trip-map-canvas" #canvas [attr.role]="preview() ? null : 'application'" [attr.aria-label]="preview() ? null : ariaLabel()" [attr.aria-hidden]="preview() || null"></div>
+    <div class="trip-map-canvas" #canvas [attr.role]="preview() ? null : 'application'" [attr.aria-label]="preview() ? null : ariaLabel() || ('shared.map.label' | transloco)" [attr.aria-hidden]="preview() || null"></div>
     <ng-content />
     @if (preview()) {
       <span class="preview-attribution" aria-hidden="true">© OpenStreetMap</span>
     }
     @if (!ready() && !preview()) {
-      <div class="trip-map-loading">Cargando mapa…</div>
+      <div class="trip-map-loading">{{ 'shared.map.loading' | transloco }}</div>
     }
   `,
   host: { class: 'trip-map', '[class.preview]': 'preview()' },
@@ -69,7 +71,8 @@ const escape = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<':
 export class TripMapComponent {
   readonly markers = input<MapMarker[]>([]);
   readonly route = input<GeoPoint[]>([]);
-  readonly ariaLabel = input('Mapa del viaje');
+  /** Accessible name; defaults to "Trip map". */
+  readonly ariaLabel = input('');
   /** When set, the map pans to this point without refitting. */
   readonly focus = input<GeoPoint | null>(null);
   /** Points to frame; defaults to every marker and the route. */

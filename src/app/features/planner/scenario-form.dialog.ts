@@ -1,3 +1,5 @@
+import { t } from '../../core/i18n/locale';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -17,42 +19,42 @@ export interface ScenarioFormData {
 
 @Component({
   selector: 'app-scenario-form-dialog',
-  imports: [PluralPipe, ReactiveFormsModule, ModalComponent, IconComponent],
+  imports: [TranslocoPipe, PluralPipe, ReactiveFormsModule, ModalComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './planner-forms.scss',
   template: `
     <app-modal
-      [eyebrow]="data.scenario ? 'RENOMBRAR' : 'NUEVO ESCENARIO'"
-      [heading]="data.scenario ? data.scenario.name : 'Crea otra versión del viaje'"
-      [subtitle]="data.scenario ? '' : 'Cada escenario tiene su propia ruta, itinerario y presupuesto.'"
+      [eyebrow]="(data.scenario ? 'shared.scenarioForm.eyebrow.rename' : 'shared.scenarioForm.eyebrow.new') | transloco"
+      [heading]="data.scenario ? data.scenario.name : ('shared.scenarioForm.heading' | transloco)"
+      [subtitle]="data.scenario ? '' : ('shared.scenarioForm.subtitle' | transloco)"
     >
       <form [formGroup]="form" (ngSubmit)="save()">
         @if (!data.scenario) {
           <div class="option-grid">
             <button type="button" [class.active]="source() === ''" (click)="source.set('')">
-              <strong>En blanco</strong><small>Empieza desde cero</small>
+              <strong>{{ 'shared.scenarioForm.blank' | transloco }}</strong><small>{{ 'shared.scenarioForm.blankHint' | transloco }}</small>
             </button>
             @for (s of trip.scenarios; track s.id) {
               <button type="button" [class.active]="source() === s.id" (click)="pickSource(s)">
-                <strong>Duplicar {{ s.name }}</strong><small>{{ s.items.length | plural: 'plan' }} · {{ s.destinations.length | plural: 'destination' }}</small>
+                <strong>{{ 'shared.scenarioForm.duplicateNamed' | transloco: { name: s.name } }}</strong><small>{{ s.items.length | plural: 'plan' }} · {{ s.destinations.length | plural: 'destination' }}</small>
               </button>
             }
           </div>
           @if (source()) {
-            <p class="notice"><app-icon name="info" /> Las reservas y pagos confirmados no se duplican: el nuevo escenario empieza con todo «estimado».</p>
+            <p class="notice"><app-icon name="info" /> {{ 'shared.scenarioForm.duplicateNotice' | transloco }}</p>
           }
         }
         <label class="field">
-          Nombre
-          <input formControlName="name" name="name" autocomplete="off" placeholder="Ej. Escapada corta" />
+          {{ 'shared.scenarioForm.name' | transloco }}
+          <input formControlName="name" name="name" autocomplete="off" [placeholder]="'shared.scenarioForm.namePlaceholder' | transloco" />
           @if (form.controls.name.touched && form.controls.name.invalid) {
-            <span class="field-error">Ponle un nombre</span>
+            <span class="field-error">{{ 'shared.scenarioForm.nameRequired' | transloco }}</span>
           }
         </label>
-        <label class="field">Descripción<input formControlName="description" name="description" autocomplete="off" placeholder="¿Qué lo hace diferente?" /></label>
+        <label class="field">{{ 'shared.scenarioForm.description' | transloco }}<input formControlName="description" name="description" autocomplete="off" [placeholder]="'shared.scenarioForm.descriptionPlaceholder' | transloco" /></label>
         <div class="form-actions">
-          <button type="button" class="secondary-button" (click)="ref.close()">Cancelar</button>
-          <button type="submit" class="primary-button">{{ data.scenario ? 'Guardar' : source() ? 'Duplicar' : 'Crear escenario' }}</button>
+          <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
+          <button type="submit" class="primary-button">{{ (data.scenario ? 'shared.actions.save' : source() ? 'scenarios.menu.duplicate' : 'shared.scenarioForm.create') | transloco }}</button>
         </div>
       </form>
     </app-modal>
@@ -79,12 +81,12 @@ export class ScenarioFormDialog implements DirtyAware {
 
   private initialName(): string {
     const src = this.trip.scenarios.find((s) => s.id === this.data.duplicateOf);
-    return src ? `${src.name} (copia)` : '';
+    return src ? t('shared.scenarioForm.copyName', { name: src.name }) : '';
   }
 
   protected pickSource(s: Scenario): void {
     this.source.set(s.id);
-    if (!this.form.controls.name.dirty) this.form.controls.name.setValue(`${s.name} (copia)`);
+    if (!this.form.controls.name.dirty) this.form.controls.name.setValue(t('shared.scenarioForm.copyName', { name: s.name }));
     if (!this.form.controls.description.dirty) this.form.controls.description.setValue(s.description);
   }
 

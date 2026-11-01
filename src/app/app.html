@@ -1,9 +1,9 @@
-<a class="skip-link" href="#main" (click)="skipToMain($event)">Saltar al contenido</a>
+<a class="skip-link" href="#main" (click)="skipToMain($event)">{{ 'shared.shell.skipToContent' | transloco }}</a>
 
 <div class="app-shell" [class.sidebar-collapsed]="store.sidebarCollapsed()">
   <aside class="sidebar">
     <div class="sidebar-head">
-      <a class="brand" routerLink="/" aria-label="Atlas Studio · Inicio">
+      <a class="brand" routerLink="/" [attr.aria-label]="'shared.shell.brandHome' | transloco">
         <span class="brand-mark"><app-icon name="compass" [stroke]="1.9" /></span>
         <span>atlas.</span>
       </a>
@@ -11,8 +11,8 @@
         type="button"
         class="sidebar-toggle"
         (click)="store.toggleSidebar()"
-        [attr.aria-label]="store.sidebarCollapsed() ? 'Mostrar barra lateral' : 'Ocultar barra lateral'"
-        [title]="store.sidebarCollapsed() ? 'Mostrar menú' : 'Ocultar menú'"
+        [attr.aria-label]="(store.sidebarCollapsed() ? 'shared.shell.showSidebar' : 'shared.shell.hideSidebar') | transloco"
+        [title]="(store.sidebarCollapsed() ? 'shared.shell.showMenu' : 'shared.shell.hideMenu') | transloco"
       >
         <app-icon name="menu" [stroke]="2.7" />
       </button>
@@ -25,8 +25,8 @@
           type="search"
           name="search"
           autocomplete="off"
-          placeholder="Buscar…"
-          aria-label="Buscar viajes, destinos y planes"
+          [placeholder]="'shared.search.placeholder' | transloco"
+          [attr.aria-label]="'shared.search.label' | transloco"
           role="combobox"
           aria-autocomplete="list"
           aria-controls="sidebar-search-results"
@@ -43,7 +43,7 @@
         />
       </label>
       @if (resultsOpen()) {
-        <div class="search-results" id="sidebar-search-results" role="listbox" aria-label="Resultados de búsqueda">
+        <div class="search-results" id="sidebar-search-results" role="listbox" [attr.aria-label]="'shared.search.results' | transloco">
           @for (r of results(); track $index) {
             <button
               type="button"
@@ -58,35 +58,35 @@
               <span><strong>{{ r.label }}</strong><small>{{ r.meta }}</small></span>
             </button>
           } @empty {
-            <p>Sin resultados para «{{ query() }}»</p>
+            <p>{{ 'shared.search.empty' | transloco: { query: query() } }}</p>
           }
         </div>
       }
       <span class="sr-only" aria-live="polite">{{ resultsOpen() ? (results().length | plural: 'result') : '' }}</span>
     </div>
 
-    <nav class="main-nav" aria-label="Principal">
-      <a class="nav-item" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" title="Inicio">
-        <app-icon name="grid" /><span>Inicio</span>
+    <nav class="main-nav" [attr.aria-label]="'shared.nav.main' | transloco">
+      <a class="nav-item" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" [title]="'shared.nav.home' | transloco">
+        <app-icon name="grid" /><span>{{ 'shared.nav.home' | transloco }}</span>
       </a>
-      <a class="nav-item" routerLink="/trips" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" title="Mis viajes">
-        <app-icon name="compass" /><span>Mis viajes</span>
+      <a class="nav-item" routerLink="/trips" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" [title]="'shared.nav.trips' | transloco">
+        <app-icon name="compass" /><span>{{ 'shared.nav.trips' | transloco }}</span>
       </a>
 
       @if (trip(); as t) {
         <div class="nav-section" [title]="t.name">
-          <span>Viaje actual</span>
+          <span>{{ 'shared.nav.currentTrip' | transloco }}</span>
           <strong>{{ t.name }}</strong>
         </div>
-        @for (item of tripNav(); track item.label) {
+        @for (item of tripNav(); track item.key) {
           <a
             class="nav-item"
-            [class.mobile-hidden]="item.label === 'Escenarios'"
+            [class.mobile-hidden]="item.key === 'scenarios'"
             [routerLink]="item.link"
             routerLinkActive="active"
-            [title]="item.label"
+            [title]="'shared.nav.' + item.key | transloco"
           >
-            <app-icon [name]="item.icon" /><span>{{ item.label }}</span>
+            <app-icon [name]="item.icon" /><span>{{ 'shared.nav.' + item.key | transloco }}</span>
           </a>
         }
       }
@@ -94,11 +94,11 @@
 
     <div class="sidebar-bottom" (appClickOutside)="userMenu.set(false)">
       <div class="mini-avatar">MG</div>
-      <div class="user-name"><strong>Marina Gil</strong><span>Viajera independiente</span></div>
+      <div class="user-name"><strong>Marina Gil</strong><span>{{ 'shared.shell.userRole' | transloco }}</span></div>
       <button
         type="button"
         class="user-more"
-        aria-label="Opciones de usuario"
+        [attr.aria-label]="'shared.shell.userOptions' | transloco"
         aria-haspopup="menu"
         [attr.aria-expanded]="userMenu()"
         (click)="userMenu.set(!userMenu())"
@@ -106,8 +106,8 @@
         <app-icon name="dots" />
       </button>
       @if (userMenu()) {
-        <div class="menu user-menu" appMenu aria-label="Opciones de usuario">
-          <button type="button" (click)="resetDemo()"><app-icon name="refresh" /> Restaurar datos de ejemplo</button>
+        <div class="menu user-menu" appMenu [attr.aria-label]="'shared.shell.userOptions' | transloco">
+          <button type="button" (click)="resetDemo()"><app-icon name="refresh" /> {{ 'shared.shell.resetDemo' | transloco }}</button>
         </div>
       }
     </div>
@@ -122,7 +122,7 @@
     } @else {
       <div class="boot">
         <span class="brand-mark"><app-icon name="compass" /></span>
-        Cargando tus viajes…
+        {{ 'shared.shell.loading' | transloco }}
       </div>
     }
   </main>
@@ -136,7 +136,7 @@
       @if (t.action; as action) {
         <button type="button" class="toast-action" (click)="toasts.runAction(t)">{{ action.label }}</button>
       }
-      <button type="button" class="toast-close" (click)="toasts.dismiss(t.id)" aria-label="Cerrar aviso"><app-icon name="close" /></button>
+      <button type="button" class="toast-close" (click)="toasts.dismiss(t.id)" [attr.aria-label]="'shared.shell.dismissToast' | transloco"><app-icon name="close" /></button>
     </div>
   }
 </div>

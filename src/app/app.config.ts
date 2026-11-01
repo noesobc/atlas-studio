@@ -1,18 +1,15 @@
-import { ApplicationConfig, LOCALE_ID, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { registerLocaleData } from '@angular/common';
-import localeEs from '@angular/common/locales/es';
-import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
+import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { provideRouter, TitleStrategy, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 
 import { routes } from './app.routes';
-import { setPluralLocale } from './core/i18n/plural';
-
-registerLocaleData(localeEs);
-setPluralLocale('es');
+import { TranslatedTitleStrategy } from './core/i18n/title-strategy';
+import { provideI18n } from './core/i18n/transloco';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding(), withInMemoryScrolling({ scrollPositionRestoration: 'top' })),
-    { provide: LOCALE_ID, useValue: 'es' },
+    { provide: TitleStrategy, useClass: TranslatedTitleStrategy },
+    ...provideI18n(),
   ],
 };

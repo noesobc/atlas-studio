@@ -1,3 +1,5 @@
+import { t } from '../../core/i18n/locale';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { ToastService } from '../../core/toast.service';
@@ -13,14 +15,14 @@ import { alternativeMeta, AlternativeOption, describeGroup, GROUP_KIND_LABELS, G
 
 export interface AlternativePanelData {
   groupId: ID;
-  /** Open the new-option form right away (the "Añadir otra opción" shortcut). */
+  /** Open the new-option form right away (the "Add another option" shortcut). */
   addOption?: boolean;
 }
 
 /** Right-hand panel to compare, edit and choose the options of one group. */
 @Component({
   selector: 'app-alternative-panel',
-  imports: [PluralPipe, ModalComponent, IconComponent, MoneyPipe],
+  imports: [TranslocoPipe, PluralPipe, ModalComponent, IconComponent, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './alternative-panel.component.scss',
   template: `
@@ -34,18 +36,18 @@ export interface AlternativePanelData {
 
         @if (store.summary(); as s) {
           <div class="panel-budget" aria-live="polite">
-            <span>Presupuesto · {{ store.activeScenario()?.name }}</span>
+            <span>{{ 'shared.budget.label' | transloco: { scenario: store.activeScenario()?.name } }}</span>
             @if (s.target > 0) {
               <strong>{{ s.total | money: trip.currency }} <small>/ {{ s.target | money: trip.currency }}</small></strong>
-              <em [class.over]="s.available < 0">{{ (s.available < 0 ? -s.available : s.available) | money: trip.currency }} {{ s.available >= 0 ? 'libres' : 'por encima del objetivo' }}</em>
+              <em [class.over]="s.available < 0">{{ (s.available >= 0 ? 'shared.budget.left' : 'shared.budget.over') | transloco: { amount: ((s.available < 0 ? -s.available : s.available) | money: trip.currency) } }}</em>
             } @else {
               <strong>{{ s.total | money: trip.currency }}</strong>
-              <em>Sin objetivo</em>
+              <em>{{ 'shared.budget.noTarget' | transloco }}</em>
             }
           </div>
         }
 
-        <div class="options" role="radiogroup" [attr.aria-label]="'Opciones para ' + v.group.title">
+        <div class="options" role="radiogroup" [attr.aria-label]="'studio.alternatives.optionsFor' | transloco: { title: v.group.title }">
           @for (o of v.options; track o.alternative.id) {
             <div class="option" [class.selected]="o.selected">
               <button
@@ -61,10 +63,10 @@ export interface AlternativePanelData {
                   <span class="option-title">
                     <strong>{{ o.alternative.title }}</strong>
                     @if (o.reserved) {
-                      <span class="badge reserved">Reservado</span>
+                      <span class="badge reserved">{{ 'shared.lineStatus.reserved' | transloco }}</span>
                     }
                     @if (o.totalBase === v.cheapest && v.options.length > 1) {
-                      <span class="badge paid">Más económico</span>
+                      <span class="badge paid">{{ 'studio.alternatives.cheapest' | transloco }}</span>
                     }
                   </span>
                   @if (meta(o); as m) {
@@ -78,7 +80,7 @@ export interface AlternativePanelData {
                   <strong>{{ o.totalBase | money: trip.currency }}</strong>
                   <span>{{ o.alternative.price.amount | money: o.alternative.price.currency : true }} × {{ o.multiplier }}</span>
                   @if (o.selected) {
-                    <em class="chosen"><app-icon name="check" /> Elegida</em>
+                    <em class="chosen"><app-icon name="check" /> {{ 'studio.alternatives.chosen' | transloco }}</em>
                   } @else {
                     <em [class.cheaper]="o.delta < 0" [class.pricier]="o.delta > 0">{{ o.delta | money: trip.currency : false : true }}</em>
                   }
@@ -86,16 +88,16 @@ export interface AlternativePanelData {
               </button>
               <div class="option-tools">
                 @if (o.alternative.url) {
-                  <a class="icon-button plain" [href]="o.alternative.url" target="_blank" rel="noopener" [attr.aria-label]="'Abrir enlace de ' + o.alternative.title"><app-icon name="arrow" /></a>
+                  <a class="icon-button plain" [href]="o.alternative.url" target="_blank" rel="noopener" [attr.aria-label]="'studio.alternatives.openLink' | transloco: { title: o.alternative.title }"><app-icon name="arrow" /></a>
                 }
-                <button type="button" class="icon-button plain" (click)="edit(o)" [attr.aria-label]="'Editar opción ' + o.alternative.title"><app-icon name="edit" /></button>
+                <button type="button" class="icon-button plain" (click)="edit(o)" [attr.aria-label]="'studio.alternatives.editOption' | transloco: { title: o.alternative.title }"><app-icon name="edit" /></button>
                 <button
                   type="button"
                   class="icon-button plain"
                   [disabled]="o.selected"
-                  [title]="o.selected ? 'No puedes eliminar la opción elegida' : 'Eliminar opción'"
+                  [title]="(o.selected ? 'studio.alternatives.cannotDeleteChosen' : 'studio.alternatives.deleteOptionShort') | transloco"
                   (click)="remove(o)"
-                  [attr.aria-label]="'Eliminar opción ' + o.alternative.title"
+                  [attr.aria-label]="'studio.alternatives.deleteOption' | transloco: { title: o.alternative.title }"
                 >
                   <app-icon name="trash" />
                 </button>
@@ -104,20 +106,20 @@ export interface AlternativePanelData {
           }
         </div>
 
-        <button type="button" class="dashed-add" (click)="add()"><app-icon name="plus" /> Añadir opción</button>
+        <button type="button" class="dashed-add" (click)="add()"><app-icon name="plus" /> {{ 'studio.alternatives.addOption' | transloco }}</button>
 
         @if (v.status === 'reserved') {
           <div class="notice-line">
             <app-icon name="ticket" />
-            <span>La opción elegida tiene una reserva registrada, así que la comparación queda bloqueada. Para elegir otra, elimina antes el registro de la reserva (y anúlala con el proveedor si hace falta).</span>
-            <button type="button" class="link-button" (click)="manageBooking()">Gestionar reserva</button>
+            <span>{{ 'studio.alternatives.lockedByBooking' | transloco }}</span>
+            <button type="button" class="link-button" (click)="manageBooking()">{{ 'studio.alternatives.manageBooking' | transloco }}</button>
           </div>
         } @else if (v.status === 'single') {
-          <p class="notice-line"><app-icon name="info" /> Añade al menos otra opción para poder compararlas.</p>
+          <p class="notice-line"><app-icon name="info" /> {{ 'studio.alternatives.addAnother' | transloco }}</p>
         }
 
         <div class="panel-footer">
-          <button type="button" class="primary-button full" (click)="ref.close()">Listo</button>
+          <button type="button" class="primary-button full" (click)="ref.close()">{{ 'shared.actions.done' | transloco }}</button>
         </div>
       </app-modal>
     }
@@ -175,6 +177,6 @@ export class AlternativePanelComponent {
     if (!v) return;
     const snapshot = this.store.currentTrip()!;
     this.store.removeAlternative(v.group.id, option.alternative.id);
-    this.toast.showWithAction(`Opción «${option.alternative.title}» eliminada`, { label: 'Deshacer', run: () => this.store.restoreTrip(snapshot) });
+    this.toast.showWithAction(t('studio.alternatives.deleted', { title: option.alternative.title }), { label: t('shared.actions.undo'), run: () => this.store.restoreTrip(snapshot) });
   }
 }

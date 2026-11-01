@@ -1,52 +1,67 @@
 # Atlas Studio
 
-Planificador visual de viajes: organiza vacaciones, compara itinerarios y gestiona presupuestos. Pensado para viajeros independientes y pequeñas agencias.
+A visual travel planner: organize trips, compare itineraries and manage budgets. Built for independent travelers and small agencies.
 
-Angular 22 (componentes standalone, Signals, Reactive Forms), Angular CDK (drag & drop, diálogos), Leaflet + OpenStreetMap e IndexedDB.
+Angular 22 (standalone components, Signals, Reactive Forms), Angular CDK (drag & drop, dialogs), Leaflet + OpenStreetMap, IndexedDB and Transloco.
 
-## Puesta en marcha
+## Getting started
 
 ```bash
 npm install
 npm start            # http://localhost:4200
-npm test             # pruebas unitarias (Vitest)
-npm run build        # build de producción
+npm test             # unit tests (Vitest)
+npm run build        # production build
 ```
 
-La primera vez se cargan viajes de ejemplo (Costa Amalfitana con tres escenarios, Lisboa, Tokio y Copenhague). Se pueden restaurar desde el menú del usuario (⋯ en la barra lateral).
+On first run the app loads sample trips (Amalfi Coast with three scenarios, Lisbon, Tokyo, Copenhagen and Moldova). You can restore them from the user menu (⋯ in the sidebar).
 
-## Módulos
+## Modules
 
-| Ruta | Módulo |
+| Route | Module |
 | --- | --- |
-| `/` | **Inicio**: próximo viaje, cuenta atrás, tareas y resumen financiero |
-| `/trips` | **Mis viajes**: crear (asistente en 2 pasos), editar, filtrar y eliminar |
-| `/trips/:id/studio` | **Trip Studio**: ruta y estancias, agenda diaria, mapa y presupuesto. Cada vuelo, alojamiento o actividad puede tener opciones alternativas que se comparan en un panel lateral (opcional) |
-| `/trips/:id/scenarios` | **Escenarios** (opcional): versiones completas del viaje comparadas lado a lado |
-| `/trips/:id/calendar` | **Calendario**: vistas día / 3 días / semana / mes con drag & drop y detección de conflictos |
-| `/trips/:id/budget` | **Presupuestos**: categorías, límites, reservas, pagos pendientes y divisas |
+| `/` | **Home**: next trip with a route map, countdown, tasks and financial summary |
+| `/trips` | **My trips**: create (2-step wizard), edit, filter and delete |
+| `/trips/:id/studio` | **Trip Studio**: route and stays, daily agenda, map and budget. Each flight, stay or activity can have alternative options, compared in a side panel (optional) |
+| `/trips/:id/scenarios` | **Scenarios** (optional): complete versions of the trip compared side by side |
+| `/trips/:id/calendar` | **Calendar**: day / 3-day / week / month views with drag & drop and conflict detection |
+| `/trips/:id/budget` | **Budgets**: categories, limits, bookings, pending payments and currencies |
 
-## Arquitectura
+## Architecture
 
 ```
 src/app/
-  core/      servicios transversales (toasts, geocodificación)
-  domain/    entidades y lógica de negocio pura (presupuesto, escenarios, fechas, moneda)
-  data/      IndexedDB, repositorio y datos de ejemplo
-  state/     AtlasStore: única fuente de verdad basada en Signals
-  map/       componente de mapa Leaflet reutilizable
-  shared/    iconos, pipes, diálogos y buscador de lugares
-  features/  dashboard, trips, studio, scenarios, alternatives, calendar, budget, planner (diálogos compartidos)
+  core/      cross-cutting services (toasts, geocoding, layout preferences) and i18n
+  domain/    entities and pure business logic (budget, scenarios, dates, money, time zones)
+  data/      IndexedDB, repository and sample data
+  state/     AtlasStore: single source of truth built on Signals
+  map/       reusable Leaflet map component
+  shared/    icons, pipes, dialogs and place search
+  features/  dashboard, trips, studio, scenarios, alternatives, calendar, budget, planner (shared dialogs)
+src/assets/i18n/
+  en.json    every UI text, keyed by screen
 ```
 
-- **Trip** es el agregado que se persiste (un documento por viaje en IndexedDB). Cada **Scenario** contiene su propia ruta (`Destination`), estancias (`Stay`), planes (`ItineraryItem`) y comparativas (`AlternativeGroup` / `Alternative`). Los `Day` se derivan de las fechas del viaje y las estancias.
-- **Reservation** y **Payment** viven en el viaje y apuntan a un escenario y a un elemento. Por eso duplicar un escenario nunca duplica reservas ni pagos.
-- Las reservas solo cambian por una acción explícita. Eliminar un plan, una estancia, un destino o un escenario reservado exige elegir explícitamente «… y registro de reserva». Atlas no se conecta con proveedores: solo borra su registro, nunca anula una reserva real. Una comparación reservada no deja elegir otra opción; «Ajustar horarios» no mueve planes reservados. Una línea reservada cuenta en el presupuesto por su importe confirmado, aunque después cambie el precio estimado del plan.
-- Escenarios compara viajes completos; Trip Studio compara opciones de un elemento concreto. Un viaje se puede planificar entero con un solo escenario y sin alternativas: ambas son herramientas opcionales.
-- Los componentes solo leen señales del `AtlasStore` y llaman a sus métodos. Cada mutación crea un nuevo `Trip` y se guarda, de modo que cambiar de escenario, elegir una alternativa o mover un plan en el calendario se refleja a la vez en itinerario, mapa, calendario y presupuesto.
-- Los importes guardan su moneda (`Money`). Los totales se convierten a la moneda del viaje con tipos de cambio editables desde Presupuestos.
-- **Zonas horarias.** Cada hora es la hora local de su lugar. Destinos y planes guardan su zona IANA (`Destination.timeZone`, `ItineraryItem.startZone` / `endZone`), que se deriva de las coordenadas sin conexión con `@photostructure/tz-lookup`. Un transporte guarda también su `origin`. Duraciones, días de llegada y desplazamientos de planes se calculan con Luxon (`domain/timezones.ts`). Los viajes guardados antes de existir las zonas se migran al abrir la app.
-- **Plurales.** Los textos con cantidades usan `Intl.PluralRules` mediante el pipe `plural` y la función `plural()`. Los mensajes están en `core/i18n/plural.ts`: para añadir inglés o rumano basta con añadir las formas de cada idioma (`one`, `few`, `other`…).
-- Todas las rutas se renderizan en el cliente (`RenderMode.Client`): los datos están en el navegador y Leaflet necesita el DOM.
+- **Trip** is the persisted aggregate (one document per trip in IndexedDB). Each **Scenario** has its own route (`Destination`), stays (`Stay`), plans (`ItineraryItem`) and comparisons (`AlternativeGroup` / `Alternative`). `Day`s are derived from the trip dates and the stays.
+- **Reservation** and **Payment** live on the trip and point to a scenario and an item. That is why duplicating a scenario never duplicates bookings or payments.
+- Bookings only change through an explicit action. Deleting a booked plan, stay, destination or scenario requires explicitly choosing "… and booking record". Atlas doesn't connect to providers: it only deletes its own record and never cancels a real booking. A booked comparison can't switch to another option, and "Adjust times" never moves booked plans. A booked line counts in the budget at its confirmed amount, even if the plan's estimated price changes later.
+- Scenarios compare whole trips; Trip Studio compares the options of a single item. A trip can be planned end to end with one scenario and no alternatives: both are optional tools.
+- Components only read signals from `AtlasStore` and call its methods. Every change creates a new `Trip` and saves it, so switching scenario, choosing an alternative or moving a plan in the calendar is reflected at once in the itinerary, map, calendar and budget.
+- Amounts keep their currency (`Money`). Totals are converted to the trip currency with exchange rates you can edit from Budgets.
+- **Time zones.** Every time is the local time of its place. Destinations and plans store their IANA zone (`Destination.timeZone`, `ItineraryItem.startZone` / `endZone`), derived offline from the coordinates with `@photostructure/tz-lookup`. A transport also stores its `origin`. Durations, arrival days and plan moves are computed with Luxon (`domain/timezones.ts`). Trips saved before zones existed are migrated when the app opens.
+- All routes render on the client (`RenderMode.Client`): the data lives in the browser and Leaflet needs the DOM.
 
-El diseño reproduce el prototipo de Figma Make (*Atlas Studio Travel Planner*): paleta azul noche `#17324D`, turquesa `#18A999`, arena `#E8D9BD` y marfil `#F7F5F0`, con tipografías DM Sans y Manrope.
+## Internationalization
+
+English is the base language. Texts are managed with [Transloco](https://jsverse.gitbook.io/transloco):
+
+- **Texts**: `src/assets/i18n/en.json`, with keys per screen: `home.*`, `trips.*`, `studio.*`, `scenarios.*`, `calendar.*`, `budget.*` and `shared.*` (navigation, dialogs, forms, labels, plurals). Templates use the `transloco` pipe; code outside templates (store, toasts, domain labels) uses `t()` from `core/i18n/locale.ts`. Templates contain no hard-coded UI text.
+- **Plurals**: `plural()` and the `plural` pipe (`core/i18n/plural.ts`) pick the form with `Intl.PluralRules` for the active locale and read it from `shared.plural.<key>.<category>` (`one`, `other`, and `few` for languages that need it).
+- **Formatting**: numbers, money and dates use the active locale (`en-US`: `$4,270`, `Jul 16, 2027`, `Jul 16 – 26, 2027`). Times stay in 24-hour `HH:mm`.
+- **Adding a language** (e.g. Spanish or Romanian):
+  1. Copy `en.json` to `src/assets/i18n/es.json` (or `ro.json`) and translate the values. Add the `few` form under `shared.plural.*` for Romanian.
+  2. Add the language and its locale to `LANGUAGES` in `src/app/core/i18n/locale.ts` (`es: 'es-ES'`, `ro: 'ro-RO'`).
+  3. Switch with `TranslocoService.setActiveLang('es')`. English ships in the bundle; other languages are loaded from `assets/i18n/` when activated, and the formatting pipes follow the active language.
+
+Sample trips are data, not UI, so they are written in English in `data/seed.ts`. Installs that still had the earlier Spanish samples get the English ones once (seed v4); the user's own trips are left untouched.
+
+The design follows the Figma Make prototype (*Atlas Studio Travel Planner*): night blue `#17324D`, teal `#18A999`, sand `#E8D9BD` and ivory `#F7F5F0`, with DM Sans and Manrope.

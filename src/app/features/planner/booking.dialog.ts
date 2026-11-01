@@ -1,3 +1,5 @@
+import { t } from '../../core/i18n/locale';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -20,17 +22,17 @@ export interface BookingData {
 /** Confirms a booking for a stay/item and manages its payments. */
 @Component({
   selector: 'app-booking-dialog',
-  imports: [ReactiveFormsModule, ModalComponent, IconComponent, MoneyPipe, DayPipe],
+  imports: [TranslocoPipe, ReactiveFormsModule, ModalComponent, IconComponent, MoneyPipe, DayPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './planner-forms.scss',
   template: `
     @if (line(); as l) {
-      <app-modal [wide]="true" [eyebrow]="l.reservation ? 'RESERVA CONFIRMADA' : 'CONFIRMAR RESERVA'" [heading]="l.title" [subtitle]="scenarioName() + ' · ' + l.dateLabel">
+      <app-modal [wide]="true" [eyebrow]="(l.reservation ? 'shared.booking.eyebrow.confirmed' : 'shared.booking.eyebrow.confirm') | transloco" [heading]="l.title" [subtitle]="scenarioName() + ' · ' + l.dateLabel">
         <div class="info-card">
           <span class="tile" [class]="l.category"><app-icon [name]="icons[l.category]" /></span>
           <div>
             <strong>{{ l.unit.amount | money: l.unit.currency : true }} × {{ l.quantityLabel }}</strong>
-            <small>Estado: {{ statusLabels[l.status] }}</small>
+            <small>{{ 'shared.booking.status' | transloco: { status: statusLabels[l.status] } }}</small>
           </div>
           <b>{{ l.total.amount | money: l.total.currency : true }}</b>
         </div>
@@ -43,41 +45,41 @@ export interface BookingData {
           <div class="payment-list">
             @for (p of payments(); track p.id) {
               <div class="payment-item">
-                <span>{{ p.concept }}<small>{{ p.paidAt ? 'Pagado' : p.dueLabel || (p.dueDate ? 'Vence ' + (p.dueDate | day: 'full') : 'Sin fecha') }}</small></span>
+                <span>{{ p.concept }}<small>{{ p.paidAt ? ('shared.lineStatus.paid' | transloco) : p.dueLabel || (p.dueDate ? ('shared.booking.due' | transloco: { date: (p.dueDate | day: 'full') }) : ('shared.noDate' | transloco)) }}</small></span>
                 <b>{{ p.amount.amount | money: p.amount.currency : true }}</b>
-                <button type="button" [class]="p.paidAt ? 'badge paid' : 'badge reserved'" (click)="store.markPaid(p.id, !p.paidAt)" [title]="p.paidAt ? 'Marcar como pendiente' : 'Marcar como pagado'">
-                  {{ p.paidAt ? 'Pagado' : 'Pendiente' }}
+                <button type="button" [class]="p.paidAt ? 'badge paid' : 'badge reserved'" (click)="store.markPaid(p.id, !p.paidAt)" [title]="(p.paidAt ? 'shared.booking.markPending' : 'budget.payments.markPaid') | transloco">
+                  {{ (p.paidAt ? 'shared.lineStatus.paid' : 'home.tasks.pending') | transloco }}
                 </button>
-                <button type="button" class="icon-button plain" (click)="store.removePayment(p.id)" aria-label="Eliminar pago"><app-icon name="trash" /></button>
+                <button type="button" class="icon-button plain" (click)="store.removePayment(p.id)" [attr.aria-label]="'shared.booking.deletePayment' | transloco"><app-icon name="trash" /></button>
               </div>
             } @empty {
-              <p class="notice"><app-icon name="info" /> Sin pagos registrados.</p>
+              <p class="notice"><app-icon name="info" /> {{ 'shared.booking.noPayments' | transloco }}</p>
             }
           </div>
 
           <form [formGroup]="paymentForm" (ngSubmit)="addPayment(r.id)">
-            <div class="subhead">Añadir pago</div>
+            <div class="subhead">{{ 'shared.booking.addPayment' | transloco }}</div>
             <div class="form-row three">
-              <label class="field">Concepto<input formControlName="concept" name="concept" autocomplete="off" /></label>
-              <label class="field">Importe<input type="number" min="0" step="0.01" formControlName="amount" name="amount" autocomplete="off" inputmode="decimal" /></label>
-              <label class="field">Vence<input type="date" formControlName="dueDate" name="dueDate" autocomplete="off" /></label>
+              <label class="field">{{ 'shared.booking.concept' | transloco }}<input formControlName="concept" name="concept" autocomplete="off" /></label>
+              <label class="field">{{ 'shared.booking.amount' | transloco }}<input type="number" min="0" step="0.01" formControlName="amount" name="amount" autocomplete="off" inputmode="decimal" /></label>
+              <label class="field">{{ 'shared.booking.dueDate' | transloco }}<input type="date" formControlName="dueDate" name="dueDate" autocomplete="off" /></label>
             </div>
             <div class="form-actions">
-              <button type="button" class="danger-button" (click)="removeRecord(r.id, r.provider)">Eliminar registro</button>
-              <button type="submit" class="secondary-button" [disabled]="paymentForm.invalid">Añadir pago</button>
-              <button type="button" class="primary-button" (click)="ref.close()">Listo</button>
+              <button type="button" class="danger-button" (click)="removeRecord(r.id, r.provider)">{{ 'shared.booking.deleteRecord' | transloco }}</button>
+              <button type="submit" class="secondary-button" [disabled]="paymentForm.invalid">{{ 'shared.booking.addPayment' | transloco }}</button>
+              <button type="button" class="primary-button" (click)="ref.close()">{{ 'shared.actions.done' | transloco }}</button>
             </div>
           </form>
         } @else {
           <form [formGroup]="form" (ngSubmit)="reserve()">
             <div class="form-row">
-              <label class="field">Proveedor<input formControlName="provider" name="provider" autocomplete="off" placeholder="Ej. Booking, Vueling" /></label>
-              <label class="field">Localizador <small>Opcional</small><input formControlName="code" name="code" autocomplete="off" /></label>
+              <label class="field">{{ 'studio.alternatives.form.provider' | transloco }}<input formControlName="provider" name="provider" autocomplete="off" [placeholder]="'shared.booking.providerPlaceholder' | transloco" /></label>
+              <label class="field">{{ 'shared.booking.code' | transloco }} <small>{{ 'shared.fields.optional' | transloco }}</small><input formControlName="code" name="code" autocomplete="off" /></label>
             </div>
             <div class="form-row wide-first">
-              <label class="field">Importe confirmado<input type="number" min="0" step="0.01" formControlName="amount" name="amount" autocomplete="off" inputmode="decimal" /></label>
+              <label class="field">{{ 'shared.booking.confirmedAmount' | transloco }}<input type="number" min="0" step="0.01" formControlName="amount" name="amount" autocomplete="off" inputmode="decimal" /></label>
               <label class="field">
-                Moneda
+                {{ 'shared.fields.currency' | transloco }}
                 <select formControlName="currency" name="currency">
                   @for (c of currencies; track c.code) {
                     <option [value]="c.code">{{ c.code }}</option>
@@ -86,13 +88,13 @@ export interface BookingData {
               </label>
             </div>
             <div class="form-row three">
-              <label class="field">Pagado ahora<input type="number" min="0" step="0.01" formControlName="paidNow" name="paidNow" autocomplete="off" inputmode="decimal" /></label>
-              <label class="field">Resto vence<input type="date" formControlName="dueDate" name="dueDate" autocomplete="off" /></label>
-              <label class="field">o condición<input formControlName="dueLabel" name="dueLabel" autocomplete="off" placeholder="En destino" /></label>
+              <label class="field">{{ 'shared.booking.paidNow' | transloco }}<input type="number" min="0" step="0.01" formControlName="paidNow" name="paidNow" autocomplete="off" inputmode="decimal" /></label>
+              <label class="field">{{ 'shared.booking.restDue' | transloco }}<input type="date" formControlName="dueDate" name="dueDate" autocomplete="off" /></label>
+              <label class="field">{{ 'shared.booking.orCondition' | transloco }}<input formControlName="dueLabel" name="dueLabel" autocomplete="off" [placeholder]="'shared.booking.conditionPlaceholder' | transloco" /></label>
             </div>
             <div class="form-actions">
-              <button type="button" class="secondary-button" (click)="ref.close()">Cancelar</button>
-              <button type="submit" class="primary-button"><app-icon name="check" /> Confirmar reserva</button>
+              <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
+              <button type="submit" class="primary-button"><app-icon name="check" /> {{ 'budget.expenses.confirmBooking' | transloco }}</button>
             </div>
           </form>
         }
@@ -135,7 +137,7 @@ export class BookingDialog implements DirtyAware {
   });
 
   protected readonly paymentForm = this.fb.nonNullable.group({
-    concept: ['Pago', Validators.required],
+    concept: [t('shared.booking.payment'), Validators.required],
     amount: [0, [Validators.required, Validators.min(0.01)]],
     dueDate: [''],
   });
@@ -147,9 +149,9 @@ export class BookingDialog implements DirtyAware {
     const amount = Number(v.amount) || 0;
     const paid = Math.min(amount, Number(v.paidNow) || 0);
     const payments = [];
-    if (paid > 0) payments.push({ concept: 'Pago inicial', amount: { amount: paid, currency: v.currency }, paid: true });
+    if (paid > 0) payments.push({ concept: t('shared.booking.initialPayment'), amount: { amount: paid, currency: v.currency }, paid: true });
     if (amount - paid > 0)
-      payments.push({ concept: paid > 0 ? 'Resto' : 'Pago', amount: { amount: amount - paid, currency: v.currency }, dueDate: v.dueDate || undefined, dueLabel: v.dueLabel || undefined, paid: false });
+      payments.push({ concept: t(paid > 0 ? 'shared.booking.balance' : 'shared.booking.payment'), amount: { amount: amount - paid, currency: v.currency }, dueDate: v.dueDate || undefined, dueLabel: v.dueLabel || undefined, paid: false });
     this.store.reserve({
       targetType: this.data.targetType,
       targetId: this.data.targetId,
@@ -167,15 +169,15 @@ export class BookingDialog implements DirtyAware {
     const v = this.paymentForm.getRawValue();
     const currency = this.line()?.reservation?.amount.currency ?? 'EUR';
     this.store.addPayment(reservationId, { concept: v.concept, amount: { amount: Number(v.amount), currency }, dueDate: v.dueDate || undefined });
-    this.paymentForm.reset({ concept: 'Pago', amount: 0, dueDate: '' });
+    this.paymentForm.reset({ concept: t('shared.booking.payment'), amount: 0, dueDate: '' });
   }
 
   /** Deletes Atlas's record of the booking. It cannot cancel anything with the provider. */
   protected async removeRecord(reservationId: ID, provider: string): Promise<void> {
     const ok = await this.dialogs.confirm({
-      title: '¿Eliminar el registro de esta reserva?',
-      message: `Atlas solo borra su registro y sus pagos de tu planificación; no la anula con el proveedor. Si quieres cancelarla de verdad, hazlo directamente con ${provider}. El gasto volverá a figurar como estimado.`,
-      confirmLabel: 'Eliminar registro',
+      title: t('shared.booking.deleteRecordTitle'),
+      message: t('shared.booking.deleteRecordMessage', { provider }),
+      confirmLabel: t('shared.booking.deleteRecord'),
       danger: true,
     });
     if (ok) this.store.removeReservation(reservationId);

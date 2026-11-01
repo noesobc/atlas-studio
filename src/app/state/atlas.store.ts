@@ -1,7 +1,8 @@
+import { t } from '../core/i18n/locale';
 import { isPlatformBrowser } from '@angular/common';
 import { computed, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
 import { AppSettings, TripRepository } from '../data/trip.repository';
-import { buildMoldovaTrip, buildSeedTrips, patchSeedJourneys, SEED_VERSION } from '../data/seed';
+import { buildMoldovaTrip, buildSeedTrips, localizeSampleTrips, SEED_VERSION } from '../data/seed';
 import { budgetLines, BudgetSummary, pendingPayments, summarize } from '../domain/budget';
 import { addDays, diffDays, timeToMinutes, today } from '../domain/dates';
 import { migrateTripZones, withDestinationZone, withZones } from '../domain/timezones';
@@ -155,9 +156,11 @@ export class AtlasStore {
           trips = [...trips, moldova];
           currentTripId = moldova.id;
         }
-        if (version < 3) {
-          // Sample flights gained their departure airports (saved by the zone pass below).
-          trips = patchSeedJourneys(trips).trips;
+        if (version < 4) {
+          // Sample trips switched to English (they also bring the v3 departure airports).
+          const localized = localizeSampleTrips(trips);
+          await Promise.all(localized.changed.map((t) => this.repo.saveTrip(t)));
+          trips = localized.trips;
         }
       }
       // Data saved before time zones existed gets them once (idempotent).
@@ -174,7 +177,7 @@ export class AtlasStore {
       void this.saveSettings();
     } catch (err) {
       console.error(err);
-      this.persistenceError.set('No se pudo abrir el almacenamiento local. Los cambios no se guardarán.');
+      this.persistenceError.set(t('shared.store.storageUnavailable'));
       this._trips.set(buildSeedTrips());
     } finally {
       this._loaded.set(true);
@@ -198,7 +201,7 @@ export class AtlasStore {
 
   private reportPersistence(err: unknown): void {
     console.error(err);
-    this.persistenceError.set('Error al guardar en el almacenamiento local.');
+    this.persistenceError.set(t('shared.store.saveFailed'));
   }
 
   // ------------------------------------------------------------------ helpers
@@ -218,14 +221,14 @@ export class AtlasStore {
   /** Progress shown on trip cards: booked share for confirmed trips, tasks for planning ones. */
   progressOf(trip: Trip): { value: number; label: string } {
     const status = this.statusOf(trip);
-    if (status === 'finished') return { value: 100, label: 'Viaje completado' };
+    if (status === 'finished') return { value: 100, label: t('trips.progress.completed') };
     if (status === 'confirmed') {
       const scenario = trip.scenarios.find((s) => s.id === trip.primaryScenarioId) ?? trip.scenarios[0];
       const s = summarize(trip, scenario, this._rates());
-      return { value: s.total ? Math.round((s.confirmed / s.total) * 100) : 0, label: 'Reservas confirmadas' };
+      return { value: s.total ? Math.round((s.confirmed / s.total) * 100) : 0, label: t('trips.progress.bookings') };
     }
     const done = trip.tasks.filter((t) => t.done).length;
-    return { value: trip.tasks.length ? Math.round((done / trip.tasks.length) * 100) : 0, label: 'Tareas completadas' };
+    return { value: trip.tasks.length ? Math.round((done / trip.tasks.length) * 100) : 0, label: t('trips.progress.tasks') };
   }
 
   private mutateTrip(tripId: ID, fn: (trip: Trip) => Trip): void {
@@ -263,7 +266,7 @@ export class AtlasStore {
   }
 
   createTrip(draft: NewTripDraft): Trip {
-    const scenario = emptyScenario('Plan principal', 'Primera versión del viaje');
+    const scenario = emptyScenario(t('shared.store.mainPlan'), t('shared.store.mainPlanDescription'));
     let cursor = draft.startDate;
     // Dates are only certain until the first overnight stop whose nights are still undecided.
     let datesKnown = true;
@@ -280,7 +283,7 @@ export class AtlasStore {
         scenario.stays.push({
           id: uid('sty'),
           destinationId: destination.id,
-          name: `Alojamiento en ${stop.name}`,
+          name: t('studio.agenda.stayIn', { place: stop.name }),
           checkIn: cursor,
           checkOut,
           nightlyRate: { amount: 0, currency: draft.currency },
@@ -311,7 +314,7 @@ export class AtlasStore {
     this._trips.update((t) => [...t, trip]);
     this.persist(trip);
     this.selectTrip(trip.id);
-    this.toast.show(`Viaje «${trip.name}» creado`);
+    this.toast.show(t('shared.store.tripCreated', { name: trip.name }));
     return trip;
   }
 
@@ -341,7 +344,7 @@ export class AtlasStore {
       this._currentTripId.set(this.trips()[0]?.id ?? null);
       void this.saveSettings();
     }
-    if (trip) this.toast.show(`Viaje «${trip.name}» eliminado`);
+    if (trip) this.toast.show(t('shared.store.tripDeleted', { name: trip.name }));
   }
 
   /** Puts back a snapshot taken before a change (powers "Deshacer" toasts). */
@@ -382,23 +385,23 @@ export class AtlasStore {
 
   setPrimaryScenario(scenarioId: ID): void {
     this.mutateCurrent((trip) => ({ ...trip, primaryScenarioId: scenarioId }));
-    this.toast.show('Escenario marcado como principal');
+    this.toast.show(t('shared.store.primarySet'));
   }
 
   createScenario(name: string, description = ''): void {
     const scenario = emptyScenario(name, description);
     this.mutateCurrent((trip) => ({ ...trip, scenarios: [...trip.scenarios, scenario], activeScenarioId: scenario.id }));
-    this.toast.show(`Escenario «${name}» creado`);
+    this.toast.show(t('shared.store.scenarioCreated', { name }));
   }
 
   duplicateScenario(scenarioId: ID, name?: string): void {
     this.mutateCurrent((trip) => {
       const source = trip.scenarios.find((s) => s.id === scenarioId);
       if (!source) return trip;
-      const copy = duplicateScenario(source, name?.trim() || `${source.name} (copia)`);
+      const copy = duplicateScenario(source, name?.trim() || t('shared.scenarioForm.copyName', { name: source.name }));
       return { ...trip, scenarios: [...trip.scenarios, copy], activeScenarioId: copy.id };
     });
-    this.toast.show('Escenario duplicado · las reservas y pagos no se copian');
+    this.toast.show(t('shared.store.scenarioDuplicated'));
   }
 
   renameScenario(scenarioId: ID, name: string, description?: string): void {
@@ -412,7 +415,7 @@ export class AtlasStore {
   deleteScenario(scenarioId: ID, opts: { removeReservations?: boolean } = {}): boolean {
     const trip = this.currentTrip();
     if (!trip || trip.scenarios.length <= 1) {
-      this.toast.show('Un viaje necesita al menos un escenario', 'warning');
+      this.toast.show(t('shared.store.needsScenario'), 'warning');
       return false;
     }
     if (trip.reservations.some((r) => r.scenarioId === scenarioId) && !opts.removeReservations) return false;
@@ -428,7 +431,7 @@ export class AtlasStore {
         payments: t.payments.filter((p) => !removedReservations.has(p.reservationId)),
       };
     });
-    this.toast.show('Escenario eliminado');
+    this.toast.show(t('shared.store.scenarioDeleted'));
     return true;
   }
 
@@ -533,7 +536,7 @@ export class AtlasStore {
 
   moveItem(id: ID, date: ISODate, startTime?: string): void {
     this.mutateScenario((s) => ({ ...s, items: s.items.map((i) => (i.id === id ? moveItem(i, date, startTime) : i)) }));
-    if (this.reservationFor(id)) this.toast.show('Este plan está reservado: recuerda cambiar también la reserva con el proveedor', 'warning', 5000);
+    if (this.reservationFor(id)) this.toast.show(t('shared.store.movedBooked'), 'warning', 5000);
   }
 
   /** Moves overlapping plans apart; booked plans keep their time. */
@@ -546,7 +549,7 @@ export class AtlasStore {
         .filter((e) => e.explicit)
         .map((e): [number, number] => [timeToMinutes(e.time), timeToMinutes(e.time) + STAY_EVENT_MINUTES]);
     this.mutateScenario((s) => ({ ...s, items: resolveConflicts(s.items, date, locked, stayBlocks(s)) }));
-    this.toast.show(locked.size ? 'Horarios ajustados · los planes reservados no se han movido' : 'Horarios ajustados para evitar solapamientos');
+    this.toast.show(t(locked.size ? 'shared.store.resolvedLocked' : 'shared.store.resolved'));
   }
 
   // ------------------------------------------------------------------ alternatives
@@ -581,7 +584,7 @@ export class AtlasStore {
           id: uid('alt'),
           title: item.subtitle?.split(' · ')[0] || item.title,
           provider: item.subtitle?.split(' · ')[1] ?? '',
-          details: 'Opción actual',
+          details: t('shared.store.currentOption'),
           price: { ...item.cost },
           startTime: item.startTime,
           endTime: item.endTime,
@@ -589,7 +592,7 @@ export class AtlasStore {
       } else {
         const stay = s.stays.find((x) => x.id === targetId);
         if (!stay) return s;
-        current = { id: uid('alt'), title: stay.name, provider: '', details: 'Opción actual', price: { ...stay.nightlyRate }, location: stay.location };
+        current = { id: uid('alt'), title: stay.name, provider: '', details: t('shared.store.currentOption'), price: { ...stay.nightlyRate }, location: stay.location };
       }
       const group: AlternativeGroup = { id: groupId, kind, title, targetId, alternatives: [current], selectedAlternativeId: current.id };
       created = true;
@@ -630,7 +633,7 @@ export class AtlasStore {
     const group = this.activeScenario()?.alternativeGroups.find((g) => g.id === groupId);
     // A booked choice is locked: switching would make the plan disagree with the booking.
     if (group && group.selectedAlternativeId !== alternativeId && this.reservationFor(group.targetId)) {
-      this.toast.show('Esta opción tiene una reserva registrada. Elimina antes su registro para elegir otra.', 'warning');
+      this.toast.show(t('shared.store.optionLocked'), 'warning');
       return false;
     }
     this.mutateScenario((s) => {
@@ -694,7 +697,7 @@ export class AtlasStore {
       const clean = this.withoutTarget(trip, input.targetId);
       return { ...clean, reservations: [...clean.reservations, reservation], payments: [...clean.payments, ...payments] };
     });
-    this.toast.show('Reserva confirmada');
+    this.toast.show(t('shared.store.bookingConfirmed'));
   }
 
   removeReservation(reservationId: ID): void {
@@ -703,7 +706,7 @@ export class AtlasStore {
       reservations: trip.reservations.filter((r) => r.id !== reservationId),
       payments: trip.payments.filter((p) => p.reservationId !== reservationId),
     }));
-    this.toast.show('Registro de reserva eliminado · si hace falta, anúlala con el proveedor', 'success', 5000);
+    this.toast.show(t('shared.store.bookingRemoved'), 'success', 5000);
   }
 
   addPayment(reservationId: ID, payment: Omit<Payment, 'id' | 'reservationId'>): void {
@@ -768,7 +771,7 @@ export class AtlasStore {
     this._currentTripId.set(trips[0].id);
     this._rates.set(DEFAULT_RATES);
     await this.saveSettings();
-    this.toast.show('Datos de ejemplo restaurados');
+    this.toast.show(t('shared.store.demoRestored'));
   }
 }
 

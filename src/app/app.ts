@@ -1,3 +1,5 @@
+import { t } from './core/i18n/locale';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ToastService } from './core/toast.service';
@@ -18,7 +20,7 @@ interface SearchResult {
 
 @Component({
   selector: 'app-root',
-  imports: [PluralPipe, RouterOutlet, RouterLink, RouterLinkActive, IconComponent, ClickOutsideDirective, MenuDirective],
+  imports: [TranslocoPipe, PluralPipe, RouterOutlet, RouterLink, RouterLinkActive, IconComponent, ClickOutsideDirective, MenuDirective],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,10 +44,10 @@ export class App {
     if (!trip) return [];
     const base = ['/trips', trip.id];
     return [
-      { label: 'Trip Studio', icon: 'map' as IconName, link: [...base, 'studio'] },
-      { label: 'Escenarios', icon: 'layers' as IconName, link: [...base, 'scenarios'] },
-      { label: 'Calendario', icon: 'calendar' as IconName, link: [...base, 'calendar'] },
-      { label: 'Presupuestos', icon: 'wallet' as IconName, link: [...base, 'budget'] },
+      { key: 'studio', icon: 'map' as IconName, link: [...base, 'studio'] },
+      { key: 'scenarios', icon: 'layers' as IconName, link: [...base, 'scenarios'] },
+      { key: 'calendar', icon: 'calendar' as IconName, link: [...base, 'calendar'] },
+      { key: 'budget', icon: 'wallet' as IconName, link: [...base, 'budget'] },
     ];
   });
 
@@ -55,14 +57,14 @@ export class App {
     const out: SearchResult[] = [];
     for (const trip of this.store.trips()) {
       if (`${trip.name} ${trip.country}`.toLowerCase().includes(q)) {
-        out.push({ label: trip.name, meta: `Viaje · ${trip.country}`, icon: 'compass', link: ['/trips', trip.id, 'studio'], tripId: trip.id });
+        out.push({ label: trip.name, meta: t('shared.search.tripMeta', { country: trip.country }), icon: 'compass', link: ['/trips', trip.id, 'studio'], tripId: trip.id });
       }
       const scenario = trip.scenarios.find((s) => s.id === trip.activeScenarioId) ?? trip.scenarios[0];
       for (const d of scenario.destinations) {
-        if (d.name.toLowerCase().includes(q)) out.push({ label: d.name, meta: `Destino · ${trip.name}`, icon: 'pin', link: ['/trips', trip.id, 'studio'], tripId: trip.id });
+        if (d.name.toLowerCase().includes(q)) out.push({ label: d.name, meta: t('shared.search.destinationMeta', { trip: trip.name }), icon: 'pin', link: ['/trips', trip.id, 'studio'], tripId: trip.id });
       }
       for (const i of scenario.items) {
-        if (i.title.toLowerCase().includes(q)) out.push({ label: i.title, meta: `Plan · ${trip.name}`, icon: 'activity', link: ['/trips', trip.id, 'calendar'], tripId: trip.id });
+        if (i.title.toLowerCase().includes(q)) out.push({ label: i.title, meta: t('shared.search.planMeta', { trip: trip.name }), icon: 'activity', link: ['/trips', trip.id, 'calendar'], tripId: trip.id });
       }
     }
     return out.slice(0, 8);
@@ -96,9 +98,9 @@ export class App {
   protected async resetDemo(): Promise<void> {
     this.userMenu.set(false);
     const ok = await this.dialogs.confirm({
-      title: 'Restaurar datos de ejemplo',
-      message: 'Se borrarán todos tus viajes guardados en este navegador y se cargarán los viajes de ejemplo.',
-      confirmLabel: 'Restaurar',
+      title: t('shared.shell.resetDemo'),
+      message: t('shared.shell.resetDemoMessage'),
+      confirmLabel: t('shared.shell.resetDemoConfirm'),
       danger: true,
     });
     if (ok) {

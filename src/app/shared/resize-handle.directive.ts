@@ -1,3 +1,4 @@
+import { t } from '../core/i18n/locale';
 import { Directive, input, output } from '@angular/core';
 
 /**
@@ -14,7 +15,7 @@ import { Directive, input, output } from '@angular/core';
     '[class.dragging]': 'dragging',
     '[attr.aria-valuenow]': 'valueNow()',
     '[attr.aria-valuemin]': 'valueMin()',
-    '[attr.aria-valuetext]': 'valueNow() === null ? null : valueNow() + " píxeles de ancho"',
+    '[attr.aria-valuetext]': 'valueText()',
     '(pointerdown)': 'start($event)',
     '(pointermove)': 'move($event)',
     '(pointerup)': 'end($event)',
@@ -31,6 +32,11 @@ export class ResizeHandleDirective {
   readonly resized = output<number>();
   readonly reset = output<void>();
   protected dragging = false;
+
+  protected valueText(): string | null {
+    const px = this.valueNow();
+    return px === null ? null : t('shared.resize.valueText', { px });
+  }
   private lastX = 0;
 
   protected start(event: PointerEvent): void {

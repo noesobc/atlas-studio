@@ -1,3 +1,4 @@
+import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { BudgetSummary } from '../../domain/budget';
@@ -21,11 +22,12 @@ interface ScenarioStats {
   stays: string;
 }
 
+/** `label` is a translation key. */
 type Row = { label: string; values: (s: ScenarioStats) => number | null; money?: boolean; best?: 'min' | 'max' };
 
 @Component({
   selector: 'app-scenarios-page',
-  imports: [PluralPipe, IconComponent, MoneyPipe, RouterLink, ClickOutsideDirective, MenuDirective],
+  imports: [TranslocoPipe, PluralPipe, IconComponent, MoneyPipe, RouterLink, ClickOutsideDirective, MenuDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './scenarios.page.scss',
   templateUrl: './scenarios.page.html',
@@ -62,15 +64,15 @@ export class ScenariosPage {
   protected readonly compared = computed(() => this.stats().filter((s) => !this.hidden().has(s.scenario.id)));
 
   protected readonly rows: Row[] = [
-    { label: 'Coste total', values: (s) => s.summary.total, money: true, best: 'min' },
-    { label: 'Por persona', values: (s) => s.summary.perPerson, money: true, best: 'min' },
-    ...CATEGORY_ORDER.map((c) => ({ label: CATEGORY_LABELS[c], values: (s: ScenarioStats) => s.summary.byCategory[c], money: true, best: 'min' as const })),
+    { label: 'scenarios.compare.total', values: (s) => s.summary.total, money: true, best: 'min' },
+    { label: 'scenarios.compare.perPerson', values: (s) => s.summary.perPerson, money: true, best: 'min' },
+    ...CATEGORY_ORDER.map((c) => ({ label: `shared.categories.${c}`, values: (s: ScenarioStats) => s.summary.byCategory[c], money: true, best: 'min' as const })),
     // Without a target there is no margin to compare.
-    { label: 'Margen sobre objetivo', values: (s) => (s.summary.target > 0 ? s.summary.available : null), money: true, best: 'max' },
-    { label: 'Confirmado', values: (s) => s.summary.confirmed, money: true },
-    { label: 'Destinos', values: (s) => s.scenario.destinations.length },
-    { label: 'Noches', values: (s) => s.nights },
-    { label: 'Actividades', values: (s) => s.activities, best: 'max' },
+    { label: 'scenarios.compare.margin', values: (s) => (s.summary.target > 0 ? s.summary.available : null), money: true, best: 'max' },
+    { label: 'scenarios.compare.confirmed', values: (s) => s.summary.confirmed, money: true },
+    { label: 'scenarios.compare.destinations', values: (s) => s.scenario.destinations.length },
+    { label: 'scenarios.compare.nights', values: (s) => s.nights },
+    { label: 'scenarios.compare.activities', values: (s) => s.activities, best: 'max' },
   ];
 
   protected best(row: Row): number | null {

@@ -3,18 +3,14 @@
   <div class="page-head">
     <div>
       <span class="eyebrow">{{ trip.name }} · {{ trip.scenarios.length | plural: 'scenario' }}</span>
-      <h1 class="page-title">Compara versiones del viaje</h1>
+      <h1 class="page-title">{{ 'scenarios.title' | transloco }}</h1>
       <p class="page-subtitle">
-        @if (trip.scenarios.length === 1) {
-          Tu viaje tiene un único plan. Crea otro escenario solo si quieres valorar una versión distinta del viaje completo (otra ruta, otro ritmo, otro presupuesto).
-        } @else {
-          Cada escenario es una versión independiente del viaje: su ruta, itinerario y presupuesto.
-        }
+        {{ (trip.scenarios.length === 1 ? 'scenarios.subtitleSingle' : 'scenarios.subtitleMany') | transloco }}
       </p>
     </div>
     <div class="heading-actions">
-      <a class="secondary-button" [routerLink]="['/trips', trip.id, 'budget']"><app-icon name="wallet" /> Ver presupuesto</a>
-      <button class="primary-button collapse-mobile" (click)="planner.newScenario()"><app-icon name="plus" /> Nuevo escenario</button>
+      <a class="secondary-button" [routerLink]="['/trips', trip.id, 'budget']"><app-icon name="wallet" /> {{ 'scenarios.viewBudget' | transloco }}</a>
+      <button class="primary-button collapse-mobile" (click)="planner.newScenario()"><app-icon name="plus" /> {{ 'scenarios.new' | transloco }}</button>
     </div>
   </div>
 
@@ -25,25 +21,25 @@
           <div>
             <div class="badges">
               @if (s.scenario.id === trip.activeScenarioId) {
-                <span class="badge confirmed">Activo</span>
+                <span class="badge confirmed">{{ 'scenarios.active' | transloco }}</span>
               }
               @if (s.scenario.id === trip.primaryScenarioId) {
-                <span class="badge planning"><app-icon name="star" /> Principal</span>
+                <span class="badge planning"><app-icon name="star" /> {{ 'scenarios.primary' | transloco }}</span>
               }
             </div>
             <h2>{{ s.scenario.name }}</h2>
-            <p>{{ s.scenario.description || 'Sin descripción' }}</p>
+            <p>{{ s.scenario.description || ('scenarios.noDescription' | transloco) }}</p>
           </div>
           <div class="card-menu" (appClickOutside)="menuFor() === s.scenario.id && menuFor.set(null)">
-            <button class="icon-button plain" (click)="menuFor.set(menuFor() === s.scenario.id ? null : s.scenario.id)" [attr.aria-label]="'Acciones de ' + s.scenario.name" aria-haspopup="menu" [attr.aria-expanded]="menuFor() === s.scenario.id"><app-icon name="dots" /></button>
+            <button class="icon-button plain" (click)="menuFor.set(menuFor() === s.scenario.id ? null : s.scenario.id)" [attr.aria-label]="'scenarios.actionsFor' | transloco: { name: s.scenario.name }" aria-haspopup="menu" [attr.aria-expanded]="menuFor() === s.scenario.id"><app-icon name="dots" /></button>
             @if (menuFor() === s.scenario.id) {
-              <div class="menu" appMenu [attr.aria-label]="'Acciones de ' + s.scenario.name" (click)="menuFor.set(null)">
-                <button (click)="planner.newScenario(s.scenario.id)"><app-icon name="copy" /> Duplicar</button>
-                <button (click)="planner.renameScenario(s.scenario)"><app-icon name="edit" /> Renombrar</button>
+              <div class="menu" appMenu [attr.aria-label]="'scenarios.actionsFor' | transloco: { name: s.scenario.name }" (click)="menuFor.set(null)">
+                <button (click)="planner.newScenario(s.scenario.id)"><app-icon name="copy" /> {{ 'scenarios.menu.duplicate' | transloco }}</button>
+                <button (click)="planner.renameScenario(s.scenario)"><app-icon name="edit" /> {{ 'scenarios.menu.rename' | transloco }}</button>
                 @if (s.scenario.id !== trip.primaryScenarioId) {
-                  <button (click)="store.setPrimaryScenario(s.scenario.id)"><app-icon name="star" /> Marcar como principal</button>
+                  <button (click)="store.setPrimaryScenario(s.scenario.id)"><app-icon name="star" /> {{ 'scenarios.menu.makePrimary' | transloco }}</button>
                 }
-                <button class="danger" [disabled]="trip.scenarios.length < 2" (click)="planner.deleteScenario(s.scenario)"><app-icon name="trash" /> Eliminar</button>
+                <button class="danger" [disabled]="trip.scenarios.length < 2" (click)="planner.deleteScenario(s.scenario)"><app-icon name="trash" /> {{ 'shared.actions.delete' | transloco }}</button>
               </div>
             }
           </div>
@@ -51,11 +47,11 @@
 
         <div class="total">
           <strong>{{ s.summary.total | money: trip.currency }}</strong>
-          <small>{{ s.summary.perPerson | money: trip.currency }} por persona</small>
+          <small>{{ 'scenarios.perPerson' | transloco: { amount: (s.summary.perPerson | money: trip.currency) } }}</small>
           @if (s.scenario.id !== trip.primaryScenarioId) {
-            <span class="delta" [class.up]="s.delta > 0" [class.down]="s.delta < 0">{{ s.delta | money: trip.currency : false : true }} vs. principal</span>
+            <span class="delta" [class.up]="s.delta > 0" [class.down]="s.delta < 0">{{ 'scenarios.vsPrimary' | transloco: { amount: (s.delta | money: trip.currency : false : true) } }}</span>
           } @else {
-            <span class="delta base">Base de comparación</span>
+            <span class="delta base">{{ 'scenarios.baseline' | transloco }}</span>
           }
         </div>
 
@@ -72,28 +68,28 @@
           @if (s.summary.target > 0) {
             <li class="usage" [class.over]="s.summary.available < 0">
               <app-icon name="wallet" />
-              {{ s.summary.available >= 0 ? (s.summary.available | money: trip.currency) + ' por debajo del objetivo' : (-s.summary.available | money: trip.currency) + ' por encima del objetivo' }}
+              {{ (s.summary.available >= 0 ? 'scenarios.underTarget' : 'scenarios.overTarget') | transloco: { amount: ((s.summary.available < 0 ? -s.summary.available : s.summary.available) | money: trip.currency) } }}
             </li>
           } @else {
             <li class="usage neutral">
               <app-icon name="wallet" />
-              <span>Sin objetivo · <a [routerLink]="['/trips', trip.id, 'budget']">Define un objetivo</a></span>
+              <span>{{ 'shared.budget.noTarget' | transloco }} · <a [routerLink]="['/trips', trip.id, 'budget']">{{ 'shared.budget.setTarget' | transloco }}</a></span>
             </li>
           }
         </ul>
 
         <footer>
           @if (s.scenario.id !== trip.activeScenarioId) {
-            <button class="secondary-button" (click)="store.setActiveScenario(s.scenario.id)">Activar</button>
+            <button class="secondary-button" (click)="store.setActiveScenario(s.scenario.id)">{{ 'scenarios.activate' | transloco }}</button>
           }
-          <button class="primary-button" (click)="open(s.scenario.id)">Abrir en Trip Studio <app-icon name="arrow" /></button>
+          <button class="primary-button" (click)="open(s.scenario.id)">{{ 'scenarios.openInStudio' | transloco }} <app-icon name="arrow" /></button>
         </footer>
       </article>
     }
     <button class="scenario-card new" (click)="planner.newScenario()">
       <span><app-icon name="plus" /></span>
-      <strong>Nuevo escenario</strong>
-      <small>En blanco o duplicando uno existente</small>
+      <strong>{{ 'scenarios.new' | transloco }}</strong>
+      <small>{{ 'scenarios.newHint' | transloco }}</small>
     </button>
   </div>
 
@@ -101,8 +97,8 @@
     <article class="card comparison">
       <div class="section-card-head">
         <div>
-          <span class="kicker">Comparación detallada</span>
-          <h2>Escenarios lado a lado</h2>
+          <span class="kicker">{{ 'scenarios.compare.kicker' | transloco }}</span>
+          <h2>{{ 'scenarios.compare.title' | transloco }}</h2>
         </div>
         <div class="compare-toggles">
           @for (s of stats(); track s.scenario.id) {
@@ -115,7 +111,7 @@
         <table>
           <thead>
             <tr>
-              <th scope="col"><span class="sr-only">Métrica</span></th>
+              <th scope="col"><span class="sr-only">{{ 'scenarios.compare.metric' | transloco }}</span></th>
               @for (s of compared(); track s.scenario.id) {
                 <th scope="col" [class.current]="s.scenario.id === trip.activeScenarioId">{{ s.scenario.name }}</th>
               }
@@ -125,7 +121,7 @@
             @for (row of rows; track row.label) {
               @let bestValue = best(row);
               <tr>
-                <th scope="row">{{ row.label }}</th>
+                <th scope="row">{{ row.label | transloco }}</th>
                 @for (s of compared(); track s.scenario.id) {
                   @let v = row.values(s);
                   <td [class.best]="bestValue !== null && v === bestValue" [class.current]="s.scenario.id === trip.activeScenarioId">
@@ -135,13 +131,13 @@
               </tr>
             }
             <tr class="text-row">
-              <th scope="row">Ruta</th>
+              <th scope="row">{{ 'scenarios.compare.route' | transloco }}</th>
               @for (s of compared(); track s.scenario.id) {
                 <td [class.current]="s.scenario.id === trip.activeScenarioId">{{ s.route }}</td>
               }
             </tr>
             <tr class="text-row">
-              <th scope="row">Alojamientos</th>
+              <th scope="row">{{ 'scenarios.compare.stays' | transloco }}</th>
               @for (s of compared(); track s.scenario.id) {
                 <td [class.current]="s.scenario.id === trip.activeScenarioId">{{ s.stays }}</td>
               }
@@ -149,7 +145,7 @@
           </tbody>
         </table>
       </div>
-      <p class="footnote"><app-icon name="info" /> Duplicar un escenario copia su ruta y planes, pero no las reservas ni los pagos confirmados.</p>
+      <p class="footnote"><app-icon name="info" /> {{ 'scenarios.compare.footnote' | transloco }}</p>
     </article>
   }
 </section>

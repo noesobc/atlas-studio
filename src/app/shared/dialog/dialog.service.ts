@@ -1,3 +1,4 @@
+import { t } from '../../core/i18n/locale';
 import { Dialog, DialogConfig, DialogRef } from '@angular/cdk/dialog';
 import { Overlay } from '@angular/cdk/overlay';
 import { ComponentType } from '@angular/cdk/portal';
@@ -63,9 +64,9 @@ export class DialogService {
     const instance = ref.componentInstance as Partial<DirtyAware> | null;
     if (instance?.isDirty?.()) {
       const discard = await this.confirm({
-        title: '¿Descartar los cambios?',
-        message: 'Has modificado este formulario y los cambios no se han guardado.',
-        confirmLabel: 'Descartar cambios',
+        title: t('shared.discard.title'),
+        message: t('shared.discard.message'),
+        confirmLabel: t('shared.discard.confirm'),
         danger: true,
       });
       if (!discard) return;

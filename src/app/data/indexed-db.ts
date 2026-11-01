@@ -27,7 +27,7 @@ export function openDb(): Promise<IDBDatabase> {
       };
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
-      request.onblocked = () => reject(new Error('IndexedDB bloqueada por otra pestaña'));
+      request.onblocked = () => reject(new Error('IndexedDB is blocked by another tab'));
     });
   }
   return dbPromise;

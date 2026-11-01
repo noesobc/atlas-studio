@@ -1,8 +1,9 @@
+import { t, translatedLabels } from '../../core/i18n/locale';
 import { plural } from '../../core/i18n/plural';
 import { findReservation, stayNights } from '../../domain/budget';
 import { Alternative, AlternativeGroup, Scenario, Trip } from '../../domain/models';
 import { convert, ExchangeRates } from '../../domain/money';
-import { formatDate } from '../../domain/dates';
+import { compactRange, formatDate } from '../../domain/dates';
 import { IconName } from '../../shared/icon.component';
 import { itemIcon } from '../../shared/ui-helpers';
 
@@ -44,18 +45,9 @@ export function alternativeOptions(trip: Trip, scenario: Scenario, group: Altern
 
 export type GroupStatus = 'pending' | 'decided' | 'reserved' | 'single';
 
-export const GROUP_KIND_LABELS: Record<AlternativeGroup['kind'], string> = {
-  transport: 'Transporte',
-  stay: 'Alojamiento',
-  activity: 'Actividad',
-};
+export const GROUP_KIND_LABELS = translatedLabels<AlternativeGroup['kind']>('studio.alternatives.kind', ['transport', 'stay', 'activity']);
 
-export const GROUP_STATUS_LABELS: Record<GroupStatus, string> = {
-  pending: 'Pendiente',
-  decided: 'Decidido',
-  reserved: 'Reservado',
-  single: 'Una opción',
-};
+export const GROUP_STATUS_LABELS = translatedLabels<GroupStatus>('studio.alternatives.status', ['pending', 'decided', 'reserved', 'single']);
 
 export interface GroupView {
   group: AlternativeGroup;
@@ -83,11 +75,11 @@ export function describeGroup(trip: Trip, scenario: Scenario, group: Alternative
   const stay = group.kind === 'stay' ? scenario.stays.find((s) => s.id === group.targetId) : undefined;
   let context = '';
   if (item) {
-    const when = item.date ? formatDate(item.date, { weekday: 'short', day: 'numeric', month: 'short' }) : 'Sin fecha';
+    const when = item.date ? formatDate(item.date, { weekday: 'short', day: 'numeric', month: 'short' }) : t('shared.noDate');
     context = `${when} · ${plural(item.quantity, 'person')}`;
   } else if (stay) {
     const nights = stayNights(stay);
-    context = `${formatDate(stay.checkIn, { day: 'numeric', month: 'short' })} – ${formatDate(stay.checkOut, { day: 'numeric', month: 'short' })} · ${plural(nights, 'night')}`;
+    context = `${compactRange(stay.checkIn, stay.checkOut)} · ${plural(nights, 'night')}`;
   }
   return {
     group,
@@ -100,7 +92,7 @@ export function describeGroup(trip: Trip, scenario: Scenario, group: Alternative
   };
 }
 
-/** "Vueling · 07:15 → 09:10 · 1 h 55 min · ★ 4.6", skipping empty parts. */
+/** "Vueling · 07:15 → 09:10 · 1h 55m · ★ 4.6", skipping empty parts. */
 export function alternativeMeta(a: Alternative): string {
   return [a.provider, a.startTime ? `${a.startTime} → ${a.endTime ?? ''}` : '', a.duration, a.rating ? `★ ${a.rating}` : '']
     .filter(Boolean)

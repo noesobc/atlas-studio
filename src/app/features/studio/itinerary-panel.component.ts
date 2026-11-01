@@ -1,3 +1,5 @@
+import { t } from '../../core/i18n/locale';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { budgetLines, LINE_STATUS_LABELS, LineStatus, stayNights } from '../../domain/budget';
@@ -26,7 +28,7 @@ function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: numb
 
 @Component({
   selector: 'app-itinerary-panel',
-  imports: [PluralPipe, IconComponent, MoneyPipe, DayPipe, CdkDropList, CdkDrag, CdkDragHandle, ClickOutsideDirective, MenuDirective],
+  imports: [TranslocoPipe, PluralPipe, IconComponent, MoneyPipe, DayPipe, CdkDropList, CdkDrag, CdkDragHandle, ClickOutsideDirective, MenuDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './itinerary-panel.component.scss',
   templateUrl: './itinerary-panel.component.html',
@@ -92,7 +94,7 @@ export class ItineraryPanelComponent {
         transfer: transfer
           ? `${transfer.title}${transfer.startTime && transfer.endTime ? ' · ' + durationLabel(transfer.startTime, transfer.endTime) : ''}`
           : prev
-            ? `≈ ${Math.round(km)} km desde ${prev.name}`
+            ? t('studio.route.distanceFrom', { km: Math.round(km), place: prev.name })
             : '',
       };
     });
@@ -100,6 +102,7 @@ export class ItineraryPanelComponent {
 
   protected icon = itemIcon;
   protected timeLabel = itemTimeLabel;
+  protected stayTitle = (place: string) => t('studio.agenda.stayIn', { place });
   protected zoneLabel = itemZoneLabel;
 
   protected isSelected(entry: AgendaEntry): boolean {
