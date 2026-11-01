@@ -1,10 +1,11 @@
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { LanguageService } from './core/i18n/language.service';
-import { Language, LANGUAGE_NAMES, t } from './core/i18n/locale';
+import { AuthService } from './core/auth/auth.service';
+import { t } from './core/i18n/locale';
+import { AccountActions } from './features/account/account-actions.service';
+import { initials } from './shared/ui-helpers';
 import { ToastService } from './core/toast.service';
-import { DialogService } from './shared/dialog/dialog.service';
 import { ClickOutsideDirective } from './shared/click-outside.directive';
 import { IconComponent, IconName } from './shared/icon.component';
 import { MenuDirective } from './shared/menu.directive';
@@ -29,20 +30,18 @@ interface SearchResult {
 export class App {
   protected readonly store = inject(AtlasStore);
   protected readonly toasts = inject(ToastService);
-  private readonly dialogs = inject(DialogService);
   private readonly router = inject(Router);
 
   protected readonly query = signal('');
   protected readonly searchOpen = signal(false);
   protected readonly userMenu = signal(false);
-  protected readonly languageMenu = signal(false);
-  protected readonly languages = inject(LanguageService);
-  /** Each language is listed by its own name, so anyone can find theirs. */
-  protected readonly languageName = (lang: Language) => LANGUAGE_NAMES[lang];
+  protected readonly auth = inject(AuthService);
+  protected readonly account = inject(AccountActions);
+  protected readonly initialsOf = initials;
 
-  protected async setLanguage(lang: Language): Promise<void> {
-    this.languageMenu.set(false);
-    await this.languages.use(lang, { remember: true });
+  protected goTo(path: string): void {
+    this.userMenu.set(false);
+    void this.router.navigateByUrl(path);
   }
   protected readonly highlighted = signal(0);
   protected readonly resultsOpen = computed(() => this.searchOpen() && this.query().trim().length > 1);
@@ -105,17 +104,4 @@ export class App {
     setTimeout(() => this.searchOpen.set(false), 150);
   }
 
-  protected async resetDemo(): Promise<void> {
-    this.userMenu.set(false);
-    const ok = await this.dialogs.confirm({
-      title: t('shared.shell.resetDemo'),
-      message: t('shared.shell.resetDemoMessage'),
-      confirmLabel: t('shared.shell.resetDemoConfirm'),
-      danger: true,
-    });
-    if (ok) {
-      await this.store.resetDemo();
-      void this.router.navigate(['/']);
-    }
-  }
 }

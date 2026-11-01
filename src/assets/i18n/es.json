@@ -215,7 +215,6 @@
       "hideSidebar": "Ocultar barra lateral",
       "showMenu": "Mostrar menú",
       "hideMenu": "Ocultar menú",
-      "userRole": "Viajera independiente",
       "userOptions": "Opciones de usuario",
       "resetDemo": "Restaurar datos de ejemplo",
       "resetDemoMessage": "Se borrarán todos los viajes guardados en este navegador y se cargarán los viajes de ejemplo.",
@@ -427,7 +426,6 @@
       "valueText": "{{px}} píxeles de ancho"
     },
     "language": {
-      "label": "Idioma: {{language}}. Cambiar idioma",
       "choose": "Elegir idioma"
     },
     "arrivalCheck": {
@@ -896,5 +894,96 @@
       "rateLabel": "Cuántos {{code}} vale 1 {{base}}",
       "ratesHelp": "Todos los gastos están en {{currency}}. Si registras un gasto en otra moneda, podrás ajustar aquí su tipo de cambio."
     }
+  },
+  "auth": {
+    "fields": {
+      "name": "Nombre",
+      "email": "Correo electrónico",
+      "password": "Contraseña",
+      "confirmPassword": "Confirmar contraseña",
+      "passwordHint": "Al menos {{min}} caracteres."
+    },
+    "login": {
+      "title": "Iniciar sesión",
+      "heading": "Hola de nuevo",
+      "subtitle": "Inicia sesión para ver y planificar tus viajes.",
+      "submit": "Iniciar sesión",
+      "signingIn": "Iniciando sesión…",
+      "noAccount": "¿No tienes cuenta?",
+      "createAccount": "Crea una"
+    },
+    "register": {
+      "title": "Crear cuenta",
+      "heading": "Crea tu cuenta",
+      "subtitle": "Tus viajes se guardan en este dispositivo y solo tú puedes verlos.",
+      "submit": "Crear cuenta",
+      "creating": "Creando cuenta…",
+      "haveAccount": "¿Ya tienes cuenta?",
+      "signIn": "Inicia sesión"
+    },
+    "errors": {
+      "required": "Rellena los campos obligatorios.",
+      "invalidEmail": "Introduce un correo electrónico válido.",
+      "invalidCredentials": "El correo o la contraseña no son correctos.",
+      "emailTaken": "Ya existe una cuenta con ese correo.",
+      "weakPassword": "La contraseña debe tener al menos {{min}} caracteres.",
+      "wrongPassword": "La contraseña actual no es correcta.",
+      "passwordsDiffer": "Las contraseñas no coinciden.",
+      "nameRequired": "Escribe tu nombre.",
+      "notSignedIn": "Tu sesión ha terminado. Vuelve a iniciar sesión.",
+      "unavailable": "Algo ha fallado. Inténtalo de nuevo."
+    }
+  },
+  "account": {
+    "eyebrow": "CUENTA",
+    "logout": "Cerrar sesión",
+    "settings": {
+      "title": "Ajustes",
+      "subtitle": "Tu perfil, tus preferencias y tu cuenta.",
+      "language": "Idioma",
+      "languageHint": "La interfaz, las fechas, las horas y los importes siguen el idioma que elijas.",
+      "session": "Sesión"
+    },
+    "profile": {
+      "details": "Datos personales",
+      "avatar": "Foto de perfil",
+      "avatarAlt": "Tu foto de perfil",
+      "addPhoto": "Añadir foto",
+      "changePhoto": "Cambiar foto",
+      "saved": "Perfil actualizado",
+      "password": "Contraseña",
+      "currentPassword": "Contraseña actual",
+      "newPassword": "Nueva contraseña",
+      "changePassword": "Cambiar contraseña",
+      "passwordChanged": "Contraseña cambiada"
+    },
+    "danger": {
+      "eyebrow": "CUENTA",
+      "title": "Estado de la cuenta",
+      "password": "Contraseña",
+      "reactivated": "Hola de nuevo: tu cuenta vuelve a estar activa.",
+      "deactivate": {
+        "title": "Desactivar cuenta",
+        "summary": "Pausa tu cuenta. Tus viajes se conservan y al volver a iniciar sesión se reactiva.",
+        "message": "Tu cuenta quedará en pausa y se cerrará la sesión. Tus viajes se conservan; vuelve a iniciar sesión cuando quieras para reactivarla.",
+        "action": "Desactivar",
+        "confirm": "Desactivar cuenta",
+        "done": "Cuenta desactivada. Inicia sesión de nuevo para reactivarla."
+      },
+      "delete": {
+        "title": "Eliminar cuenta",
+        "summary": "Elimina para siempre tu cuenta y todos tus viajes.",
+        "message": "Se eliminarán de este dispositivo tu cuenta y todos tus viajes, reservas y pagos. No se puede deshacer.",
+        "action": "Eliminar",
+        "confirm": "Eliminar cuenta definitivamente",
+        "done": "Cuenta eliminada."
+      }
+    }
+  },
+  "notFound": {
+    "title": "Página no encontrada",
+    "message": "La dirección no existe o ha cambiado. Revisa el enlace o vuelve al inicio.",
+    "home": "Ir al inicio",
+    "signIn": "Ir a iniciar sesión"
   }
 }

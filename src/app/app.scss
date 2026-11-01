@@ -263,10 +263,18 @@
   place-items: center;
   font-size: 11px;
   font-weight: 700;
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
 }
 
 .user-name {
   min-width: 0;
+  color: inherit;
 
   strong,
   span {
@@ -306,47 +314,7 @@
 .user-menu {
   bottom: 52px;
   left: 0;
-  right: 0;
-  color: var(--ink);
-}
-
-// Own row under the profile: full language name when expanded, code when collapsed.
-.language-button {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 9px;
-  border-radius: 7px;
-  border: 1px solid #3d5872;
-  color: #d4dee6;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-
-  .icon {
-    width: 14px;
-    height: 14px;
-  }
-
-  .language-short {
-    color: #8fa3b3;
-  }
-
-  &:hover,
-  &[aria-expanded='true'] {
-    background: #ffffff14;
-    color: white;
-  }
-}
-
-.language-menu {
-  bottom: 44px;
-  left: 0;
-  min-width: 190px;
+  min-width: 200px;
   color: var(--ink);
 
   button {
@@ -355,18 +323,22 @@
     gap: 10px;
   }
 
-  .language-code {
-    width: 22px;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--muted);
+  .danger,
+  .danger .icon {
+    color: var(--danger);
   }
+}
 
-  .language-check {
-    width: 14px;
-    margin-left: auto;
-    color: var(--teal-700);
-  }
+// Settings entry in the mobile bottom bar (the profile area is hidden there).
+.mobile-only {
+  display: none;
+}
+
+// Signed out: sign-in, registration and 404 use the whole page.
+.auth-main {
+  outline: none;
+  min-height: 100vh;
+  background: var(--page);
 }
 
 .main {
@@ -481,23 +453,12 @@
     padding-right: 5px;
     row-gap: 8px;
 
-    .user-name,
-    .user-more {
+    .user-name {
       display: none;
     }
   }
-  .language-button {
-    justify-self: center;
-    grid-column: 1;
-    padding: 0 5px;
-    gap: 4px;
-
-    .language-full {
-      display: none;
-    }
-    .language-short {
-      color: inherit;
-    }
+  .user-menu {
+    bottom: 96px;
   }
 }
 
@@ -531,6 +492,9 @@
   .app-shell .nav-section,
   .app-shell .mobile-hidden {
     display: none;
+  }
+  .app-shell .mobile-only {
+    display: flex;
   }
   .main-nav {
     display: flex;

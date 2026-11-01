@@ -215,7 +215,6 @@
       "hideSidebar": "Ascunde bara laterală",
       "showMenu": "Afișează meniul",
       "hideMenu": "Ascunde meniul",
-      "userRole": "Călătoare independentă",
       "userOptions": "Opțiuni utilizator",
       "resetDemo": "Restabilește datele de exemplu",
       "resetDemoMessage": "Toate călătoriile salvate în acest browser vor fi șterse și se vor încărca călătoriile de exemplu.",
@@ -427,7 +426,6 @@
       "valueText": "{{px}} pixeli lățime"
     },
     "language": {
-      "label": "Limbă: {{language}}. Schimbă limba",
       "choose": "Alege limba"
     },
     "arrivalCheck": {
@@ -896,5 +894,96 @@
       "rateLabel": "Câți {{code}} valorează 1 {{base}}",
       "ratesHelp": "Toate cheltuielile sunt în {{currency}}. Dacă înregistrezi o cheltuială în altă monedă, îi poți ajusta aici cursul de schimb."
     }
+  },
+  "auth": {
+    "fields": {
+      "name": "Nume",
+      "email": "E-mail",
+      "password": "Parolă",
+      "confirmPassword": "Confirmă parola",
+      "passwordHint": "Cel puțin {{min}} caractere."
+    },
+    "login": {
+      "title": "Autentificare",
+      "heading": "Bine ai revenit",
+      "subtitle": "Autentifică-te ca să-ți vezi și să-ți planifici călătoriile.",
+      "submit": "Autentifică-te",
+      "signingIn": "Se face autentificarea…",
+      "noAccount": "Nu ai cont?",
+      "createAccount": "Creează unul"
+    },
+    "register": {
+      "title": "Creează cont",
+      "heading": "Creează-ți contul",
+      "subtitle": "Călătoriile tale se salvează pe acest dispozitiv și doar tu le poți vedea.",
+      "submit": "Creează contul",
+      "creating": "Se creează contul…",
+      "haveAccount": "Ai deja cont?",
+      "signIn": "Autentifică-te"
+    },
+    "errors": {
+      "required": "Completează câmpurile obligatorii.",
+      "invalidEmail": "Introdu o adresă de e-mail validă.",
+      "invalidCredentials": "E-mailul sau parola nu sunt corecte.",
+      "emailTaken": "Există deja un cont cu acest e-mail.",
+      "weakPassword": "Parola trebuie să aibă cel puțin {{min}} caractere.",
+      "wrongPassword": "Parola actuală nu este corectă.",
+      "passwordsDiffer": "Parolele nu coincid.",
+      "nameRequired": "Introdu numele tău.",
+      "notSignedIn": "Sesiunea s-a încheiat. Autentifică-te din nou.",
+      "unavailable": "Ceva n-a mers bine. Încearcă din nou."
+    }
+  },
+  "account": {
+    "eyebrow": "CONT",
+    "logout": "Deconectare",
+    "settings": {
+      "title": "Setări",
+      "subtitle": "Profilul, preferințele și contul tău.",
+      "language": "Limbă",
+      "languageHint": "Interfața, datele, orele și sumele urmează limba aleasă.",
+      "session": "Sesiune"
+    },
+    "profile": {
+      "details": "Date personale",
+      "avatar": "Fotografie de profil",
+      "avatarAlt": "Fotografia ta de profil",
+      "addPhoto": "Adaugă o fotografie",
+      "changePhoto": "Schimbă fotografia",
+      "saved": "Profilul a fost actualizat",
+      "password": "Parolă",
+      "currentPassword": "Parola actuală",
+      "newPassword": "Parola nouă",
+      "changePassword": "Schimbă parola",
+      "passwordChanged": "Parola a fost schimbată"
+    },
+    "danger": {
+      "eyebrow": "CONT",
+      "title": "Starea contului",
+      "password": "Parolă",
+      "reactivated": "Bine ai revenit: contul tău este din nou activ.",
+      "deactivate": {
+        "title": "Dezactivează contul",
+        "summary": "Pune contul pe pauză. Călătoriile se păstrează, iar la următoarea autentificare contul se reactivează.",
+        "message": "Contul va fi pus pe pauză și vei fi deconectat. Călătoriile se păstrează; autentifică-te din nou oricând vrei să-l reactivezi.",
+        "action": "Dezactivează",
+        "confirm": "Dezactivează contul",
+        "done": "Cont dezactivat. Autentifică-te din nou ca să-l reactivezi."
+      },
+      "delete": {
+        "title": "Șterge contul",
+        "summary": "Șterge definitiv contul și toate călătoriile tale.",
+        "message": "Contul și toate călătoriile, rezervările și plățile tale vor fi șterse de pe acest dispozitiv. Acțiunea nu poate fi anulată.",
+        "action": "Șterge",
+        "confirm": "Șterge contul definitiv",
+        "done": "Contul a fost șters."
+      }
+    }
+  },
+  "notFound": {
+    "title": "Pagina nu a fost găsită",
+    "message": "Adresa nu există sau s-a mutat. Verifică linkul sau întoarce-te la început.",
+    "home": "Mergi la pagina principală",
+    "signIn": "Mergi la autentificare"
   }
 }

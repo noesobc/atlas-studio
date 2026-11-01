@@ -8,12 +8,28 @@ Angular 22 (standalone components, Signals, Reactive Forms), Angular CDK (drag &
 
 ```bash
 npm install
-npm start            # http://localhost:4200
-npm test             # unit tests (Vitest)
-npm run build        # production build
+npm start                  # http://localhost:4200 (development build, with demo data)
+npm test                   # unit tests (Vitest)
+npm run build              # production build (no demo data)
+npm run check:prod-bundle  # production build + check that no demo data is in dist/
 ```
 
-On first run the app loads sample trips (Amalfi Coast with three scenarios, Lisbon, Tokyo, Copenhagen and Moldova). You can restore them from the user menu (⋯ in the sidebar).
+**Development** builds create a demo account (`demo@atlas.studio` / `atlas-demo`, not shown in the app) that owns the sample trips (Amalfi Coast with three scenarios, Lisbon, Tokyo, Copenhagen and Moldova). Trips saved before accounts existed are given to it. Its password is reset to `atlas-demo` on every start, so those credentials always work. Only the demo account can restore the samples (Settings → Session).
+
+**Production** builds contain no demo account, sample data or seed code: the app starts empty on the registration screen.
+
+## Accounts
+
+- Sign in (`/login`), create an account (`/register`) and settings (`/settings`: profile with name, photo and email, password, language, session and account status; `/profile` redirects there). The ⋯ menu next to the profile in the sidebar only has Settings and Log out; on mobile, settings is in the bottom bar.
+- **Deactivate or delete the account** (Settings → Account status, both ask for the password): deactivating signs you out and keeps your trips; signing in again reactivates the account. Deleting removes the account and all its trips, bookings and payments from this device.
+- Every other page requires a session (`authGuard`); signed-out visitors go to the sign-in screen, or to registration if no account exists yet, and return to the page they asked for. Unknown addresses show a 404 page.
+- **Each trip belongs to one user** (`Trip.ownerId`): the store loads only the signed-in user's trips, reloads on every sign-in or sign-out, and never saves or deletes another user's trips. Search only covers your own trips.
+- **`AuthService`** (`core/auth/auth.service.ts`) is an abstract class used as the injection token: components and guards only know it. The current implementation, `LocalAuthService`, keeps accounts in IndexedDB with passwords hashed with **PBKDF2-HMAC-SHA256** (Web Crypto, 600,000 iterations, random 16-byte salt) and the session in `localStorage`. A backend replaces it with an HTTP implementation in one line of `app.config.ts`.
+- Avatars are resized in the browser (400 px, WebP) like cover photos.
+
+### Demo data only in development
+
+`src/environments/environment.ts` (production) has no demo; `angular.json` replaces it with `environment.development.ts` in development builds, and only that file imports `data/demo.ts` and `data/seed.ts`. Since nothing else imports them, they are not in the production bundle. `scripts/check-bundle-demo.mjs` checks the built output for strings that only exist in the demo and seed (and confirms they are present in a development build).
 
 ## Modules
 
@@ -30,13 +46,13 @@ On first run the app loads sample trips (Amalfi Coast with three scenarios, Lisb
 
 ```
 src/app/
-  core/      cross-cutting services (toasts, geocoding, layout preferences) and i18n
+  core/      cross-cutting services (auth, toasts, geocoding, layout preferences, image resizing) and i18n
   domain/    entities and pure business logic (budget, scenarios, dates, money, time zones)
-  data/      IndexedDB, repository and sample data
+  data/      IndexedDB, repository, demo account and sample data (development only)
   state/     AtlasStore: single source of truth built on Signals
   map/       reusable Leaflet map component
   shared/    icons, pipes, dialogs and place search
-  features/  dashboard, trips, studio, scenarios, alternatives, calendar, budget, planner (shared dialogs)
+  features/  account (sign-in, registration, settings with profile and account status), dashboard, trips, studio, scenarios, alternatives, calendar, budget, planner (shared dialogs), not-found
 src/assets/i18n/
   en.json    every UI text, keyed by screen
 ```
@@ -54,13 +70,13 @@ src/assets/i18n/
 
 The app is available in **English** (base language), **Spanish** and **Romanian**, managed with [Transloco](https://jsverse.gitbook.io/transloco).
 
-- **Choosing the language**: the selector sits under the user profile in the sidebar (also when the sidebar is collapsed; keyboard: Tab, Enter, arrow keys, Escape). The first language is the saved choice, otherwise the browser's language if it is English, Spanish or Romanian, otherwise English. The choice is saved in `localStorage` and sets `<html lang>`. Switching applies at once, without reloading.
+- **Choosing the language**: the selector is in Settings (and at the top of the sign-in and registration screens). The first language is the saved choice, otherwise the browser's language if it is English, Spanish or Romanian, otherwise English. The choice is saved in `localStorage` and sets `<html lang>`. Switching applies at once, without reloading.
 - **Texts**: `src/assets/i18n/en.json`, `es.json` and `ro.json`, with the same keys per screen: `home.*`, `trips.*`, `studio.*`, `scenarios.*`, `calendar.*`, `budget.*` and `shared.*`. Templates use the `transloco` pipe; code outside templates (store, toasts, domain labels) uses `t()` from `core/i18n/locale.ts`. A unit test checks that the three files have exactly the same keys and parameters, and that Romanian uses comma-below ș/ț.
 - **Plurals**: `plural()` and the `plural` pipe pick the form with `Intl.PluralRules` and read it from `shared.plural.<key>.{one,few,other}`. Romanian uses all three (`1 noapte`, `3 nopți`, `20 de nopți`); in English and Spanish `few` repeats `other`.
 - **Formatting** follows the active locale: `en-US` → `$4,270`, `Jul 16, 2027`; `es-ES` → `4270 €`, `16 jul 2027`; `ro-RO` → `4.270 EUR`, `16 iul. 2027`. Times always use the 24-hour clock (`15:00`) in every language. The active language is a signal, so templates, computed values and the document title update immediately.
 - **Loading**: English ships in the bundle; Spanish and Romanian are fetched from `assets/i18n/` the first time they are used.
 - **Adding another language**: add `src/assets/i18n/<lang>.json` with the same keys, then register it with its locale in `LANGUAGES` and its own name in `LANGUAGE_NAMES` (`core/i18n/locale.ts`).
 
-Sample trips are data, not UI, so they stay in English (whatever the interface language) in `data/seed.ts`. Installs that still had the earlier Spanish samples get the English ones once (seed v4); the user's own trips are left untouched.
+Sample trips are data, not UI, so they stay in English (whatever the interface language) in `data/seed.ts` (development builds only). When the demo user claims trips saved before accounts existed, old Spanish samples are swapped for the current English ones.
 
 The design follows the Figma Make prototype (*Atlas Studio Travel Planner*): night blue `#17324D`, teal `#18A999`, sand `#E8D9BD` and ivory `#F7F5F0`, with DM Sans and Manrope.

@@ -215,7 +215,6 @@
       "hideSidebar": "Hide sidebar",
       "showMenu": "Show menu",
       "hideMenu": "Hide menu",
-      "userRole": "Independent traveler",
       "userOptions": "User options",
       "resetDemo": "Restore sample data",
       "resetDemoMessage": "All trips saved in this browser will be deleted and the sample trips will be loaded.",
@@ -427,7 +426,6 @@
       "valueText": "{{px}} pixels wide"
     },
     "language": {
-      "label": "Language: {{language}}. Change language",
       "choose": "Choose language"
     },
     "arrivalCheck": {
@@ -896,5 +894,96 @@
       "rateLabel": "How many {{code}} 1 {{base}} is worth",
       "ratesHelp": "All expenses are in {{currency}}. If you record an expense in another currency, you can adjust its exchange rate here."
     }
+  },
+  "auth": {
+    "fields": {
+      "name": "Name",
+      "email": "Email",
+      "password": "Password",
+      "confirmPassword": "Confirm password",
+      "passwordHint": "At least {{min}} characters."
+    },
+    "login": {
+      "title": "Sign in",
+      "heading": "Welcome back",
+      "subtitle": "Sign in to see and plan your trips.",
+      "submit": "Sign in",
+      "signingIn": "Signing in…",
+      "noAccount": "Don't have an account?",
+      "createAccount": "Create one"
+    },
+    "register": {
+      "title": "Create account",
+      "heading": "Create your account",
+      "subtitle": "Your trips are saved on this device and only you can see them.",
+      "submit": "Create account",
+      "creating": "Creating account…",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in"
+    },
+    "errors": {
+      "required": "Fill in the required fields.",
+      "invalidEmail": "Enter a valid email address.",
+      "invalidCredentials": "The email or password is incorrect.",
+      "emailTaken": "There is already an account with that email.",
+      "weakPassword": "The password must have at least {{min}} characters.",
+      "wrongPassword": "The current password is incorrect.",
+      "passwordsDiffer": "The passwords don't match.",
+      "nameRequired": "Enter your name.",
+      "notSignedIn": "Your session has ended. Sign in again.",
+      "unavailable": "Something went wrong. Try again."
+    }
+  },
+  "account": {
+    "eyebrow": "ACCOUNT",
+    "logout": "Log out",
+    "settings": {
+      "title": "Settings",
+      "subtitle": "Your profile, preferences and account.",
+      "language": "Language",
+      "languageHint": "The interface, dates, times and amounts follow the language you choose.",
+      "session": "Session"
+    },
+    "profile": {
+      "details": "Personal details",
+      "avatar": "Profile photo",
+      "avatarAlt": "Your profile photo",
+      "addPhoto": "Add photo",
+      "changePhoto": "Change photo",
+      "saved": "Profile updated",
+      "password": "Password",
+      "currentPassword": "Current password",
+      "newPassword": "New password",
+      "changePassword": "Change password",
+      "passwordChanged": "Password changed"
+    },
+    "danger": {
+      "eyebrow": "ACCOUNT",
+      "title": "Account status",
+      "password": "Password",
+      "reactivated": "Welcome back: your account is active again.",
+      "deactivate": {
+        "title": "Deactivate account",
+        "summary": "Pause your account. Your trips are kept and signing in again reactivates it.",
+        "message": "Your account will be paused and you will be signed out. Your trips are kept; sign in again whenever you want to reactivate it.",
+        "action": "Deactivate",
+        "confirm": "Deactivate account",
+        "done": "Account deactivated. Sign in again to reactivate it."
+      },
+      "delete": {
+        "title": "Delete account",
+        "summary": "Permanently delete your account and all your trips.",
+        "message": "Your account and all your trips, bookings and payments will be deleted from this device. This cannot be undone.",
+        "action": "Delete",
+        "confirm": "Delete account for good",
+        "done": "Account deleted."
+      }
+    }
+  },
+  "notFound": {
+    "title": "Page not found",
+    "message": "The address doesn't exist or has moved. Check the link or go back to the start.",
+    "home": "Go to home",
+    "signIn": "Go to sign in"
   }
 }

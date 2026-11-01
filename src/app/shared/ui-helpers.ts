@@ -47,3 +47,9 @@ export function routePreview(trip: Trip): { markers: MapMarker[]; route: GeoPoin
     markers: route.map((d, i) => ({ id: `destination:${d.id}`, kind: 'stop', lat: d.lat, lng: d.lng, label: d.name, order: i + 1 })),
   };
 }
+
+/** "Marina Gil" → "MG" (for avatars without a photo). */
+export function initials(name: string | null | undefined): string {
+  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || '?';
+}

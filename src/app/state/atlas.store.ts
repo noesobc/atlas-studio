@@ -1,8 +1,9 @@
 import { t } from '../core/i18n/locale';
 import { isPlatformBrowser } from '@angular/common';
-import { computed, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, PLATFORM_ID, signal, untracked } from '@angular/core';
+import { AuthService, normalizeEmail } from '../core/auth/auth.service';
+import { DEMO } from '../core/demo';
 import { AppSettings, TripRepository } from '../data/trip.repository';
-import { buildMoldovaTrip, buildSeedTrips, localizeSampleTrips, SEED_VERSION } from '../data/seed';
 import { budgetLines, BudgetSummary, pendingPayments, summarize } from '../domain/budget';
 import { addDays, diffDays, timeToMinutes, today } from '../domain/dates';
 import { migrateTripZones, withDestinationZone, withInferredArrival, withZones } from '../domain/timezones';
@@ -67,12 +68,22 @@ export class AtlasStore {
   private readonly repo = inject(TripRepository);
   private readonly toast = inject(ToastService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly auth = inject(AuthService);
+  /** Sample data, only present in development builds. */
+  private readonly demo = inject(DEMO);
+  /** Only the demo account can restore the sample trips. */
+  readonly isDemoUser = computed(() => {
+    const email = this.auth.user()?.email;
+    return !!this.demo && !!email && normalizeEmail(email) === normalizeEmail(this.demo.account.email);
+  });
+  /** Owner of the trips currently loaded. */
+  private userId: string | null = null;
+  private loading: Promise<void> = Promise.resolve();
 
   private readonly _trips = signal<Trip[]>([]);
   private readonly _currentTripId = signal<ID | null>(null);
   private readonly _rates = signal<ExchangeRates>(DEFAULT_RATES);
   private readonly _loaded = signal(false);
-  private seeded = false;
   readonly sidebarCollapsed = signal(false);
   readonly persistenceError = signal<string | null>(null);
 
@@ -133,36 +144,42 @@ export class AtlasStore {
   });
 
   constructor() {
-    if (this.isBrowser) void this.load();
-    else this._loaded.set(true);
+    // Trips follow the signed-in user: sign-in loads theirs, sign-out clears them.
+    effect(() => {
+      const id = this.auth.user()?.id ?? null;
+      untracked(() => this.switchUser(id));
+    });
+  }
+
+  /** Resolves when the current user's trips are in memory. */
+  whenLoaded(): Promise<void> {
+    return this.loading;
+  }
+
+  private switchUser(id: string | null): void {
+    if (id === this.userId && this._loaded()) return;
+    this.userId = id;
+    this._trips.set([]);
+    this._currentTripId.set(null);
+    this._rates.set(DEFAULT_RATES);
+    this.persistenceError.set(null);
+    if (!id || !this.isBrowser) {
+      this._loaded.set(true);
+      this.loading = Promise.resolve();
+      return;
+    }
+    this._loaded.set(false);
+    this.loading = this.load(id);
   }
 
   // ------------------------------------------------------------------ loading
 
-  private async load(): Promise<void> {
+  private async load(userId: string): Promise<void> {
     try {
-      const settings = await this.repo.loadSettings();
-      let trips = await this.repo.loadTrips();
-      let currentTripId = settings.currentTripId ?? null;
-      if (!trips.length && !settings.seeded) {
-        trips = buildSeedTrips();
-        await Promise.all(trips.map((t) => this.repo.saveTrip(t)));
-      } else {
-        const version = settings.seedVersion ?? 1;
-        if (version < 2) {
-          // Sample trips added after the first release reach existing users once.
-          const moldova = buildMoldovaTrip();
-          await this.repo.saveTrip(moldova);
-          trips = [...trips, moldova];
-          currentTripId = moldova.id;
-        }
-        if (version < 4) {
-          // Sample trips switched to English (they also bring the v3 departure airports).
-          const localized = localizeSampleTrips(trips);
-          await Promise.all(localized.changed.map((t) => this.repo.saveTrip(t)));
-          trips = localized.trips;
-        }
-      }
+      const settings = await this.repo.loadSettings(userId);
+      let trips = await this.repo.loadTrips(userId);
+      if (this.userId !== userId) return; // signed out or switched meanwhile
+      const currentTripId = settings.currentTripId ?? null;
       // Data saved before time zones existed gets them once (idempotent).
       trips = trips.map((t) => {
         const { trip, changed } = migrateTripZones(t);
@@ -173,29 +190,28 @@ export class AtlasStore {
       this._currentTripId.set(currentTripId ?? trips[0]?.id ?? null);
       this._rates.set({ ...DEFAULT_RATES, ...(settings.rates ?? {}) });
       this.sidebarCollapsed.set(!!settings.sidebarCollapsed);
-      this.seeded = true;
       void this.saveSettings();
     } catch (err) {
       console.error(err);
       this.persistenceError.set(t('shared.store.storageUnavailable'));
-      this._trips.set(buildSeedTrips());
     } finally {
-      this._loaded.set(true);
+      if (this.userId === userId) this._loaded.set(true);
     }
   }
 
   private saveSettings(): Promise<void> {
+    if (!this.userId) return Promise.resolve();
     const settings: AppSettings = {
       currentTripId: this._currentTripId(),
       rates: this._rates(),
-      seeded: this.seeded,
-      seedVersion: SEED_VERSION,
       sidebarCollapsed: this.sidebarCollapsed(),
     };
-    return this.repo.saveSettings(settings).catch((err) => this.reportPersistence(err));
+    return this.repo.saveSettings(this.userId, settings).catch((err) => this.reportPersistence(err));
   }
 
+  /** Saves a trip of the signed-in user; anything else is refused. */
   private persist(trip: Trip): void {
+    if (!this.userId || trip.ownerId !== this.userId) return;
     this.repo.saveTrip(trip).catch((err) => this.reportPersistence(err));
   }
 
@@ -302,6 +318,7 @@ export class AtlasStore {
       budget: { target: draft.target, categoryLimits: {} },
       status: 'planning',
       coverImage: draft.coverImage,
+      ownerId: this.userId ?? undefined,
       scenarios: [scenario],
       activeScenarioId: scenario.id,
       primaryScenarioId: scenario.id,
@@ -338,16 +355,17 @@ export class AtlasStore {
 
   deleteTrip(tripId: ID): void {
     const trip = this.tripById(tripId);
+    if (!trip) return; // not one of the signed-in user's trips
     this._trips.update((t) => t.filter((x) => x.id !== tripId));
     this.repo.deleteTrip(tripId).catch((err) => this.reportPersistence(err));
     if (this._currentTripId() === tripId) {
       this._currentTripId.set(this.trips()[0]?.id ?? null);
       void this.saveSettings();
     }
-    if (trip) this.toast.show(t('shared.store.tripDeleted', { name: trip.name }));
+    this.toast.show(t('shared.store.tripDeleted', { name: trip.name }));
   }
 
-  /** Puts back a snapshot taken before a change (powers "Deshacer" toasts). */
+  /** Puts back a snapshot taken before a change (powers "Undo" toasts). */
   restoreTrip(snapshot: Trip): void {
     if (!this.tripById(snapshot.id)) return;
     this._trips.update((trips) => trips.map((t) => (t.id === snapshot.id ? snapshot : t)));
@@ -769,12 +787,15 @@ export class AtlasStore {
     void this.saveSettings();
   }
 
+  /** Development builds, demo account only: replaces the user's trips with the sample ones. */
   async resetDemo(): Promise<void> {
-    await this.repo.reset();
-    const trips = buildSeedTrips();
+    const userId = this.userId;
+    if (!this.demo || !userId || !this.isDemoUser()) return;
+    await this.repo.deleteTripsOf(userId);
+    const trips = this.demo.sampleTrips(userId);
     await Promise.all(trips.map((t) => this.repo.saveTrip(t)));
     this._trips.set(trips);
-    this._currentTripId.set(trips[0].id);
+    this._currentTripId.set(trips[0]?.id ?? null);
     this._rates.set(DEFAULT_RATES);
     await this.saveSettings();
     this.toast.show(t('shared.store.demoRestored'));

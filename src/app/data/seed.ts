@@ -20,9 +20,6 @@ import {
 
 /** Sample data loaded on first run so every module has something to show. */
 
-/** Bump when sample trips are added so existing installs receive them (see AtlasStore.load). */
-export const SEED_VERSION = 4;
-
 const AMALFI_PHOTO =
   'https://images.unsplash.com/photo-1612698093158-e07ac200d44e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=85&w=1400';
 

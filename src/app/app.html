@@ -1,5 +1,6 @@
 <a class="skip-link" href="#main" (click)="skipToMain($event)">{{ 'shared.shell.skipToContent' | transloco }}</a>
 
+@if (auth.user(); as user) {
 <div class="app-shell" [class.sidebar-collapsed]="store.sidebarCollapsed()">
   <aside class="sidebar">
     <div class="sidebar-head">
@@ -90,47 +91,35 @@
           </a>
         }
       }
+      <a class="nav-item mobile-only" routerLink="/settings" routerLinkActive="active" [title]="'account.settings.title' | transloco">
+        <app-icon name="settings" /><span>{{ 'account.settings.title' | transloco }}</span>
+      </a>
     </nav>
 
-    <div class="sidebar-bottom" (appClickOutside)="userMenu.set(false); languageMenu.set(false)">
-      <div class="mini-avatar">MG</div>
-      <div class="user-name"><strong>Marina Gil</strong><span>{{ 'shared.shell.userRole' | transloco }}</span></div>
-      <button
-        type="button"
-        class="language-button"
-        [attr.aria-label]="'shared.language.label' | transloco: { language: languageName(languages.current()) }"
-        [title]="'shared.language.label' | transloco: { language: languageName(languages.current()) }"
-        aria-haspopup="menu"
-        [attr.aria-expanded]="languageMenu()"
-        (click)="languageMenu.set(!languageMenu()); userMenu.set(false)"
-      >
-        <app-icon name="globe" /><span class="language-full">{{ languageName(languages.current()) }}</span><span class="language-short">{{ languages.current().toUpperCase() }}</span>
-      </button>
+    <div class="sidebar-bottom" (appClickOutside)="userMenu.set(false)">
+      <span class="mini-avatar" [title]="user.name">
+        @if (user.avatar) {
+          <img [src]="user.avatar" alt="" />
+        } @else {
+          <span aria-hidden="true">{{ initialsOf(user.name) }}</span>
+        }
+      </span>
+      <div class="user-name"><strong>{{ user.name }}</strong><span>{{ user.email }}</span></div>
       <button
         type="button"
         class="user-more"
         [attr.aria-label]="'shared.shell.userOptions' | transloco"
+        [title]="'shared.shell.userOptions' | transloco"
         aria-haspopup="menu"
         [attr.aria-expanded]="userMenu()"
-        (click)="userMenu.set(!userMenu()); languageMenu.set(false)"
+        (click)="userMenu.set(!userMenu())"
       >
         <app-icon name="dots" />
       </button>
-      @if (languageMenu()) {
-        <div class="menu language-menu" appMenu [attr.aria-label]="'shared.language.choose' | transloco">
-          @for (lang of languages.languages; track lang) {
-            <button type="button" role="menuitemradio" [attr.aria-checked]="lang === languages.current()" [attr.lang]="lang" (click)="setLanguage(lang)">
-              <span class="language-code">{{ lang.toUpperCase() }}</span>{{ languageName(lang) }}
-              @if (lang === languages.current()) {
-                <app-icon name="check" class="language-check" />
-              }
-            </button>
-          }
-        </div>
-      }
       @if (userMenu()) {
-        <div class="menu user-menu" appMenu [attr.aria-label]="'shared.shell.userOptions' | transloco">
-          <button type="button" (click)="resetDemo()"><app-icon name="refresh" /> {{ 'shared.shell.resetDemo' | transloco }}</button>
+        <div class="menu user-menu" appMenu [attr.aria-label]="'shared.shell.userOptions' | transloco" (click)="userMenu.set(false)">
+          <button type="button" (click)="goTo('/settings')"><app-icon name="settings" /> {{ 'account.settings.title' | transloco }}</button>
+          <button type="button" class="danger" (click)="account.logout()"><app-icon name="logout" /> {{ 'account.logout' | transloco }}</button>
         </div>
       }
     </div>
@@ -150,6 +139,12 @@
     }
   </main>
 </div>
+} @else {
+  <!-- Signed out: sign-in, registration and 404, without the sidebar. -->
+  <main class="auth-main" id="main" tabindex="-1">
+    <router-outlet />
+  </main>
+}
 
 <div class="toast-stack" role="status" aria-live="polite">
   @for (t of toasts.toasts(); track t.id) {

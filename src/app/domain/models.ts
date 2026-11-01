@@ -53,6 +53,8 @@ export interface Trip {
   status: TripStatus;
   /** Cover photo (data URL); without it the trip shows a map of its route. */
   coverImage?: string;
+  /** User the trip belongs to; each user only sees their own trips. */
+  ownerId?: ID;
   scenarios: Scenario[];
   activeScenarioId: ID;
   primaryScenarioId: ID;
