@@ -430,6 +430,10 @@
     "language": {
       "label": "Limbă: {{language}}. Schimbă limba",
       "choose": "Alege limba"
+    },
+    "arrivalCheck": {
+      "mismatch": "Ziua de sosire aleasă ({{chosen}}) nu corespunde cu cea calculată după fusurile orare ({{expected}}).",
+      "use": "Folosește {{date}}"
     }
   },
   "home": {
@@ -533,7 +537,7 @@
       "dateOrder": "Data de sfârșit trebuie să fie după data de început.",
       "target": "Buget țintă",
       "status": "Stare",
-      "cover": "Copertă",
+      "cover": "Culoarea copertei",
       "covers": {
         "sea": "Mare",
         "terracotta": "Teracotă",
@@ -556,7 +560,22 @@
       "undatedAfterGap": "{{cities}} {{verb}} fără date, pentru că un oraș anterior nu are nopți; poți ajusta asta în Trip Studio.",
       "undatedCities": "Orașele fără nopți rămân fără date; le poți atribui în Trip Studio.",
       "nightsOptional": "Nopțile sunt opționale: completează-le doar dacă le știi deja. Marchează „Excursie” pentru orașele pe care le vizitați fără să înnoptați acolo.",
-      "toStudio": "Continuă în Trip Studio"
+      "toStudio": "Continuă în Trip Studio",
+      "photo": {
+        "label": "Fotografie de copertă",
+        "upload": "Încarcă o fotografie",
+        "change": "Schimbă fotografia",
+        "remove": "Elimină fotografia",
+        "processing": "Se procesează fotografia…",
+        "previewAlt": "Previzualizarea fotografiei de copertă",
+        "fallback": "Fără fotografie, călătoria afișează o hartă a traseului.",
+        "hint": "JPG, PNG sau WebP. Se redimensionează la 1600 px și se salvează pe acest dispozitiv.",
+        "error": {
+          "type": "Fișierul nu este o imagine.",
+          "size": "Imaginea este prea mare (max. 25 MB).",
+          "read": "Imaginea nu a putut fi citită. Încearcă alt fișier."
+        }
+      }
     },
     "progress": {
       "completed": "Călătorie încheiată",
@@ -662,7 +681,8 @@
       "stayIn": "Cazare în {{place}}",
       "freeDay": "Zi liberă",
       "freeDayMessage": "Încă nu există planuri pentru această zi.",
-      "addToItinerary": "Adaugă în itinerar"
+      "addToItinerary": "Adaugă în itinerar",
+      "arrivalMismatch": "Ziua sosirii diferă de fusurile orare ({{date}})"
     },
     "route": {
       "title": "Traseu și șederi",

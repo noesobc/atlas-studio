@@ -7,7 +7,7 @@ import { budgetLines, summarize } from './budget';
 import { Trip } from './models';
 import { DEFAULT_RATES, formatMoney } from './money';
 import { applyAlternative, duplicateScenario, findConflicts, itemTimeLabel, itemZoneLabel, moveItem, resolveConflicts, stayEvents, tripCountries } from './scenario';
-import { arrivalFor, inferArrivalDate, migrateTripZones, realMinutes, zoneAt } from './timezones';
+import { arrivalDayMismatch, arrivalFor, inferArrivalDate, migrateTripZones, realMinutes, withInferredArrival, zoneAt } from './timezones';
 import { plural } from '../core/i18n/plural';
 import { compactRange, formatDate, formatDuration, rangeLabel, timeToMinutes } from './dates';
 
@@ -307,5 +307,38 @@ describe('seed v4: English sample trips', () => {
     expect(trips[0].scenarios.map((s) => s.name)).toEqual(['Balanced', 'Comfort', 'Adventure']);
     expect(trips[1]).toBe(user);
     expect(changed.map((t) => t.id)).toEqual(['old-amalfi']);
+  });
+});
+
+describe('arrival day check', () => {
+  // 16 Sep 15:00 San José (UTC-6) → 10:00 Zurich (UTC+2): lands on the 17th.
+  const flight = {
+    ...amalfi().scenarios[0].items[0],
+    type: 'transport' as const,
+    date: '2027-09-16',
+    startTime: '15:00',
+    endTime: '10:00',
+    startZone: 'America/Costa_Rica',
+    endZone: 'Europe/Zurich',
+  };
+
+  it('agrees when the stored day is the one the time zones give', () => {
+    expect(arrivalDayMismatch({ ...flight, endDate: '2027-09-17' })).toBeNull();
+  });
+
+  it('flags a hand-picked day that the time zones do not support', () => {
+    expect(arrivalDayMismatch({ ...flight, endDate: '2027-09-18' })).toBe('2027-09-17');
+    expect(arrivalDayMismatch({ ...flight, endDate: undefined })).toBe('2027-09-17');
+  });
+
+  it('ignores untimed items and non-transport plans', () => {
+    expect(arrivalDayMismatch({ ...flight, endTime: undefined, endDate: '2027-09-20' })).toBeNull();
+    expect(arrivalDayMismatch({ ...flight, type: 'activity', endDate: '2027-09-20' })).toBeNull();
+  });
+
+  it('can switch to the computed day', () => {
+    expect(withInferredArrival({ ...flight, endDate: '2027-09-19' }).endDate).toBe('2027-09-17');
+    const sameDay = { ...flight, startTime: '08:00', endTime: '09:00', startZone: 'Europe/Zurich', endDate: '2027-09-17' };
+    expect(withInferredArrival(sameDay).endDate).toBeUndefined();
   });
 });

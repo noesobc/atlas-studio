@@ -6,6 +6,7 @@ import { budgetLines, LINE_STATUS_LABELS, LineStatus, stayNights } from '../../d
 import { compactRange, durationLabel } from '../../domain/dates';
 import { Destination, ID } from '../../domain/models';
 import { itemTimeLabel, itemZoneLabel, totalNights } from '../../domain/scenario';
+import { arrivalDayMismatch } from '../../domain/timezones';
 import { ClickOutsideDirective } from '../../shared/click-outside.directive';
 import { MenuDirective } from '../../shared/menu.directive';
 import { IconComponent } from '../../shared/icon.component';
@@ -102,6 +103,7 @@ export class ItineraryPanelComponent {
 
   protected icon = itemIcon;
   protected timeLabel = itemTimeLabel;
+  protected arrivalMismatch = arrivalDayMismatch;
   protected stayTitle = (place: string) => t('studio.agenda.stayIn', { place });
   protected zoneLabel = itemZoneLabel;
 

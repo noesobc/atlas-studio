@@ -4,6 +4,7 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { GeoResult } from '../../core/geocoding.service';
+import { compressCoverImage, CoverImageError, ImageError } from '../../core/image';
 import { addDays, diffDays, today } from '../../domain/dates';
 import { CurrencyCode, Trip, TripCover, TripStatus } from '../../domain/models';
 import { CURRENCIES } from '../../domain/money';
@@ -100,6 +101,30 @@ function dateOrder(group: AbstractControl): ValidationErrors | null {
               </select>
             </label>
           }
+          <div class="field photo-field" role="group" aria-labelledby="cover-photo-label" aria-describedby="cover-photo-hint">
+            <span id="cover-photo-label">{{ 'trips.form.photo.label' | transloco }} <small>{{ 'shared.fields.optional' | transloco }}</small></span>
+            <div class="photo-box">
+              @if (coverImage(); as src) {
+                <img class="photo-preview" [src]="src" [alt]="'trips.form.photo.previewAlt' | transloco" />
+              } @else {
+                <div class="photo-empty"><app-icon name="map" /> {{ 'trips.form.photo.fallback' | transloco }}</div>
+              }
+              <div class="photo-actions">
+                <label class="secondary-button file-button" [class.busy]="processingPhoto()">
+                  <input type="file" class="sr-only" name="coverPhoto" accept="image/*" [disabled]="processingPhoto()" (change)="pickPhoto($event)" />
+                  <app-icon name="plus" />
+                  {{ (processingPhoto() ? 'trips.form.photo.processing' : coverImage() ? 'trips.form.photo.change' : 'trips.form.photo.upload') | transloco }}
+                </label>
+                @if (coverImage()) {
+                  <button type="button" class="ghost-button" (click)="removePhoto()"><app-icon name="trash" /> {{ 'trips.form.photo.remove' | transloco }}</button>
+                }
+              </div>
+            </div>
+            <small id="cover-photo-hint">{{ 'trips.form.photo.hint' | transloco }}</small>
+            @if (photoError(); as err) {
+              <span class="field-error" role="alert">{{ 'trips.form.photo.error.' + err | transloco }}</span>
+            }
+          </div>
           <div class="field">
             {{ 'trips.form.cover' | transloco }}
             <div class="cover-picker">
@@ -181,7 +206,7 @@ function dateOrder(group: AbstractControl): ValidationErrors | null {
 export class TripFormDialog implements DirtyAware {
   /** Used by DialogService to confirm before discarding unsaved input. */
   isDirty(): boolean {
-    return this.form.dirty || this.route().length > 0;
+    return this.form.dirty || this.route().length > 0 || this.coverImage() !== (this.editing?.coverImage ?? null);
   }
 
   private readonly fb = inject(FormBuilder);
@@ -195,6 +220,32 @@ export class TripFormDialog implements DirtyAware {
   protected readonly covers = COVERS;
   protected readonly gradients = COVER_GRADIENTS;
   protected readonly route = signal<RouteStop[]>([]);
+  /** Cover photo as a data URL (or the sample's URL); null shows the route map instead. */
+  protected readonly coverImage = signal<string | null>(this.editing?.coverImage ?? null);
+  protected readonly processingPhoto = signal(false);
+  protected readonly photoError = signal<ImageError | null>(null);
+
+  /** Resizes the chosen photo to ≤ 1600 px WebP before keeping it. */
+  protected async pickPhoto(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = ''; // picking the same file again still triggers a change
+    if (!file) return;
+    this.photoError.set(null);
+    this.processingPhoto.set(true);
+    try {
+      this.coverImage.set(await compressCoverImage(file));
+    } catch (err) {
+      this.photoError.set(err instanceof CoverImageError ? err.reason : 'read');
+    } finally {
+      this.processingPhoto.set(false);
+    }
+  }
+
+  protected removePhoto(): void {
+    this.coverImage.set(null);
+    this.photoError.set(null);
+  }
 
   protected readonly form = this.fb.nonNullable.group(
     {
@@ -244,6 +295,7 @@ export class TripFormDialog implements DirtyAware {
         travelers: v.travelers,
         currency: v.currency,
         cover: v.cover,
+        coverImage: this.coverImage() ?? undefined,
         status: v.status,
         target: v.target ?? 0,
       });
@@ -289,6 +341,7 @@ export class TripFormDialog implements DirtyAware {
       currency: v.currency,
       target: v.target ?? 0,
       cover: v.cover,
+      coverImage: this.coverImage() ?? undefined,
       route: this.route().map((c) => ({ name: c.name, lat: c.lat, lng: c.lng, country: c.country, nights: c.dayTrip ? null : c.nights, dayTrip: c.dayTrip })),
     });
     this.ref.close(trip.id);

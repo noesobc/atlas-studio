@@ -43,6 +43,15 @@
               @if (zoneLabel(entry.item); as z) {
                 <span class="zone-line">{{ z }}</span>
               }
+              @if (arrivalMismatch(entry.item); as expected) {
+                <span class="arrival-warning">
+                  <app-icon name="warning" />
+                  <span>{{ 'studio.agenda.arrivalMismatch' | transloco: { date: (expected | day: 'medium') } }}</span>
+                  <button type="button" class="link-button" (click)="$event.stopPropagation(); store.useInferredArrival(entry.item.id)" (keydown.enter)="$event.stopPropagation()">
+                    {{ 'shared.arrivalCheck.use' | transloco: { date: (expected | day: 'medium') } }}
+                  </button>
+                </span>
+              }
               @if (lineStatus()[entry.id] !== 'estimated') {
                 <em class="badge" [class]="lineStatus()[entry.id]">{{ statusLabels[lineStatus()[entry.id]] }}</em>
               }

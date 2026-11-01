@@ -7,7 +7,7 @@ import { GeoResult } from '../../core/geocoding.service';
 import { addDays, formatDate } from '../../domain/dates';
 import { CurrencyCode, ID, ISODate, ITEM_TYPE_LABELS, ItemType, ItineraryItem, Place, TRANSPORT_MODE_LABELS, TransportMode } from '../../domain/models';
 import { CURRENCIES, formatMoney } from '../../domain/money';
-import { formatMinutes, inferArrivalDate, realMinutes, zoneAt, zoneShortName } from '../../domain/timezones';
+import { arrivalDayMismatch, formatMinutes, inferArrivalDate, realMinutes, zoneAt, zoneShortName } from '../../domain/timezones';
 import { DirtyAware } from '../../shared/dialog/close-guard';
 import { ModalComponent } from '../../shared/dialog/modal.component';
 import { IconComponent } from '../../shared/icon.component';
@@ -155,6 +155,13 @@ function timeOrder(zones: () => ZonePair) {
         }
         @if (duration(); as d) {
           <p class="duration-note"><app-icon name="clock" /> {{ d }}</p>
+        }
+        @if (!form.errors?.['timeOrder'] && arrivalMismatch(); as m) {
+          <p class="notice arrival-mismatch" role="status">
+            <app-icon name="warning" />
+            <span>{{ 'shared.arrivalCheck.mismatch' | transloco: { chosen: (m.chosen | day: 'medium'), expected: (m.expected | day: 'medium') } }}</span>
+            <button type="button" class="link-button" (click)="useInferredArrival()">{{ 'shared.arrivalCheck.use' | transloco: { date: (m.expected | day: 'medium') } }}</button>
+          </p>
         }
         @if (form.errors?.['timeOrder']) {
           <p class="field-error inline-error">
@@ -318,6 +325,26 @@ export class ItemFormDialog implements DirtyAware {
     }
     // Zones may have changed without a form event.
     this.form.updateValueAndValidity();
+  }
+
+  /** A hand-picked arrival day that the time zones don't agree with. */
+  protected readonly arrivalMismatch = computed(() => {
+    const v = this.values();
+    if (v.type !== 'transport' || !v.date || !v.startTime || !v.endTime) return null;
+    const { start, end } = this.zones();
+    const expected = arrivalDayMismatch({ type: 'transport', date: v.date, endDate: v.endDate || undefined, startTime: v.startTime, endTime: v.endTime, startZone: start, endZone: end });
+    return expected ? { expected, chosen: v.endDate || v.date } : null;
+  });
+
+  protected useInferredArrival(): void {
+    const m = this.arrivalMismatch();
+    const date = this.form.controls.date.value;
+    if (!m || !date) return;
+    this.endDateManual = false;
+    this.inferring = true;
+    this.form.controls.endDate.setValue(m.expected > date ? m.expected : '');
+    this.inferring = false;
+    this.form.controls.endDate.markAsDirty();
   }
 
   protected setOrigin(place: Place | null): void {

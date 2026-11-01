@@ -430,6 +430,10 @@
     "language": {
       "label": "Idioma: {{language}}. Cambiar idioma",
       "choose": "Elegir idioma"
+    },
+    "arrivalCheck": {
+      "mismatch": "El día de llegada elegido ({{chosen}}) no coincide con el calculado por las zonas horarias ({{expected}}).",
+      "use": "Usar {{date}}"
     }
   },
   "home": {
@@ -533,7 +537,7 @@
       "dateOrder": "La fecha de finalización debe ser posterior al inicio.",
       "target": "Presupuesto objetivo",
       "status": "Estado",
-      "cover": "Portada",
+      "cover": "Color de portada",
       "covers": {
         "sea": "Mar",
         "terracotta": "Terracota",
@@ -556,7 +560,22 @@
       "undatedAfterGap": "{{cities}} {{verb}} sin fechas porque antes hay una ciudad sin noches; podrás ajustarlo en Trip Studio.",
       "undatedCities": "Las ciudades sin noches quedan sin fechas; podrás asignarlas en Trip Studio.",
       "nightsOptional": "Las noches son opcionales: indícalas solo si ya las sabes. Marca «Excursión» para las ciudades que visitaréis sin dormir allí.",
-      "toStudio": "Continuar a Trip Studio"
+      "toStudio": "Continuar a Trip Studio",
+      "photo": {
+        "label": "Foto de portada",
+        "upload": "Subir foto",
+        "change": "Cambiar foto",
+        "remove": "Quitar foto",
+        "processing": "Procesando foto…",
+        "previewAlt": "Vista previa de la foto de portada",
+        "fallback": "Sin foto, el viaje muestra un mapa de su ruta.",
+        "hint": "JPG, PNG o WebP. Se reduce a 1600 px y se guarda en este dispositivo.",
+        "error": {
+          "type": "Ese archivo no es una imagen.",
+          "size": "La imagen es demasiado grande (máx. 25 MB).",
+          "read": "No se pudo leer la imagen. Prueba con otro archivo."
+        }
+      }
     },
     "progress": {
       "completed": "Viaje completado",
@@ -662,7 +681,8 @@
       "stayIn": "Alojamiento en {{place}}",
       "freeDay": "Día libre",
       "freeDayMessage": "Todavía no hay planes para este día.",
-      "addToItinerary": "Añadir al itinerario"
+      "addToItinerary": "Añadir al itinerario",
+      "arrivalMismatch": "El día de llegada no coincide con las zonas horarias ({{date}})"
     },
     "route": {
       "title": "Ruta y estancias",

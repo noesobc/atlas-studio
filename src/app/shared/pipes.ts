@@ -26,7 +26,7 @@ export class MoneyPipe implements PipeTransform {
   }
 }
 
-export type DateFormat = 'short' | 'long' | 'sentence' | 'day' | 'dayMonth' | 'full' | 'weekday' | 'month';
+export type DateFormat = 'short' | 'medium' | 'long' | 'sentence' | 'day' | 'dayMonth' | 'full' | 'weekday' | 'month';
 
 @Pipe({ name: 'day', pure: false })
 export class DayPipe implements PipeTransform {
@@ -35,6 +35,8 @@ export class DayPipe implements PipeTransform {
     switch (format) {
       case 'short':
         return shortDayLabel(value);
+      case 'medium':
+        return formatDate(value, { weekday: 'short', day: 'numeric', month: 'short' });
       case 'long':
         return longDayLabel(value);
       case 'sentence':

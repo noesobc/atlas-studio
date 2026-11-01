@@ -5,7 +5,7 @@ import { AppSettings, TripRepository } from '../data/trip.repository';
 import { buildMoldovaTrip, buildSeedTrips, localizeSampleTrips, SEED_VERSION } from '../data/seed';
 import { budgetLines, BudgetSummary, pendingPayments, summarize } from '../domain/budget';
 import { addDays, diffDays, timeToMinutes, today } from '../domain/dates';
-import { migrateTripZones, withDestinationZone, withZones } from '../domain/timezones';
+import { migrateTripZones, withDestinationZone, withInferredArrival, withZones } from '../domain/timezones';
 import { uid } from '../domain/ids';
 import {
   Alternative,
@@ -50,6 +50,8 @@ export interface NewTripDraft {
   currency: CurrencyCode;
   target: number;
   cover: TripCover;
+  /** Cover photo as a data URL (already resized); optional. */
+  coverImage?: string;
   /** Ordered stops. Only stops with nights get a dated stay; day trips never do. */
   route: { name: string; lat: number; lng: number; country?: string; nights: number | null; dayTrip?: boolean }[];
 }
@@ -302,6 +304,7 @@ export class AtlasStore {
       budget: { target: draft.target, categoryLimits: {} },
       status: 'planning',
       cover: draft.cover,
+      coverImage: draft.coverImage,
       scenarios: [scenario],
       activeScenarioId: scenario.id,
       primaryScenarioId: scenario.id,
@@ -536,6 +539,12 @@ export class AtlasStore {
 
   moveItem(id: ID, date: ISODate, startTime?: string): void {
     this.mutateScenario((s) => ({ ...s, items: s.items.map((i) => (i.id === id ? moveItem(i, date, startTime) : i)) }));
+    if (this.reservationFor(id)) this.toast.show(t('shared.store.movedBooked'), 'warning', 5000);
+  }
+
+  /** Replaces a hand-picked arrival day with the one the time zones give. */
+  useInferredArrival(id: ID): void {
+    this.mutateScenario((s) => ({ ...s, items: s.items.map((i) => (i.id === id ? withInferredArrival(i) : i)) }));
     if (this.reservationFor(id)) this.toast.show(t('shared.store.movedBooked'), 'warning', 5000);
   }
 

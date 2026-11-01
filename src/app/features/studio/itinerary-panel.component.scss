@@ -374,3 +374,39 @@
 .zone-line {
   font-variant-numeric: tabular-nums;
 }
+
+// Wraps freely (event lines are single-line with ellipsis by default).
+.event-copy .arrival-warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  margin-top: 3px;
+  padding: 4px 7px;
+  border-radius: 7px;
+  background: #fff6e8;
+  color: #73542f;
+  font-size: 11px;
+
+  .icon {
+    width: 13px;
+    height: 13px;
+    color: #a86a1d;
+  }
+
+  .link-button {
+    font-size: 11px;
+  }
+
+  &,
+  span {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  > span {
+    display: inline;
+    flex: 1 1 140px;
+  }
+}

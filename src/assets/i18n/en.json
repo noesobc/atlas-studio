@@ -430,6 +430,10 @@
     "language": {
       "label": "Language: {{language}}. Change language",
       "choose": "Choose language"
+    },
+    "arrivalCheck": {
+      "mismatch": "The arrival day you chose ({{chosen}}) doesn't match the one from the time zones ({{expected}}).",
+      "use": "Use {{date}}"
     }
   },
   "home": {
@@ -533,7 +537,7 @@
       "dateOrder": "The end date must be after the start date.",
       "target": "Target budget",
       "status": "Status",
-      "cover": "Cover",
+      "cover": "Cover color",
       "covers": {
         "sea": "Sea",
         "terracotta": "Terracotta",
@@ -556,7 +560,22 @@
       "undatedAfterGap": "{{cities}} {{verb}} without dates because an earlier city has no nights; you can adjust it in Trip Studio.",
       "undatedCities": "Cities without nights stay undated; you can assign them in Trip Studio.",
       "nightsOptional": "Nights are optional: enter them only if you already know them. Mark “Day trip” for cities you will visit without staying overnight.",
-      "toStudio": "Continue to Trip Studio"
+      "toStudio": "Continue to Trip Studio",
+      "photo": {
+        "label": "Cover photo",
+        "upload": "Upload photo",
+        "change": "Change photo",
+        "remove": "Remove photo",
+        "processing": "Processing photo…",
+        "previewAlt": "Cover photo preview",
+        "fallback": "Without a photo, the trip shows a map of its route.",
+        "hint": "JPG, PNG or WebP. It is resized to 1600 px and saved on this device.",
+        "error": {
+          "type": "That file isn't an image.",
+          "size": "The image is too large (25 MB max).",
+          "read": "Couldn't read that image. Try another file."
+        }
+      }
     },
     "progress": {
       "completed": "Trip completed",
@@ -662,7 +681,8 @@
       "stayIn": "Accommodation in {{place}}",
       "freeDay": "Free day",
       "freeDayMessage": "No plans for this day yet.",
-      "addToItinerary": "Add to itinerary"
+      "addToItinerary": "Add to itinerary",
+      "arrivalMismatch": "Arrival day differs from the time zones ({{date}})"
     },
     "route": {
       "title": "Route & stays",

@@ -115,3 +115,20 @@ export function migrateTripZones(trip: Trip): { trip: Trip; changed: boolean } {
   });
   return { trip: changed ? { ...trip, scenarios } : trip, changed };
 }
+
+/**
+ * For a timed transport, the arrival day worked out from the time zones when it
+ * differs from the stored one (a day chosen by hand); null when they agree.
+ */
+export function arrivalDayMismatch(item: Pick<ItineraryItem, 'type' | 'date' | 'endDate' | 'startTime' | 'endTime' | 'startZone' | 'endZone'>): ISODate | null {
+  if (item.type !== 'transport' || !item.date || !item.startTime || !item.endTime) return null;
+  const expected = inferArrivalDate(item.date, item.startTime, item.endTime, item.startZone, item.endZone);
+  return expected !== (item.endDate ?? item.date) ? expected : null;
+}
+
+/** The item with its arrival day set to the one the time zones give. */
+export function withInferredArrival<T extends ItineraryItem>(item: T): T {
+  const expected = arrivalDayMismatch(item);
+  if (!expected) return item;
+  return { ...item, endDate: expected > item.date! ? expected : undefined };
+}
