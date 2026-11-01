@@ -136,25 +136,20 @@ export function monthLabel(date: ISODate): string {
   return capitalize(formatDate(date, { month: 'long', year: 'numeric' }));
 }
 
-/** Clock style per locale: en-US uses 12 h ("3:00 PM"), es-ES and ro-RO 24 h ("15:00"). */
-function hour12(): boolean {
-  return activeLocale() === 'en-US';
-}
+/** Times always use the 24-hour clock, in every language. */
+const TIME: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
 
-/** A stored "HH:mm" time shown in the active locale: "3:00 PM" or "15:00". */
+/** A stored "HH:mm" time for display: "15:00", "09:05". */
 export function formatTime(time: TimeOfDay | null | undefined): string {
   if (!time) return '';
   const [h, m] = time.split(':').map(Number);
   if (!Number.isFinite(h)) return time;
-  const d = new Date(2000, 0, 1, h, m || 0);
-  // 24 h clocks keep two-digit hours (09:05); 12 h ones don't (9:05 AM).
-  return fmt({ hour: hour12() ? 'numeric' : '2-digit', minute: '2-digit', hour12: hour12() }).format(d);
+  return fmt(TIME).format(new Date(2000, 0, 1, h, m || 0));
 }
 
-/** Hour label for time grids: "7 AM" or "07:00". */
+/** Hour label for time grids: "07:00". */
 export function formatHour(hour: number): string {
-  const d = new Date(2000, 0, 1, hour, 0);
-  return hour12() ? fmt({ hour: 'numeric', hour12: true }).format(d) : fmt({ hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
+  return fmt(TIME).format(new Date(2000, 0, 1, hour, 0));
 }
 
 /** A ratio (0.836) as a percentage in the active locale: "83.6%", "83,6 %". */

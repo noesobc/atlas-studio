@@ -61,7 +61,7 @@ export class RangePipe implements PipeTransform {
   }
 }
 
-/** {{ '15:00' | time }} → "3:00 PM" (en-US) or "15:00" (es-ES, ro-RO). */
+/** {{ '9:05' | time }} → "09:05": the 24-hour clock in every language. */
 @Pipe({ name: 'time', pure: false })
 export class TimePipe implements PipeTransform {
   transform(value: string | null | undefined): string {

@@ -73,10 +73,12 @@ describe('active language', () => {
   };
   afterAll(() => use('en'));
 
-  it('formats times with 12 h in en-US and 24 h in es-ES and ro-RO', () => {
+  it('formats times with the 24-hour clock in every language', () => {
     use('en');
-    expect(formatTime('15:00').replace(/\s/g, ' ')).toBe('3:00 PM');
-    expect(formatHour(7).replace(/\s/g, ' ')).toBe('7 AM');
+    expect(formatTime('15:00')).toBe('15:00');
+    expect(formatTime('09:05')).toBe('09:05');
+    expect(formatHour(7)).toBe('07:00');
+    expect(formatHour(0)).toBe('00:00');
     use('es');
     expect(formatTime('15:00')).toBe('15:00');
     expect(formatHour(7)).toBe('07:00');
