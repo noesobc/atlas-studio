@@ -153,7 +153,7 @@ describe('scenarios', () => {
     });
 
     it('labels departure and arrival in local times', () => {
-      expect(itemTimeLabel(flight())).toBe('15:45 → 10:30 (+1 day)');
+      expect(itemTimeLabel(flight()).replace(/\s/g, ' ')).toBe('3:45 PM → 10:30 AM (+1 day)');
     });
 
     it('moves the arrival together with the departure', () => {

@@ -13,7 +13,7 @@ import { ModalComponent } from '../../shared/dialog/modal.component';
 import { IconComponent } from '../../shared/icon.component';
 import { PlaceSearchComponent } from '../../shared/place-search.component';
 import { AtlasStore } from '../../state/atlas.store';
-import { PluralPipe } from '../../shared/pipes';
+import { PluralPipe, TimePipe } from '../../shared/pipes';
 
 export interface StayFormData {
   stay?: Stay;
@@ -28,7 +28,7 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-stay-form-dialog',
-  imports: [TranslocoPipe, PluralPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent],
+  imports: [TimePipe, TranslocoPipe, PluralPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './planner-forms.scss',
   template: `
@@ -55,11 +55,11 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
         </div>
         <div class="form-row">
           <label class="field">
-            {{ 'shared.stayForm.checkInTime' | transloco }} <small>{{ 'shared.stayForm.usualTime' | transloco: { time: defaultIn } }}</small>
+            {{ 'shared.stayForm.checkInTime' | transloco }} <small>{{ 'shared.stayForm.usualTime' | transloco: { time: (defaultIn | time) } }}</small>
             <input type="time" formControlName="checkInTime" name="checkInTime" autocomplete="off" />
           </label>
           <label class="field">
-            {{ 'shared.stayForm.checkOutTime' | transloco }} <small>{{ 'shared.stayForm.usualTime' | transloco: { time: defaultOut } }}</small>
+            {{ 'shared.stayForm.checkOutTime' | transloco }} <small>{{ 'shared.stayForm.usualTime' | transloco: { time: (defaultOut | time) } }}</small>
             <input type="time" formControlName="checkOutTime" name="checkOutTime" autocomplete="off" />
           </label>
         </div>

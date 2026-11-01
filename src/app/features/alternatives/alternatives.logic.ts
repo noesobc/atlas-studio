@@ -3,7 +3,7 @@ import { plural } from '../../core/i18n/plural';
 import { findReservation, stayNights } from '../../domain/budget';
 import { Alternative, AlternativeGroup, Scenario, Trip } from '../../domain/models';
 import { convert, ExchangeRates } from '../../domain/money';
-import { compactRange, formatDate } from '../../domain/dates';
+import { compactRange, formatDate, formatTime } from '../../domain/dates';
 import { IconName } from '../../shared/icon.component';
 import { itemIcon } from '../../shared/ui-helpers';
 
@@ -92,9 +92,9 @@ export function describeGroup(trip: Trip, scenario: Scenario, group: Alternative
   };
 }
 
-/** "Vueling · 07:15 → 09:10 · 1h 55m · ★ 4.6", skipping empty parts. */
+/** "Vueling · 7:15 AM → 9:10 AM · 1h 55m · ★ 4.6", skipping empty parts. */
 export function alternativeMeta(a: Alternative): string {
-  return [a.provider, a.startTime ? `${a.startTime} → ${a.endTime ?? ''}` : '', a.duration, a.rating ? `★ ${a.rating}` : '']
+  return [a.provider, a.startTime ? `${formatTime(a.startTime)} → ${formatTime(a.endTime)}` : '', a.duration, a.rating ? `★ ${a.rating}` : '']
     .filter(Boolean)
     .join(' · ');
 }

@@ -30,13 +30,13 @@
     <div class="timeline">
       @for (entry of state.agenda(); track entry.id; let last = $last) {
         <article class="event" [class.map-linked]="isSelected(entry)" (click)="selectEntry(entry)" tabindex="0" (keydown.enter)="selectEntry(entry)">
-          <span class="time" [class.approx]="entry.kind === 'stay' && !entry.explicit" [title]="entry.kind === 'stay' && !entry.explicit ? ('studio.agenda.usualTime' | transloco) : ''">{{ entry.time || '—' }}</span>
+          <span class="time" [class.approx]="entry.kind === 'stay' && !entry.explicit" [title]="entry.kind === 'stay' && !entry.explicit ? ('studio.agenda.usualTime' | transloco) : ''">{{ (entry.time | time) || '—' }}</span>
           @if (entry.kind === 'item') {
             <div class="tile" [class]="entry.item.type"><app-icon [name]="icon(entry.item)" /></div>
             <div class="event-copy">
               <strong>{{ entry.item.title }}</strong>
               @if (entry.arrival) {
-                <span>{{ 'studio.agenda.arrival' | transloco: { date: (entry.item.date | day: 'short'), time: entry.item.startTime } }}</span>
+                <span>{{ 'studio.agenda.arrival' | transloco: { date: (entry.item.date | day: 'short'), time: (entry.item.startTime | time) } }}</span>
               } @else {
                 <span>{{ entry.item.subtitle || timeLabel(entry.item) }}</span>
               }

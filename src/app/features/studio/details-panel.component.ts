@@ -1,12 +1,11 @@
 import { t } from '../../core/i18n/locale';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { PercentPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { LINE_STATUS_LABELS, stayNights } from '../../domain/budget';
 import { CATEGORY_LABELS, CATEGORY_ORDER } from '../../domain/models';
 import { itemTimeLabel, itemZoneLabel } from '../../domain/scenario';
 import { IconComponent } from '../../shared/icon.component';
-import { DayPipe, MoneyPipe, PluralPipe } from '../../shared/pipes';
+import { DayPipe, MoneyPipe, PluralPipe, PctPipe } from '../../shared/pipes';
 import { itemIcon } from '../../shared/ui-helpers';
 import { AtlasStore } from '../../state/atlas.store';
 import { AlternativeActions } from '../alternatives/alternative-actions.service';
@@ -16,7 +15,7 @@ import { StudioState } from './studio-state';
 
 @Component({
   selector: 'app-details-panel',
-  imports: [TranslocoPipe, PercentPipe, PluralPipe, IconComponent, MoneyPipe, DayPipe],
+  imports: [PctPipe, TranslocoPipe, PluralPipe, IconComponent, MoneyPipe, DayPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './details-panel.component.scss',
   templateUrl: './details-panel.component.html',

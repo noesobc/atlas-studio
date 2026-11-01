@@ -93,8 +93,8 @@
           <div class="conflict-notice">
             <app-icon name="warning" />
             <div>
-              <strong>{{ 'calendar.conflict.title' | transloco: { date: (c.date | day: 'long') } }}</strong>
-              <span>{{ 'calendar.conflict.message' | transloco: { first: c.first.title, end: c.first.endTime, second: c.second.title, start: c.second.startTime } }}</span>
+              <strong>{{ 'calendar.conflict.title' | transloco: { date: (c.date | day: 'sentence') } }}</strong>
+              <span>{{ 'calendar.conflict.message' | transloco: { first: c.first.title, end: (c.first.endTime | time), second: c.second.title, start: (c.second.startTime | time) } }}</span>
             </div>
             <span class="conflict-actions">
               @if (stayEventOf(c.first) ?? stayEventOf(c.second); as se) {
@@ -154,10 +154,10 @@
                   <div class="ev-title"><app-icon [name]="stayEventOf(ev.item) ? 'hotel' : icon(ev.item)" /><strong>{{ ev.item.title }}</strong></div>
                   <span>
                     @switch (ev.part) {
-                      @case ('departure') { {{ 'calendar.segment.departure' | transloco: { time: ev.item.startTime, date: (ev.item.endDate | day: 'short') } }} }
-                      @case ('arrival') { {{ 'calendar.segment.arrival' | transloco: { time: ev.item.endTime, date: (ev.item.date | day: 'short') } }} }
+                      @case ('departure') { {{ 'calendar.segment.departure' | transloco: { time: (ev.item.startTime | time), date: (ev.item.endDate | day: 'short') } }} }
+                      @case ('arrival') { {{ 'calendar.segment.arrival' | transloco: { time: (ev.item.endTime | time), date: (ev.item.date | day: 'short') } }} }
                       @case ('through') { {{ 'calendar.segment.through' | transloco }} }
-                      @default { {{ ev.height < 58 ? ev.item.startTime : timeLabel(ev.item) }} }
+                      @default { {{ ev.height < 58 ? (ev.item.startTime | time) : timeLabel(ev.item) }} }
                     }
                   </span>
                   @if (ev.height > 70 && ev.item.location && ev.part !== 'arrival') {
@@ -187,7 +187,7 @@
               (click)="selectedDate.set(cell.date)"
               (dblclick)="openDay(cell.date)"
             >
-              <button type="button" class="month-num" (click)="$event.stopPropagation(); openDay(cell.date)" [attr.aria-label]="'calendar.openDay' | transloco: { date: (cell.date | day: 'long') }">{{ cell.day }}</button>
+              <button type="button" class="month-num" (click)="$event.stopPropagation(); openDay(cell.date)" [attr.aria-label]="'calendar.openDay' | transloco: { date: (cell.date | day: 'sentence') }">{{ cell.day }}</button>
               @for (item of cell.items; track item.id) {
                 <button
                   type="button"
@@ -201,9 +201,9 @@
                   (dblclick)="edit(item, $event)"
                 >
                   @if (item.date !== cell.date) {
-                    {{ 'calendar.arrivesAt' | transloco: { time: item.endTime, title: item.title } }}
+                    {{ 'calendar.arrivesAt' | transloco: { time: (item.endTime | time), title: item.title } }}
                   } @else {
-                    {{ item.startTime ? item.startTime + ' · ' : '' }}{{ item.title }}
+                    {{ item.startTime ? (item.startTime | time) + ' · ' : '' }}{{ item.title }}
                   }
                 </button>
               }

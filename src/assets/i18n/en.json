@@ -54,94 +54,117 @@
     "plural": {
       "scenario": {
         "one": "{{count}} scenario",
+        "few": "{{count}} scenarios",
         "other": "{{count}} scenarios"
       },
       "trip": {
         "one": "{{count}} trip",
+        "few": "{{count}} trips",
         "other": "{{count}} trips"
       },
       "savedTrip": {
         "one": "{{count}} trip saved",
+        "few": "{{count}} trips saved",
         "other": "{{count}} trips saved"
       },
       "night": {
         "one": "{{count}} night",
+        "few": "{{count}} nights",
         "other": "{{count}} nights"
       },
       "nightAssigned": {
         "one": "{{count}} night assigned",
+        "few": "{{count}} nights assigned",
         "other": "{{count}} nights assigned"
       },
       "day": {
         "one": "{{count}} day",
+        "few": "{{count}} days",
         "other": "{{count}} days"
       },
       "dayWord": {
         "one": "day",
+        "few": "days",
         "other": "days"
       },
       "traveler": {
         "one": "{{count}} traveler",
+        "few": "{{count}} travelers",
         "other": "{{count}} travelers"
       },
       "person": {
         "one": "{{count}} person",
+        "few": "{{count}} people",
         "other": "{{count}} people"
       },
       "destination": {
         "one": "{{count}} destination",
+        "few": "{{count}} destinations",
         "other": "{{count}} destinations"
       },
       "plan": {
         "one": "{{count}} plan",
+        "few": "{{count}} plans",
         "other": "{{count}} plans"
       },
       "activity": {
         "one": "{{count}} activity",
+        "few": "{{count}} activities",
         "other": "{{count}} activities"
       },
       "option": {
         "one": "{{count}} option",
+        "few": "{{count}} options",
         "other": "{{count}} options"
       },
       "expense": {
         "one": "{{count}} expense",
+        "few": "{{count}} expenses",
         "other": "{{count}} expenses"
       },
       "payment": {
         "one": "{{count}} payment",
+        "few": "{{count}} payments",
         "other": "{{count}} payments"
       },
       "booking": {
         "one": "{{count}} booking",
+        "few": "{{count}} bookings",
         "other": "{{count}} bookings"
       },
       "confirmedBooking": {
         "one": "{{count}} confirmed booking",
+        "few": "{{count}} confirmed bookings",
         "other": "{{count}} confirmed bookings"
       },
       "bookingRecord": {
         "one": "booking record",
+        "few": "booking records",
         "other": "booking records"
       },
       "bookedStays": {
         "one": "one has a booking recorded",
+        "few": "{{count}} have bookings recorded",
         "other": "{{count}} have bookings recorded"
       },
       "pendingDecision": {
         "one": "{{count}} pending decision",
+        "few": "{{count}} pending decisions",
         "other": "{{count}} pending decisions"
       },
       "result": {
         "one": "{{count}} result",
+        "few": "{{count}} results",
         "other": "{{count}} results"
       },
       "remainsUndated": {
         "one": "will stay",
+        "few": "will stay",
         "other": "will stay"
       },
       "more": {
         "one": "+{{count}} more",
+        "few": "+{{count}} more",
         "other": "+{{count}} more"
       }
     },
@@ -403,6 +426,10 @@
     },
     "resize": {
       "valueText": "{{px}} pixels wide"
+    },
+    "language": {
+      "label": "Language: {{language}}. Change language",
+      "choose": "Choose language"
     }
   },
   "home": {

@@ -1,6 +1,6 @@
 import { Pipe, PipeTransform } from '@angular/core';
 import { plural, PluralKey } from '../core/i18n/plural';
-import { compactRange, formatDate, longDayLabel, rangeLabel, shortDayLabel } from '../domain/dates';
+import { compactRange, formatDate, formatPercent, formatTime, longDayLabel, rangeLabel, sentenceDayLabel, shortDayLabel } from '../domain/dates';
 import { CurrencyCode, ISODate } from '../domain/models';
 import { formatMoney } from '../domain/money';
 
@@ -26,7 +26,7 @@ export class MoneyPipe implements PipeTransform {
   }
 }
 
-export type DateFormat = 'short' | 'long' | 'day' | 'dayMonth' | 'full' | 'weekday' | 'month';
+export type DateFormat = 'short' | 'long' | 'sentence' | 'day' | 'dayMonth' | 'full' | 'weekday' | 'month';
 
 @Pipe({ name: 'day', pure: false })
 export class DayPipe implements PipeTransform {
@@ -37,6 +37,8 @@ export class DayPipe implements PipeTransform {
         return shortDayLabel(value);
       case 'long':
         return longDayLabel(value);
+      case 'sentence':
+        return sentenceDayLabel(value);
       case 'day':
         return String(Number(value.slice(8, 10)));
       case 'weekday':
@@ -56,5 +58,21 @@ export class RangePipe implements PipeTransform {
   transform(start: ISODate | null | undefined, end: ISODate | null | undefined, compact = false): string {
     if (!start || !end) return '';
     return compact ? compactRange(start, end) : rangeLabel(start, end);
+  }
+}
+
+/** {{ '15:00' | time }} → "3:00 PM" (en-US) or "15:00" (es-ES, ro-RO). */
+@Pipe({ name: 'time', pure: false })
+export class TimePipe implements PipeTransform {
+  transform(value: string | null | undefined): string {
+    return formatTime(value);
+  }
+}
+
+/** {{ 0.836 | pct: 1 }} → "83.6%" / "83,6 %" in the active locale. */
+@Pipe({ name: 'pct', pure: false })
+export class PctPipe implements PipeTransform {
+  transform(value: number | null | undefined, maxDecimals = 0): string {
+    return value === null || value === undefined || isNaN(value) ? '—' : formatPercent(value, maxDecimals);
   }
 }

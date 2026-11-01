@@ -5,7 +5,7 @@ export type IconName =
   | 'chevron' | 'chevron-left' | 'chevron-down' | 'users' | 'dots' | 'compare' | 'arrow' | 'close'
   | 'menu' | 'compass' | 'warning' | 'edit' | 'trash' | 'copy' | 'star' | 'check' | 'drag' | 'food'
   | 'train' | 'bus' | 'car' | 'ferry' | 'layers' | 'pin' | 'clock' | 'sparkle' | 'receipt' | 'refresh'
-  | 'route' | 'ticket' | 'info' | 'list' | 'coin';
+  | 'route' | 'ticket' | 'info' | 'list' | 'coin' | 'globe';
 
 /** Inline stroke icon set used throughout the app (ported from the prototype). */
 @Component({
@@ -39,6 +39,7 @@ export type IconName =
         @case ('close') { <path d="m6 6 12 12M18 6 6 18"/> }
         @case ('menu') { <path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/> }
         @case ('compass') { <circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/> }
+        @case ('globe') { <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/> }
         @case ('warning') { <path d="M10.3 3.7 2.4 18a2 2 0 0 0 1.8 3h15.6a2 2 0 0 0 1.8-3L13.7 3.7a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/> }
         @case ('edit') { <path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/> }
         @case ('trash') { <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/> }

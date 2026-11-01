@@ -1,5 +1,4 @@
 import { TranslocoPipe } from '@jsverse/transloco';
-import { PercentPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BudgetLine, LINE_STATUS_LABELS, LineStatus } from '../../domain/budget';
@@ -10,7 +9,7 @@ import { CurrencyDialog } from './currency.dialog';
 import { ClickOutsideDirective } from '../../shared/click-outside.directive';
 import { MenuDirective } from '../../shared/menu.directive';
 import { IconComponent } from '../../shared/icon.component';
-import { DayPipe, MoneyPipe, RangePipe, PluralPipe } from '../../shared/pipes';
+import { DayPipe, MoneyPipe, RangePipe, PluralPipe, PctPipe } from '../../shared/pipes';
 import { CATEGORY_ICONS } from '../../shared/ui-helpers';
 import { AtlasStore } from '../../state/atlas.store';
 import { PlannerActions } from '../planner/planner-actions.service';
@@ -25,7 +24,7 @@ const CATEGORY_COLORS: Record<ExpenseCategory, string> = {
 
 @Component({
   selector: 'app-budget-page',
-  imports: [TranslocoPipe, PercentPipe, PluralPipe, IconComponent, MoneyPipe, RangePipe, DayPipe, RouterLink, ClickOutsideDirective, MenuDirective],
+  imports: [PctPipe, TranslocoPipe, PluralPipe, IconComponent, MoneyPipe, RangePipe, DayPipe, RouterLink, ClickOutsideDirective, MenuDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './budget.page.scss',
   templateUrl: './budget.page.html',

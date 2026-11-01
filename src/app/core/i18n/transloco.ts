@@ -1,14 +1,15 @@
 import { HttpClient, provideHttpClient, withFetch } from '@angular/common/http';
 import { EnvironmentProviders, inject, Injectable, isDevMode, provideAppInitializer, Provider } from '@angular/core';
-import { provideTransloco, Translation, TranslocoLoader, TranslocoService } from '@jsverse/transloco';
-import { firstValueFrom, Observable, of } from 'rxjs';
+import { provideTransloco, Translation, TranslocoLoader } from '@jsverse/transloco';
+import { Observable, of } from 'rxjs';
 import en from '../../../assets/i18n/en.json';
-import { DEFAULT_LANGUAGE, LANGUAGES, setActiveLocale } from './locale';
+import { LanguageService } from './language.service';
+import { DEFAULT_LANGUAGE, LANGUAGES } from './locale';
 
 /**
  * English, the base language, ships inside the bundle so every text is ready
  * before the first render (the store and toasts translate synchronously).
- * Other languages are fetched from assets/i18n/<lang>.json when activated.
+ * Spanish and Romanian are fetched from assets/i18n/<lang>.json when activated.
  */
 @Injectable({ providedIn: 'root' })
 export class AppTranslocoLoader implements TranslocoLoader {
@@ -33,13 +34,10 @@ export function provideI18n(): (Provider | EnvironmentProviders)[] {
       },
       loader: AppTranslocoLoader,
     }),
+    // The first render waits for the initial language (saved, browser or English).
     provideAppInitializer(() => {
-      const transloco = inject(TranslocoService);
-      transloco.langChanges$.subscribe((lang) => {
-        setActiveLocale(lang);
-        if (typeof document !== 'undefined') document.documentElement.lang = lang;
-      });
-      return firstValueFrom(transloco.load(transloco.getActiveLang()));
+      const languages = inject(LanguageService);
+      return languages.use(languages.initialLanguage());
     }),
   ];
 }

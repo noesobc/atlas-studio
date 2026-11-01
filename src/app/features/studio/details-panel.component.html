@@ -11,7 +11,7 @@
       <span class="budget-badge neutral">{{ 'shared.budget.noTarget' | transloco }}</span>
     }
   </div>
-  <div class="budget-bar" role="img" [attr.aria-label]="'studio.details.budgetUsage' | transloco: { percent: (s.usage | percent) }">
+  <div class="budget-bar" role="img" [attr.aria-label]="'studio.details.budgetUsage' | transloco: { percent: (s.usage | pct) }">
     @for (seg of segments(); track seg.category) {
       <i [class]="'cat-' + seg.category" [style.width.%]="seg.width"></i>
     }

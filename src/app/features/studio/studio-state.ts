@@ -1,7 +1,7 @@
 import { t } from '../../core/i18n/locale';
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { stayNights } from '../../domain/budget';
-import { today } from '../../domain/dates';
+import { formatTime, today } from '../../domain/dates';
 import { GeoPoint, ID, ItineraryItem, Stay } from '../../domain/models';
 import { endsOnLaterDay, itemsForDate, stayEvents } from '../../domain/scenario';
 import { MapMarker } from '../../map/trip-map.component';
@@ -111,7 +111,7 @@ export class StudioState {
           lat: origin.lat,
           lng: origin.lng,
           label: origin.name,
-          sublabel: entry.item.startTime ? t('studio.map.departureAt', { time: entry.item.startTime }) : t('studio.map.departure'),
+          sublabel: entry.item.startTime ? t('studio.map.departureAt', { time: formatTime(entry.item.startTime) }) : t('studio.map.departure'),
           active: sel?.kind === 'item' && sel.id === entry.item.id,
         });
       }
@@ -124,7 +124,7 @@ export class StudioState {
         lat: loc.lat,
         lng: loc.lng,
         label: entry.item.title,
-        sublabel: entry.item.startTime ?? loc.name,
+        sublabel: formatTime(entry.item.startTime) || loc.name,
         active: sel?.kind === 'item' && sel.id === entry.item.id,
       });
     }

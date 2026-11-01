@@ -19,7 +19,7 @@ export class MenuDirective implements OnDestroy {
   constructor() {
     afterNextRender(() => {
       for (const item of this.items()) {
-        item.setAttribute('role', 'menuitem');
+        if (!item.hasAttribute('role')) item.setAttribute('role', 'menuitem');
         item.tabIndex = -1;
       }
       this.items()[0]?.focus();

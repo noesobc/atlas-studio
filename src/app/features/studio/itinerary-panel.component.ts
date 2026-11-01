@@ -9,7 +9,7 @@ import { itemTimeLabel, itemZoneLabel, totalNights } from '../../domain/scenario
 import { ClickOutsideDirective } from '../../shared/click-outside.directive';
 import { MenuDirective } from '../../shared/menu.directive';
 import { IconComponent } from '../../shared/icon.component';
-import { DayPipe, MoneyPipe, PluralPipe } from '../../shared/pipes';
+import { DayPipe, MoneyPipe, PluralPipe, TimePipe } from '../../shared/pipes';
 import { itemIcon } from '../../shared/ui-helpers';
 import { AtlasStore } from '../../state/atlas.store';
 import { AlternativeActions } from '../alternatives/alternative-actions.service';
@@ -28,7 +28,7 @@ function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: numb
 
 @Component({
   selector: 'app-itinerary-panel',
-  imports: [TranslocoPipe, PluralPipe, IconComponent, MoneyPipe, DayPipe, CdkDropList, CdkDrag, CdkDragHandle, ClickOutsideDirective, MenuDirective],
+  imports: [TimePipe, TranslocoPipe, PluralPipe, IconComponent, MoneyPipe, DayPipe, CdkDropList, CdkDrag, CdkDragHandle, ClickOutsideDirective, MenuDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './itinerary-panel.component.scss',
   templateUrl: './itinerary-panel.component.html',

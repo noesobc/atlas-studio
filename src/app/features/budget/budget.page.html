@@ -76,7 +76,7 @@
           } @else if (s.available < 0) {
             {{ 'shared.budget.over' | transloco: { amount: (-s.available | money: trip.currency) } }}
           } @else {
-            {{ 'budget.cards.usage' | transloco: { percent: (s.usage | percent: '1.1-1') } }}
+            {{ 'budget.cards.usage' | transloco: { percent: (s.usage | pct: 1) } }}
           }
         </small>
         @if (hasTarget) {
@@ -148,7 +148,7 @@
                   <i [class]="'cat-' + row.category" [style.width.%]="row.share"></i>
                 </div>
                 <b>{{ row.value | money: trip.currency }}</b>
-                <small>{{ row.share / 100 | percent }}</small>
+                <small>{{ row.share / 100 | pct }}</small>
                 @if (editingLimits()) {
                   <input
                     class="limit-input"

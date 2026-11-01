@@ -1,0 +1,889 @@
+{
+  "shared": {
+    "noDate": "Sin fecha",
+    "allDay": "Todo el día",
+    "checkIn": "Check-in",
+    "checkOut": "Check-out",
+    "duration": {
+      "hm": "{{h}} h {{m}} min",
+      "h": "{{h}} h",
+      "m": "{{m}} min"
+    },
+    "categories": {
+      "stay": "Alojamiento",
+      "transport": "Transporte",
+      "activity": "Actividades",
+      "food": "Comida",
+      "other": "Otros"
+    },
+    "itemTypes": {
+      "transport": "Transporte",
+      "activity": "Actividad",
+      "food": "Comida",
+      "other": "Otro"
+    },
+    "transportModes": {
+      "flight": "Vuelo",
+      "train": "Tren",
+      "bus": "Autobús",
+      "car": "Coche",
+      "ferry": "Ferri",
+      "transfer": "Traslado",
+      "other": "Otro"
+    },
+    "tripStatus": {
+      "planning": "En planificación",
+      "confirmed": "Confirmado",
+      "finished": "Finalizado"
+    },
+    "lineStatus": {
+      "estimated": "Estimado",
+      "reserved": "Reservado",
+      "paid": "Pagado"
+    },
+    "currencies": {
+      "EUR": "Euro",
+      "USD": "Dólar estadounidense",
+      "GBP": "Libra esterlina",
+      "JPY": "Yen japonés",
+      "CHF": "Franco suizo",
+      "DKK": "Corona danesa",
+      "MXN": "Peso mexicano",
+      "MDL": "Leu moldavo"
+    },
+    "plural": {
+      "scenario": {
+        "one": "{{count}} escenario",
+        "few": "{{count}} escenarios",
+        "other": "{{count}} escenarios"
+      },
+      "trip": {
+        "one": "{{count}} viaje",
+        "few": "{{count}} viajes",
+        "other": "{{count}} viajes"
+      },
+      "savedTrip": {
+        "one": "{{count}} viaje guardado",
+        "few": "{{count}} viajes guardados",
+        "other": "{{count}} viajes guardados"
+      },
+      "night": {
+        "one": "{{count}} noche",
+        "few": "{{count}} noches",
+        "other": "{{count}} noches"
+      },
+      "nightAssigned": {
+        "one": "{{count}} noche asignada",
+        "few": "{{count}} noches asignadas",
+        "other": "{{count}} noches asignadas"
+      },
+      "day": {
+        "one": "{{count}} día",
+        "few": "{{count}} días",
+        "other": "{{count}} días"
+      },
+      "dayWord": {
+        "one": "día",
+        "few": "días",
+        "other": "días"
+      },
+      "traveler": {
+        "one": "{{count}} viajero",
+        "few": "{{count}} viajeros",
+        "other": "{{count}} viajeros"
+      },
+      "person": {
+        "one": "{{count}} persona",
+        "few": "{{count}} personas",
+        "other": "{{count}} personas"
+      },
+      "destination": {
+        "one": "{{count}} destino",
+        "few": "{{count}} destinos",
+        "other": "{{count}} destinos"
+      },
+      "plan": {
+        "one": "{{count}} plan",
+        "few": "{{count}} planes",
+        "other": "{{count}} planes"
+      },
+      "activity": {
+        "one": "{{count}} actividad",
+        "few": "{{count}} actividades",
+        "other": "{{count}} actividades"
+      },
+      "option": {
+        "one": "{{count}} opción",
+        "few": "{{count}} opciones",
+        "other": "{{count}} opciones"
+      },
+      "expense": {
+        "one": "{{count}} gasto",
+        "few": "{{count}} gastos",
+        "other": "{{count}} gastos"
+      },
+      "payment": {
+        "one": "{{count}} pago",
+        "few": "{{count}} pagos",
+        "other": "{{count}} pagos"
+      },
+      "booking": {
+        "one": "{{count}} reserva",
+        "few": "{{count}} reservas",
+        "other": "{{count}} reservas"
+      },
+      "confirmedBooking": {
+        "one": "{{count}} reserva confirmada",
+        "few": "{{count}} reservas confirmadas",
+        "other": "{{count}} reservas confirmadas"
+      },
+      "bookingRecord": {
+        "one": "registro de reserva",
+        "few": "registros de reserva",
+        "other": "registros de reserva"
+      },
+      "bookedStays": {
+        "one": "una tiene reserva registrada",
+        "few": "{{count}} tienen reserva registrada",
+        "other": "{{count}} tienen reserva registrada"
+      },
+      "pendingDecision": {
+        "one": "{{count}} decisión pendiente",
+        "few": "{{count}} decisiones pendientes",
+        "other": "{{count}} decisiones pendientes"
+      },
+      "result": {
+        "one": "{{count}} resultado",
+        "few": "{{count}} resultados",
+        "other": "{{count}} resultados"
+      },
+      "remainsUndated": {
+        "one": "quedará",
+        "few": "quedarán",
+        "other": "quedarán"
+      },
+      "more": {
+        "one": "+{{count}} más",
+        "few": "+{{count}} más",
+        "other": "+{{count}} más"
+      }
+    },
+    "actions": {
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "done": "Listo",
+      "undo": "Deshacer",
+      "edit": "Editar",
+      "delete": "Eliminar",
+      "close": "Cerrar",
+      "add": "Añadir",
+      "saveChanges": "Guardar cambios",
+      "back": "Atrás",
+      "confirm": "Confirmar"
+    },
+    "fields": {
+      "departure": "Salida",
+      "arrival": "Llegada",
+      "currency": "Moneda",
+      "optional": "Opcional",
+      "notes": "Notas",
+      "title": "Título",
+      "start": "Inicio",
+      "end": "Fin",
+      "day": "Día"
+    },
+    "budget": {
+      "label": "Presupuesto · {{scenario}}",
+      "left": "{{amount}} libres",
+      "over": "{{amount}} por encima del objetivo",
+      "noTarget": "Sin objetivo",
+      "setTarget": "Define un objetivo"
+    },
+    "nav": {
+      "main": "Principal",
+      "home": "Inicio",
+      "trips": "Mis viajes",
+      "currentTrip": "Viaje actual",
+      "studio": "Trip Studio",
+      "scenarios": "Escenarios",
+      "calendar": "Calendario",
+      "budget": "Presupuestos"
+    },
+    "shell": {
+      "skipToContent": "Saltar al contenido",
+      "brandHome": "Atlas Studio · Inicio",
+      "showSidebar": "Mostrar barra lateral",
+      "hideSidebar": "Ocultar barra lateral",
+      "showMenu": "Mostrar menú",
+      "hideMenu": "Ocultar menú",
+      "userRole": "Viajera independiente",
+      "userOptions": "Opciones de usuario",
+      "resetDemo": "Restaurar datos de ejemplo",
+      "resetDemoMessage": "Se borrarán todos los viajes guardados en este navegador y se cargarán los viajes de ejemplo.",
+      "resetDemoConfirm": "Restaurar",
+      "loading": "Cargando tus viajes…",
+      "dismissToast": "Cerrar aviso"
+    },
+    "search": {
+      "placeholder": "Buscar…",
+      "label": "Buscar viajes, destinos y planes",
+      "results": "Resultados de búsqueda",
+      "empty": "Sin resultados para «{{query}}»",
+      "tripMeta": "Viaje · {{country}}",
+      "destinationMeta": "Destino · {{trip}}",
+      "planMeta": "Plan · {{trip}}"
+    },
+    "placeSearch": {
+      "placeholder": "Buscar un lugar…",
+      "searching": "Buscando en OpenStreetMap…",
+      "offline": "Sin conexión con el buscador. Prueba con una ciudad conocida.",
+      "empty": "Sin resultados"
+    },
+    "map": {
+      "label": "Mapa del viaje",
+      "loading": "Cargando mapa…"
+    },
+    "discard": {
+      "title": "¿Descartar los cambios?",
+      "message": "Has modificado este formulario y los cambios no se han guardado.",
+      "confirm": "Descartar cambios"
+    },
+    "itemForm": {
+      "eyebrow": {
+        "edit": "EDITAR PLAN",
+        "newExpense": "NUEVO GASTO",
+        "newPlan": "NUEVO PLAN"
+      },
+      "type": "Tipo",
+      "titlePlaceholder": "Ej. Visita a Villa Rufolo",
+      "titleRequired": "El título es obligatorio",
+      "mode": "Medio",
+      "destination": "Destino",
+      "noDestination": "Sin destino",
+      "detailHint": "Opcional · p. ej. número de vuelo, punto de encuentro",
+      "origin": "Origen",
+      "originPlaceholder": "Aeropuerto, estación o ciudad de salida…",
+      "removeOrigin": "Quitar origen",
+      "noOrigin": "Sin origen: la salida usa la hora local del destino.",
+      "arrivalDestination": "Destino de llegada",
+      "arrivalDay": "Día de llegada",
+      "ends": "Termina",
+      "sameDay": "El mismo día",
+      "localTimeHint": "Usa la hora local de cada lugar. El día de llegada se calcula con las zonas horarias; cámbialo si lo necesitas.",
+      "arrivalBeforeDeparture": "La llegada es anterior a la salida.",
+      "endBeforeStart": "La hora de fin debe ser posterior al inicio.",
+      "arrivesNextDay": "Llega al día siguiente",
+      "endsNextDay": "Termina al día siguiente",
+      "arrivalPlace": "Lugar de llegada",
+      "mapLocation": "Ubicación en el mapa",
+      "locationPlaceholder": "Buscar dirección o lugar…",
+      "removeLocation": "Quitar ubicación",
+      "noLocation": "Sin ubicación: se mostrará en el destino del día.",
+      "unitPrice": "Precio unitario",
+      "quantity": "Cantidad / personas",
+      "total": "Total",
+      "bookingNote": "Reservado con {{provider}} por {{amount}}. Si cambias el precio, el presupuesto seguirá contando el importe confirmado hasta que modifiques la reserva.",
+      "realDuration": "Duración real {{duration}}"
+    },
+    "stayForm": {
+      "eyebrow": {
+        "edit": "EDITAR ESTANCIA",
+        "new": "NUEVA ESTANCIA"
+      },
+      "heading": "Añadir alojamiento",
+      "name": "Nombre del alojamiento",
+      "namePlaceholder": "Ej. Casa Angelina",
+      "nameRequired": "Indica el nombre",
+      "checkInDate": "Entrada",
+      "checkOutDate": "Salida",
+      "checkInTime": "Hora de check-in",
+      "checkOutTime": "Hora de check-out",
+      "usualTime": "Opcional · habitual {{time}}",
+      "dateOrder": "La salida debe ser posterior a la entrada.",
+      "location": "Ubicación",
+      "locationLabel": "Ubicación del alojamiento",
+      "locationPlaceholder": "Buscar dirección…"
+    },
+    "destinationForm": {
+      "eyebrow": {
+        "edit": "EDITAR DESTINO",
+        "new": "NUEVO DESTINO"
+      },
+      "heading": "Añadir a la ruta",
+      "subtitle": "Busca una ciudad o lugar para situarlo en el mapa.",
+      "place": "Lugar",
+      "placeLabel": "Lugar del destino",
+      "placePlaceholder": "Ej. Sorrento",
+      "pickFromList": "Elige un lugar de la lista",
+      "displayName": "Nombre visible",
+      "dayTripHint": "Lo visitáis sin dormir allí, así que no necesita estancia."
+    },
+    "scenarioForm": {
+      "eyebrow": {
+        "rename": "RENOMBRAR",
+        "new": "NUEVO ESCENARIO"
+      },
+      "heading": "Crea otra versión del viaje",
+      "subtitle": "Cada escenario tiene su propia ruta, itinerario y presupuesto.",
+      "blank": "En blanco",
+      "blankHint": "Empieza desde cero",
+      "duplicateNamed": "Duplicar {{name}}",
+      "duplicateNotice": "Las reservas y los pagos confirmados no se duplican: el nuevo escenario empieza con todo «estimado».",
+      "name": "Nombre",
+      "namePlaceholder": "Ej. Escapada corta",
+      "nameRequired": "Ponle un nombre",
+      "description": "Descripción",
+      "descriptionPlaceholder": "¿Qué lo hace diferente?",
+      "create": "Crear escenario",
+      "copyName": "{{name}} (copia)"
+    },
+    "booking": {
+      "eyebrow": {
+        "confirmed": "RESERVA CONFIRMADA",
+        "confirm": "CONFIRMAR RESERVA"
+      },
+      "status": "Estado: {{status}}",
+      "due": "Vence el {{date}}",
+      "markPending": "Marcar como pendiente",
+      "deletePayment": "Eliminar pago",
+      "noPayments": "Sin pagos registrados.",
+      "addPayment": "Añadir pago",
+      "concept": "Concepto",
+      "amount": "Importe",
+      "dueDate": "Vence",
+      "deleteRecord": "Eliminar registro",
+      "providerPlaceholder": "Ej. Booking, Vueling",
+      "code": "Localizador",
+      "confirmedAmount": "Importe confirmado",
+      "paidNow": "Pagado ahora",
+      "restDue": "El resto vence",
+      "orCondition": "o condición",
+      "conditionPlaceholder": "En destino",
+      "payment": "Pago",
+      "initialPayment": "Pago inicial",
+      "balance": "Resto",
+      "deleteRecordTitle": "¿Eliminar el registro de esta reserva?",
+      "deleteRecordMessage": "Atlas solo borra su registro y sus pagos de tu planificación; no la anula con el proveedor. Si quieres cancelarla de verdad, hazlo directamente con {{provider}}. El gasto volverá a figurar como estimado."
+    },
+    "confirmDelete": {
+      "named": "¿Eliminar «{{name}}»?",
+      "summary": "por {{amount}}",
+      "summaryPaid": "por {{amount}} ({{paid}} ya pagados)",
+      "scenarioWithBookings": {
+        "title": "«{{name}}» tiene reservas registradas",
+        "message": "Incluye {{bookings}} {{summary}}. Al eliminar el escenario se borrarán también sus registros y dejarán de contar en el presupuesto, también lo ya pagado. Atlas solo borra su registro y sus pagos de tu planificación; no anula nada con el proveedor.",
+        "confirm": "Eliminar escenario y {{records}}"
+      },
+      "scenario": {
+        "message": "Se borrarán su ruta, su itinerario y sus alternativas.",
+        "confirm": "Eliminar escenario"
+      },
+      "item": {
+        "message": "Se quitará del itinerario y del presupuesto ({{category}})."
+      },
+      "stay": {
+        "message": "Se quitará la estancia y su coste del presupuesto."
+      },
+      "destinationWithBookings": {
+        "title": "{{name}} tiene estancias reservadas",
+        "message": "Quitar el destino elimina sus estancias, y {{booked}} {{summary}}; esos registros también se borrarán. Atlas solo borra su registro y sus pagos de tu planificación; no anula nada con el proveedor. Los planes asociados se conservan sin destino.",
+        "confirm": "Quitar destino y {{records}}"
+      },
+      "destination": {
+        "title": "¿Quitar {{name}} de la ruta?",
+        "message": "También se eliminarán sus estancias. Los planes asociados se conservan sin destino.",
+        "confirm": "Quitar destino"
+      },
+      "booked": {
+        "title": "«{{name}}» tiene una reserva registrada",
+        "message": "Reservado con {{provider}} {{summary}}. Al eliminarlo se borra también su registro de reserva y deja de contar en el presupuesto, incluido lo ya pagado. Atlas no anula reservas: si hace falta, cancélala directamente con {{provider}}.",
+        "confirm": {
+          "plan": "Eliminar plan y registro de reserva",
+          "stay": "Eliminar estancia y registro de reserva"
+        }
+      }
+    },
+    "store": {
+      "storageUnavailable": "No se pudo abrir el almacenamiento local. Los cambios no se guardarán.",
+      "saveFailed": "Error al guardar en el almacenamiento local.",
+      "mainPlan": "Plan principal",
+      "mainPlanDescription": "Primera versión del viaje",
+      "tripCreated": "Viaje «{{name}}» creado",
+      "tripDeleted": "Viaje «{{name}}» eliminado",
+      "primarySet": "Escenario marcado como principal",
+      "scenarioCreated": "Escenario «{{name}}» creado",
+      "scenarioDuplicated": "Escenario duplicado · las reservas y los pagos no se copian",
+      "needsScenario": "Un viaje necesita al menos un escenario",
+      "scenarioDeleted": "Escenario eliminado",
+      "movedBooked": "Este plan está reservado: recuerda cambiar también la reserva con el proveedor",
+      "resolvedLocked": "Horarios ajustados · los planes reservados no se han movido",
+      "resolved": "Horarios ajustados para evitar solapamientos",
+      "currentOption": "Opción actual",
+      "optionLocked": "Esta opción tiene una reserva registrada. Elimina antes su registro para elegir otra.",
+      "bookingConfirmed": "Reserva confirmada",
+      "bookingRemoved": "Registro de reserva eliminado · si hace falta, anúlala con el proveedor",
+      "demoRestored": "Datos de ejemplo restaurados"
+    },
+    "resize": {
+      "valueText": "{{px}} píxeles de ancho"
+    },
+    "language": {
+      "label": "Idioma: {{language}}. Cambiar idioma",
+      "choose": "Elegir idioma"
+    }
+  },
+  "home": {
+    "hero": {
+      "target": "Presupuesto objetivo · {{amount}}",
+      "open": "Abrir viaje"
+    },
+    "countdown": {
+      "title": "Próxima salida",
+      "viewCalendar": "Ver calendario",
+      "now": "¡Ya!",
+      "ongoingLine1": "viaje",
+      "ongoingLine2": "en curso",
+      "toTakeOff": "para despegar"
+    },
+    "tasks": {
+      "title": "Por hacer",
+      "progress": "{{done}} de {{total}} completadas",
+      "done": "Hecho",
+      "pending": "Pendiente",
+      "overdue": "Vencida",
+      "thisWeek": "Esta semana",
+      "delete": "Eliminar tarea",
+      "deleteNamed": "Eliminar tarea {{title}}",
+      "deleted": "Tarea «{{title}}» eliminada",
+      "empty": "Sin tareas pendientes.",
+      "new": "Nueva tarea",
+      "newPlaceholder": "Nueva tarea para {{trip}}…",
+      "add": "Añadir tarea"
+    },
+    "finances": {
+      "title": "Resumen financiero",
+      "details": "Ver detalle",
+      "target": "Objetivo",
+      "undefined": "Sin definir",
+      "estimated": "Estimado",
+      "available": "Disponible",
+      "overTarget": "Por encima del objetivo",
+      "confirmed": "Confirmado"
+    },
+    "empty": {
+      "title": "Aún no tienes viajes próximos",
+      "message": "Crea tu primer viaje y empieza a comparar planes, rutas y presupuestos."
+    },
+    "seeAll": "Ver todos"
+  },
+  "trips": {
+    "title": "Todos tus viajes",
+    "subtitle": "{{trips}} en este dispositivo.",
+    "create": "Crear viaje",
+    "filterByStatus": "Filtrar por estado",
+    "filters": {
+      "all": "Todos",
+      "planning": "En planificación",
+      "confirmed": "Confirmados",
+      "finished": "Finalizados"
+    },
+    "searchLabel": "Buscar viajes por nombre o país",
+    "searchPlaceholder": "Buscar por nombre o país…",
+    "listHeading": "Listado de viajes",
+    "newCard": {
+      "title": "Planear un nuevo viaje",
+      "subtitle": "Empieza por una idea"
+    },
+    "notFound": {
+      "title": "No encontramos este viaje",
+      "message": "Puede que se haya eliminado o que el enlace no sea correcto.",
+      "action": "Ver mis viajes"
+    },
+    "delete": {
+      "title": "¿Eliminar «{{name}}»?",
+      "messageWithBookings": "Se borrarán sus escenarios y también los registros de sus {{bookings}} y pagos (no se anulan con los proveedores). Esta acción no se puede deshacer.",
+      "message": "Se borrarán sus escenarios e itinerarios. Esta acción no se puede deshacer.",
+      "confirmWithRecords": "Eliminar viaje y registros",
+      "confirm": "Eliminar viaje"
+    },
+    "form": {
+      "eyebrow": {
+        "edit": "EDITAR VIAJE",
+        "info": "INFORMACIÓN GENERAL",
+        "route": "RUTA INICIAL"
+      },
+      "heading": {
+        "info": "Empecemos por lo esencial",
+        "route": "Traza una primera idea"
+      },
+      "subtitle": {
+        "edit": "Los cambios de fecha desplazan todo el itinerario.",
+        "info": "Solo necesitas una idea inicial. Podrás cambiarlo todo más adelante.",
+        "route": "Añade las ciudades que tengas claras. Podrás completar la ruta en Trip Studio."
+      },
+      "step": "Paso {{step}} de {{total}}",
+      "name": "Nombre o idea del viaje",
+      "namePlaceholder": "Ej. Costa Amalfitana en septiembre",
+      "nameRequired": "Ponle un nombre a tu viaje",
+      "country": "País o región",
+      "countryPlaceholder": "Ej. Italia",
+      "travelers": "Viajeros",
+      "startDate": "Fecha de inicio",
+      "endDate": "Fecha de finalización",
+      "dateOrder": "La fecha de finalización debe ser posterior al inicio.",
+      "target": "Presupuesto objetivo",
+      "status": "Estado",
+      "cover": "Portada",
+      "covers": {
+        "sea": "Mar",
+        "terracotta": "Terracota",
+        "sage": "Salvia",
+        "night": "Noche"
+      },
+      "toRoute": "Continuar a la ruta",
+      "dragToReorder": "Arrastra para reordenar",
+      "stopKind": "Tipo de parada en {{city}}",
+      "overnight": "Dormimos",
+      "dayTrip": "Excursión",
+      "nights": "Noches",
+      "noNight": "Sin noche",
+      "removeCity": "Quitar ciudad",
+      "emptyRoute": "Todavía no hay ciudades. Busca la primera parada abajo.",
+      "addCityLabel": "Añadir ciudad a la ruta",
+      "addCityPlaceholder": "Añadir otra ciudad…",
+      "nightsSummary": "{{planned}} de {{total}}.",
+      "tooManyNights": "Son más noches de las que tiene el viaje.",
+      "undatedAfterGap": "{{cities}} {{verb}} sin fechas porque antes hay una ciudad sin noches; podrás ajustarlo en Trip Studio.",
+      "undatedCities": "Las ciudades sin noches quedan sin fechas; podrás asignarlas en Trip Studio.",
+      "nightsOptional": "Las noches son opcionales: indícalas solo si ya las sabes. Marca «Excursión» para las ciudades que visitaréis sin dormir allí.",
+      "toStudio": "Continuar a Trip Studio"
+    },
+    "progress": {
+      "completed": "Viaje completado",
+      "bookings": "Reservas confirmadas",
+      "tasks": "Tareas completadas"
+    }
+  },
+  "studio": {
+    "alternatives": {
+      "kind": {
+        "transport": "Transporte",
+        "stay": "Alojamiento",
+        "activity": "Actividad"
+      },
+      "status": {
+        "pending": "Pendiente",
+        "decided": "Decidido",
+        "reserved": "Reservado",
+        "single": "Una opción"
+      },
+      "optionsFor": "Opciones para {{title}}",
+      "cheapest": "Más económico",
+      "chosen": "Elegida",
+      "openLink": "Abrir enlace de {{title}}",
+      "editOption": "Editar opción {{title}}",
+      "deleteOption": "Eliminar opción {{title}}",
+      "deleteOptionShort": "Eliminar opción",
+      "cannotDeleteChosen": "No puedes eliminar la opción elegida",
+      "addOption": "Añadir opción",
+      "lockedByBooking": "La opción elegida tiene una reserva registrada, así que la comparación queda bloqueada. Para elegir otra, elimina antes el registro de la reserva (y anúlala con el proveedor si hace falta).",
+      "manageBooking": "Gestionar reserva",
+      "addAnother": "Añade al menos otra opción para poder compararlas.",
+      "deleted": "Opción «{{title}}» eliminada",
+      "form": {
+        "editHeading": "Editar opción",
+        "newHeading": "Nueva opción",
+        "title": {
+          "transport": "Identificador",
+          "stay": "Alojamiento",
+          "activity": "Actividad"
+        },
+        "titlePlaceholder": {
+          "transport": "Ej. VY 6500",
+          "stay": "Ej. Hotel Villa Sarah",
+          "activity": "Ej. Tour privado en barco"
+        },
+        "provider": "Proveedor",
+        "providerPlaceholder": {
+          "transport": "Vueling, Trenitalia…",
+          "stay": "Booking, Airbnb…",
+          "activity": "GetYourGuide, operador local…"
+        },
+        "details": "Detalles",
+        "detailsPlaceholder": "Directo · Equipaje de mano",
+        "rating": "Valoración (0–5)",
+        "pricePerNight": "Precio por noche",
+        "pricePerPerson": "Precio por persona",
+        "link": "Enlace"
+      }
+    },
+    "editTrip": "Editar viaje",
+    "dayNumber": "Día {{n}}",
+    "panels": {
+      "label": "Paneles visibles",
+      "left": "Ruta y agenda",
+      "toggleLeft": "Mostrar u ocultar ruta y agenda",
+      "right": "Presupuesto",
+      "toggleRight": "Mostrar u ocultar presupuesto y alternativas",
+      "itinerary": "Itinerario",
+      "details": "Presupuesto y alternativas",
+      "resizeLeft": "Ajustar ancho de la agenda",
+      "resizeRight": "Ajustar ancho del presupuesto"
+    },
+    "map": {
+      "label": "Mapa de {{trip}}",
+      "fullRouteCaps": "RUTA COMPLETA",
+      "selectedDayCaps": "DÍA SELECCIONADO",
+      "selectedDay": "Día seleccionado",
+      "fullRoute": "Ruta completa",
+      "accommodation": "Alojamiento",
+      "departure": "Salida",
+      "departureAt": "Salida {{time}}"
+    },
+    "agenda": {
+      "modeLabel": "Modo de planificación",
+      "title": "Agenda diaria",
+      "addToDayLabel": "Añadir plan a este día",
+      "addPlan": "Añadir plan",
+      "previousDay": "Día anterior",
+      "nextDay": "Día siguiente",
+      "dayOf": "Día {{n}} de {{total}}",
+      "noDestination": "Sin destino asignado",
+      "usualTime": "Hora habitual; puedes fijarla editando la estancia",
+      "arrival": "Llegada · salió el {{date}} a las {{time}}",
+      "toDecide": "por decidir",
+      "free": "Gratis",
+      "moreOptions": "Más opciones",
+      "options": "Opciones",
+      "bookingAndPayments": "Reserva y pagos",
+      "viewOptions": "Ver opciones",
+      "addAnotherOption": "Añadir otra opción",
+      "approxTime": "hora aprox.",
+      "stayIn": "Alojamiento en {{place}}",
+      "freeDay": "Día libre",
+      "freeDayMessage": "Todavía no hay planes para este día.",
+      "addToItinerary": "Añadir al itinerario"
+    },
+    "route": {
+      "title": "Ruta y estancias",
+      "addStay": "Añadir estancia",
+      "dayTrip": "Excursión de un día",
+      "noDates": "Sin fechas todavía",
+      "optionsFor": "Opciones de {{name}}",
+      "editDestination": "Editar destino",
+      "removeFromRoute": "Quitar de la ruta",
+      "empty": "Ruta vacía",
+      "emptyMessage": "Añade el primer destino para empezar a trazar el viaje.",
+      "addDestination": "Añadir destino",
+      "scenarioHint": "La ruta es propia de «{{scenario}}»: los demás escenarios no cambian.",
+      "distanceFrom": "≈ {{km}} km desde {{place}}"
+    },
+    "details": {
+      "estimatedBudget": "Presupuesto estimado · {{scenario}}",
+      "budgetUsage": "Uso del presupuesto: {{percent}}",
+      "selectedPlan": "Plan seleccionado",
+      "close": "Cerrar detalle",
+      "when": "Cuándo",
+      "zones": "Zonas horarias",
+      "from": "Desde",
+      "to": "Hasta",
+      "where": "Dónde",
+      "detail": "Detalle",
+      "cost": "Coste",
+      "booking": "Reserva",
+      "stay": "Estancia",
+      "dates": "Fechas",
+      "perNight": "{{amount}}/noche",
+      "destination": "Destino",
+      "stays": "Estancias",
+      "none": "Ninguna",
+      "plans": "Planes",
+      "plansHere": "{{plans}} en este destino",
+      "elementOptions": "Opciones de este elemento",
+      "compareOptions": "Comparar {{options}}",
+      "stayOption": "Alojamiento · {{name}}"
+    }
+  },
+  "scenarios": {
+    "title": "Compara versiones del viaje",
+    "subtitleSingle": "Tu viaje tiene un único plan. Crea otro escenario solo si quieres valorar una versión distinta del viaje completo (otra ruta, otro ritmo, otro presupuesto).",
+    "subtitleMany": "Cada escenario es una versión independiente del viaje: su ruta, itinerario y presupuesto.",
+    "viewBudget": "Ver presupuesto",
+    "new": "Nuevo escenario",
+    "newHint": "En blanco o duplicando uno existente",
+    "active": "Activo",
+    "activeBadge": "ACTIVO",
+    "primary": "Principal",
+    "primaryScenario": "Escenario principal",
+    "noDescription": "Sin descripción",
+    "actionsFor": "Acciones de {{name}}",
+    "menu": {
+      "duplicate": "Duplicar",
+      "rename": "Renombrar",
+      "makePrimary": "Marcar como principal"
+    },
+    "perPerson": "{{amount}} por persona",
+    "vsPrimary": "{{amount}} frente al principal",
+    "baseline": "Base de comparación",
+    "underTarget": "{{amount}} por debajo del objetivo",
+    "overTarget": "{{amount}} por encima del objetivo",
+    "activate": "Activar",
+    "openInStudio": "Abrir en Trip Studio",
+    "compare": {
+      "kicker": "Comparación detallada",
+      "title": "Escenarios lado a lado",
+      "metric": "Métrica",
+      "route": "Ruta",
+      "stays": "Alojamientos",
+      "total": "Coste total",
+      "perPerson": "Por persona",
+      "margin": "Margen sobre el objetivo",
+      "confirmed": "Confirmado",
+      "destinations": "Destinos",
+      "nights": "Noches",
+      "activities": "Actividades",
+      "footnote": "Duplicar un escenario copia su ruta y sus planes, pero no las reservas ni los pagos confirmados."
+    },
+    "bar": {
+      "createAlternative": "Crear una alternativa a este plan",
+      "actions": "Acciones del escenario",
+      "duplicate": "Duplicar escenario",
+      "compare": "Comparar",
+      "activePerPerson": "Activo · {{amount}}/persona",
+      "versus": "frente a",
+      "deltaPerPerson": "{{delta}} · {{amount}}/persona",
+      "fullComparison": "Ver comparación completa",
+      "closeComparison": "Cerrar comparación"
+    }
+  },
+  "calendar": {
+    "scenarioLabel": "Escenario · {{total}}",
+    "addActivity": "Añadir actividad",
+    "viewLabel": "Vista del calendario",
+    "views": {
+      "day": "Día",
+      "three": "3 días",
+      "week": "Semana",
+      "month": "Mes"
+    },
+    "heading": {
+      "day": "Tu día, en detalle",
+      "three": "Próximos tres días",
+      "week": "Tu semana, de un vistazo"
+    },
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "today": "Hoy",
+    "tripStart": "Inicio del viaje",
+    "hideMap": "Ocultar mapa",
+    "showMap": "Mostrar mapa",
+    "dayCaps": "DÍA {{n}}",
+    "outsideTrip": "FUERA DEL VIAJE",
+    "legend": {
+      "food": "Comidas",
+      "hint": "Arrastra un plan para cambiar día u hora · doble clic en un hueco para crear"
+    },
+    "conflict": {
+      "title": "Conflicto de horario el {{date}}",
+      "message": "«{{first}}» termina a las {{end}} y «{{second}}» empieza a las {{start}}.",
+      "changeCheckIn": "Cambiar hora de check-in",
+      "changeCheckOut": "Cambiar hora de check-out",
+      "resolve": "Ajustar horarios",
+      "badge": "Conflicto"
+    },
+    "segment": {
+      "departure": "Sale {{time}} · llega {{date}}",
+      "arrival": "Llega {{time}} · salió {{date}}",
+      "through": "En camino"
+    },
+    "openDay": "Abrir el {{date}}",
+    "arrivesAt": "Llega {{time}} · {{title}}",
+    "resizeMap": "Ajustar ancho del mapa",
+    "locations": "UBICACIONES",
+    "spansDays": "Abarca varios días: edítalo para cambiar fechas u horas",
+    "toast": {
+      "moved": "Plan movido al {{date}}",
+      "outsideTrip": "Solo puedes mover planes dentro de las fechas del viaje"
+    }
+  },
+  "budget": {
+    "title": "Presupuesto del viaje",
+    "currencyButtonLabel": "Moneda del viaje: {{currency}}. Cambiar moneda y tipos de cambio",
+    "currencyButtonTitle": "Moneda del viaje y tipos de cambio",
+    "compareScenarios": "Comparar escenarios",
+    "addExpense": "Añadir gasto",
+    "scenario": "Escenario",
+    "currentCaps": "ACTUAL",
+    "target": {
+      "label": "Presupuesto objetivo",
+      "editLabel": "Editar presupuesto objetivo, ahora {{amount}}",
+      "optional": "Opcional: sirve para medir tu margen"
+    },
+    "cards": {
+      "total": "Coste total estimado",
+      "usage": "{{percent}} del presupuesto",
+      "confirmed": "Coste confirmado",
+      "confirmedToPay": "{{amount}} confirmados por pagar",
+      "paid": "Dinero pagado",
+      "paidOf": "De {{amount}} confirmados"
+    },
+    "strip": {
+      "setOne": "define uno para ver tu margen",
+      "available": "presupuesto disponible",
+      "over": "por encima del objetivo",
+      "confirmedUnpaid": "confirmado pendiente de pago",
+      "unconfirmed": "estimado sin confirmar",
+      "toPay": "total estimado sin desembolsar"
+    },
+    "distribution": {
+      "kicker": "Distribución",
+      "title": "¿En qué se va el presupuesto?",
+      "limits": "Límites",
+      "estimated": "Coste estimado",
+      "filterBy": "Filtrar gastos por {{category}}",
+      "noLimit": "Sin límite",
+      "limitFor": "Límite para {{category}}",
+      "exceeds": "Supera {{amount}}",
+      "limit": "Límite {{amount}}"
+    },
+    "payments": {
+      "title": "Próximos pagos confirmados",
+      "pending": "{{amount}} pendientes",
+      "markPaid": "Marcar como pagado",
+      "allClear": "Todo al día",
+      "allClearMessage": "No hay pagos pendientes en este escenario."
+    },
+    "expenses": {
+      "kicker": "Detalle",
+      "title": "Gastos del viaje",
+      "search": "Buscar gastos",
+      "category": "Categoría",
+      "allCategories": "Todas las categorías",
+      "status": "Estado",
+      "allStatuses": "Todos los estados",
+      "columns": {
+        "item": "Concepto",
+        "date": "Fecha",
+        "price": "Precio",
+        "qty": "Cant.",
+        "total": "Total",
+        "status": "Estado"
+      },
+      "changedAfterBooking": "El plan cambió después de reservar; cuenta el importe confirmado",
+      "planEstimate": "Plan: {{amount}}",
+      "confirmBooking": "Confirmar reserva",
+      "empty": "No hay gastos que coincidan con los filtros."
+    },
+    "currency": {
+      "eyebrow": "MONEDA DEL VIAJE",
+      "heading": "¿En qué moneda ves el presupuesto?",
+      "subtitle": "Los totales, el objetivo y los límites se muestran en esta moneda. Cada gasto conserva la moneda en que lo registraste.",
+      "label": "Moneda del viaje",
+      "current": "Actual",
+      "convertNotice": "El objetivo y los límites se convertirán a {{currency}} con los tipos de cambio de abajo.",
+      "rates": "Tipos de cambio",
+      "rateLabel": "Cuántos {{code}} vale 1 {{base}}",
+      "ratesHelp": "Todos los gastos están en {{currency}}. Si registras un gasto en otra moneda, podrás ajustar aquí su tipo de cambio."
+    }
+  }
+}

@@ -126,7 +126,39 @@ export function compactRange(start: ISODate, end: ISODate): string {
   return fmt({ day: 'numeric', month: 'short' }).formatRange(parseDate(start), parseDate(end));
 }
 
+/** Same as longDayLabel but as written mid-sentence (no forced capital): "viernes, 14 sept 2029". */
+export function sentenceDayLabel(date: ISODate): string {
+  return formatDate(date, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+}
+
 /** "September 2029" */
 export function monthLabel(date: ISODate): string {
   return capitalize(formatDate(date, { month: 'long', year: 'numeric' }));
+}
+
+/** Clock style per locale: en-US uses 12 h ("3:00 PM"), es-ES and ro-RO 24 h ("15:00"). */
+function hour12(): boolean {
+  return activeLocale() === 'en-US';
+}
+
+/** A stored "HH:mm" time shown in the active locale: "3:00 PM" or "15:00". */
+export function formatTime(time: TimeOfDay | null | undefined): string {
+  if (!time) return '';
+  const [h, m] = time.split(':').map(Number);
+  if (!Number.isFinite(h)) return time;
+  const d = new Date(2000, 0, 1, h, m || 0);
+  // 24 h clocks keep two-digit hours (09:05); 12 h ones don't (9:05 AM).
+  return fmt({ hour: hour12() ? 'numeric' : '2-digit', minute: '2-digit', hour12: hour12() }).format(d);
+}
+
+/** Hour label for time grids: "7 AM" or "07:00". */
+export function formatHour(hour: number): string {
+  const d = new Date(2000, 0, 1, hour, 0);
+  return hour12() ? fmt({ hour: 'numeric', hour12: true }).format(d) : fmt({ hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
+}
+
+/** A ratio (0.836) as a percentage in the active locale: "83.6%", "83,6 %". */
+export function formatPercent(ratio: number, maxDecimals = 0): string {
+  const locale = activeLocale();
+  return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: maxDecimals, minimumFractionDigits: maxDecimals }).format(ratio);
 }

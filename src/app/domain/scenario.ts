@@ -1,6 +1,6 @@
 import { activeLocale, t } from '../core/i18n/locale';
 import { plural } from '../core/i18n/plural';
-import { addDays, diffDays, durationLabel, eachDay, minutesToTime, timeToMinutes } from './dates';
+import { addDays, diffDays, durationLabel, eachDay, formatTime, minutesToTime, timeToMinutes } from './dates';
 import { uid } from './ids';
 import { arrivalFor, distanceKm, formatMinutes, realMinutes, zoneShortName } from './timezones';
 import { Day, Destination, ID, ISODate, ItineraryItem, Scenario, Stay, TimeOfDay, Trip } from './models';
@@ -328,9 +328,9 @@ export function itemTimeLabel(item: ItineraryItem): string {
   if (!item.startTime) return t('shared.allDay');
   if (endsOnLaterDay(item)) {
     const days = diffDays(item.date!, item.endDate!);
-    return `${item.startTime} → ${item.endTime ?? '?'} (+${plural(days, 'day')})`;
+    return `${formatTime(item.startTime)} → ${item.endTime ? formatTime(item.endTime) : '?'} (+${plural(days, 'day')})`;
   }
-  return item.endTime ? `${item.startTime}–${item.endTime}` : item.startTime;
+  return item.endTime ? `${formatTime(item.startTime)} – ${formatTime(item.endTime)}` : formatTime(item.startTime);
 }
 
 /** Real duration, accounting for time zones when both ends have one. */

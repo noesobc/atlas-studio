@@ -9,9 +9,11 @@ import {
   addMonths,
   diffDays,
   formatDate,
+  formatHour,
+  formatTime,
   isBetween,
-  longDayLabel,
   monthLabel,
+  sentenceDayLabel,
   minutesToTime,
   rangeLabel,
   shortDayLabel,
@@ -27,7 +29,7 @@ import { MapMarker, TripMapComponent } from '../../map/trip-map.component';
 import { IconComponent } from '../../shared/icon.component';
 import { ResizeHandleDirective } from '../../shared/resize-handle.directive';
 import { LAYOUT_DEFAULTS, LayoutPrefsService } from '../../core/layout-prefs.service';
-import { DayPipe, MoneyPipe, RangePipe, PluralPipe } from '../../shared/pipes';
+import { DayPipe, MoneyPipe, RangePipe, PluralPipe, TimePipe } from '../../shared/pipes';
 import { itemIcon } from '../../shared/ui-helpers';
 import { AtlasStore } from '../../state/atlas.store';
 import { PlannerActions } from '../planner/planner-actions.service';
@@ -42,7 +44,7 @@ const WEEK_COLUMN_MIN = 120;
 
 @Component({
   selector: 'app-calendar-page',
-  imports: [TranslocoPipe, PluralPipe, IconComponent, MoneyPipe, DayPipe, RangePipe, TripMapComponent, CdkDropListGroup, CdkDropList, CdkDrag, CdkScrollable, ResizeHandleDirective],
+  imports: [TimePipe, TranslocoPipe, PluralPipe, IconComponent, MoneyPipe, DayPipe, RangePipe, TripMapComponent, CdkDropListGroup, CdkDropList, CdkDrag, CdkScrollable, ResizeHandleDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './calendar.page.scss',
   templateUrl: './calendar.page.html',
@@ -166,7 +168,7 @@ export class CalendarPage {
 
   protected readonly hours = computed(() => {
     const { min, max } = this.hourRange();
-    return Array.from({ length: max - min }, (_, i) => `${String(min + i).padStart(2, '0')}:00`);
+    return Array.from({ length: max - min }, (_, i) => formatHour(min + i));
   });
 
   private readonly conflictIds = computed(() => new Set(this.store.conflicts().flatMap((c) => [c.first.id, c.second.id])));
@@ -295,7 +297,7 @@ export class CalendarPage {
         lat: item.location!.lat,
         lng: item.location!.lng,
         label: item.title,
-        sublabel: item.startTime,
+        sublabel: formatTime(item.startTime),
         active: item.id === this.selectedItemId(),
       });
     }
@@ -426,7 +428,7 @@ export class CalendarPage {
     const date = event.container.data;
     if (!this.canDropOn(date) || date === event.previousContainer.data) return;
     this.store.moveItem(event.item.data, date);
-    this.toast.show(t('calendar.toast.moved', { date: longDayLabel(date) }));
+    this.toast.show(t('calendar.toast.moved', { date: sentenceDayLabel(date) }));
   }
 
   private canDropOn(date: ISODate): boolean {

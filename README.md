@@ -52,16 +52,15 @@ src/assets/i18n/
 
 ## Internationalization
 
-English is the base language. Texts are managed with [Transloco](https://jsverse.gitbook.io/transloco):
+The app is available in **English** (base language), **Spanish** and **Romanian**, managed with [Transloco](https://jsverse.gitbook.io/transloco).
 
-- **Texts**: `src/assets/i18n/en.json`, with keys per screen: `home.*`, `trips.*`, `studio.*`, `scenarios.*`, `calendar.*`, `budget.*` and `shared.*` (navigation, dialogs, forms, labels, plurals). Templates use the `transloco` pipe; code outside templates (store, toasts, domain labels) uses `t()` from `core/i18n/locale.ts`. Templates contain no hard-coded UI text.
-- **Plurals**: `plural()` and the `plural` pipe (`core/i18n/plural.ts`) pick the form with `Intl.PluralRules` for the active locale and read it from `shared.plural.<key>.<category>` (`one`, `other`, and `few` for languages that need it).
-- **Formatting**: numbers, money and dates use the active locale (`en-US`: `$4,270`, `Jul 16, 2027`, `Jul 16 – 26, 2027`). Times stay in 24-hour `HH:mm`.
-- **Adding a language** (e.g. Spanish or Romanian):
-  1. Copy `en.json` to `src/assets/i18n/es.json` (or `ro.json`) and translate the values. Add the `few` form under `shared.plural.*` for Romanian.
-  2. Add the language and its locale to `LANGUAGES` in `src/app/core/i18n/locale.ts` (`es: 'es-ES'`, `ro: 'ro-RO'`).
-  3. Switch with `TranslocoService.setActiveLang('es')`. English ships in the bundle; other languages are loaded from `assets/i18n/` when activated, and the formatting pipes follow the active language.
+- **Choosing the language**: the selector sits under the user profile in the sidebar (also when the sidebar is collapsed; keyboard: Tab, Enter, arrow keys, Escape). The first language is the saved choice, otherwise the browser's language if it is English, Spanish or Romanian, otherwise English. The choice is saved in `localStorage` and sets `<html lang>`. Switching applies at once, without reloading.
+- **Texts**: `src/assets/i18n/en.json`, `es.json` and `ro.json`, with the same keys per screen: `home.*`, `trips.*`, `studio.*`, `scenarios.*`, `calendar.*`, `budget.*` and `shared.*`. Templates use the `transloco` pipe; code outside templates (store, toasts, domain labels) uses `t()` from `core/i18n/locale.ts`. A unit test checks that the three files have exactly the same keys and parameters, and that Romanian uses comma-below ș/ț.
+- **Plurals**: `plural()` and the `plural` pipe pick the form with `Intl.PluralRules` and read it from `shared.plural.<key>.{one,few,other}`. Romanian uses all three (`1 noapte`, `3 nopți`, `20 de nopți`); in English and Spanish `few` repeats `other`.
+- **Formatting** follows the active locale: `en-US` → `$4,270`, `Jul 16, 2027`, `3:00 PM`; `es-ES` → `4270 €`, `16 jul 2027`, `15:00`; `ro-RO` → `4.270 EUR`, `16 iul. 2027`, `15:00`. The active language is a signal, so templates, computed values and the document title update immediately.
+- **Loading**: English ships in the bundle; Spanish and Romanian are fetched from `assets/i18n/` the first time they are used.
+- **Adding another language**: add `src/assets/i18n/<lang>.json` with the same keys, then register it with its locale in `LANGUAGES` and its own name in `LANGUAGE_NAMES` (`core/i18n/locale.ts`).
 
-Sample trips are data, not UI, so they are written in English in `data/seed.ts`. Installs that still had the earlier Spanish samples get the English ones once (seed v4); the user's own trips are left untouched.
+Sample trips are data, not UI, so they stay in English (whatever the interface language) in `data/seed.ts`. Installs that still had the earlier Spanish samples get the English ones once (seed v4); the user's own trips are left untouched.
 
 The design follows the Figma Make prototype (*Atlas Studio Travel Planner*): night blue `#17324D`, teal `#18A999`, sand `#E8D9BD` and ivory `#F7F5F0`, with DM Sans and Manrope.

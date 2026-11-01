@@ -1,7 +1,8 @@
-import { t } from './core/i18n/locale';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { LanguageService } from './core/i18n/language.service';
+import { Language, LANGUAGE_NAMES, t } from './core/i18n/locale';
 import { ToastService } from './core/toast.service';
 import { DialogService } from './shared/dialog/dialog.service';
 import { ClickOutsideDirective } from './shared/click-outside.directive';
@@ -34,6 +35,15 @@ export class App {
   protected readonly query = signal('');
   protected readonly searchOpen = signal(false);
   protected readonly userMenu = signal(false);
+  protected readonly languageMenu = signal(false);
+  protected readonly languages = inject(LanguageService);
+  /** Each language is listed by its own name, so anyone can find theirs. */
+  protected readonly languageName = (lang: Language) => LANGUAGE_NAMES[lang];
+
+  protected async setLanguage(lang: Language): Promise<void> {
+    this.languageMenu.set(false);
+    await this.languages.use(lang, { remember: true });
+  }
   protected readonly highlighted = signal(0);
   protected readonly resultsOpen = computed(() => this.searchOpen() && this.query().trim().length > 1);
 
