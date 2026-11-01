@@ -1,0 +1,102 @@
+import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ID, Scenario } from '../../domain/models';
+import { DirtyAware } from '../../shared/dialog/close-guard';
+import { ModalComponent } from '../../shared/dialog/modal.component';
+import { IconComponent } from '../../shared/icon.component';
+import { AtlasStore } from '../../state/atlas.store';
+import { PluralPipe } from '../../shared/pipes';
+
+export interface ScenarioFormData {
+  /** Rename mode when present. */
+  scenario?: Scenario;
+  /** Preselect duplication of this scenario. */
+  duplicateOf?: ID;
+}
+
+@Component({
+  selector: 'app-scenario-form-dialog',
+  imports: [PluralPipe, ReactiveFormsModule, ModalComponent, IconComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './planner-forms.scss',
+  template: `
+    <app-modal
+      [eyebrow]="data.scenario ? 'RENOMBRAR' : 'NUEVO ESCENARIO'"
+      [heading]="data.scenario ? data.scenario.name : 'Crea otra versión del viaje'"
+      [subtitle]="data.scenario ? '' : 'Cada escenario tiene su propia ruta, itinerario y presupuesto.'"
+    >
+      <form [formGroup]="form" (ngSubmit)="save()">
+        @if (!data.scenario) {
+          <div class="option-grid">
+            <button type="button" [class.active]="source() === ''" (click)="source.set('')">
+              <strong>En blanco</strong><small>Empieza desde cero</small>
+            </button>
+            @for (s of trip.scenarios; track s.id) {
+              <button type="button" [class.active]="source() === s.id" (click)="pickSource(s)">
+                <strong>Duplicar {{ s.name }}</strong><small>{{ s.items.length | plural: 'plan' }} · {{ s.destinations.length | plural: 'destination' }}</small>
+              </button>
+            }
+          </div>
+          @if (source()) {
+            <p class="notice"><app-icon name="info" /> Las reservas y pagos confirmados no se duplican: el nuevo escenario empieza con todo «estimado».</p>
+          }
+        }
+        <label class="field">
+          Nombre
+          <input formControlName="name" name="name" autocomplete="off" placeholder="Ej. Escapada corta" />
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <span class="field-error">Ponle un nombre</span>
+          }
+        </label>
+        <label class="field">Descripción<input formControlName="description" name="description" autocomplete="off" placeholder="¿Qué lo hace diferente?" /></label>
+        <div class="form-actions">
+          <button type="button" class="secondary-button" (click)="ref.close()">Cancelar</button>
+          <button type="submit" class="primary-button">{{ data.scenario ? 'Guardar' : source() ? 'Duplicar' : 'Crear escenario' }}</button>
+        </div>
+      </form>
+    </app-modal>
+  `,
+})
+export class ScenarioFormDialog implements DirtyAware {
+  /** Used by DialogService to confirm before discarding unsaved input. */
+  isDirty(): boolean {
+    return this.form.dirty || this.source() !== (this.data.duplicateOf ?? '');
+  }
+
+  private readonly store = inject(AtlasStore);
+  protected readonly ref = inject(DialogRef);
+  protected readonly data = inject<ScenarioFormData>(DIALOG_DATA);
+  private readonly fb = inject(FormBuilder);
+  protected readonly trip = this.store.currentTrip()!;
+
+  protected readonly source = signal<ID>(this.data.duplicateOf ?? '');
+
+  protected readonly form = this.fb.nonNullable.group({
+    name: [this.data.scenario?.name ?? this.initialName(), Validators.required],
+    description: [this.data.scenario?.description ?? ''],
+  });
+
+  private initialName(): string {
+    const src = this.trip.scenarios.find((s) => s.id === this.data.duplicateOf);
+    return src ? `${src.name} (copia)` : '';
+  }
+
+  protected pickSource(s: Scenario): void {
+    this.source.set(s.id);
+    if (!this.form.controls.name.dirty) this.form.controls.name.setValue(`${s.name} (copia)`);
+    if (!this.form.controls.description.dirty) this.form.controls.description.setValue(s.description);
+  }
+
+  protected save(): void {
+    this.form.markAllAsTouched();
+    if (this.form.invalid) return;
+    const { name, description } = this.form.getRawValue();
+    if (this.data.scenario) this.store.renameScenario(this.data.scenario.id, name, description);
+    else if (this.source()) {
+      this.store.duplicateScenario(this.source(), name);
+      if (description) this.store.renameScenario(this.store.activeScenario()!.id, name, description);
+    } else this.store.createScenario(name.trim(), description);
+    this.ref.close(true);
+  }
+}

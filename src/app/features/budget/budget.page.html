@@ -1,0 +1,272 @@
+@let trip = store.currentTrip()!;
+<section class="budget-page page">
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">{{ trip.name }} · {{ trip.travelers | plural: 'traveler' }}</span>
+      <h1 class="page-title">Presupuesto del viaje</h1>
+      <p class="page-subtitle">{{ trip.startDate | range: trip.endDate }} · {{ days() | plural: 'day' }}</p>
+    </div>
+    <div class="heading-actions">
+      <button
+        type="button"
+        class="secondary-button currency-button"
+        (click)="openCurrency()"
+        [attr.aria-label]="'Moneda del viaje: ' + trip.currency + '. Cambiar moneda y tipos de cambio'"
+        title="Moneda del viaje y tipos de cambio"
+      >
+        <app-icon name="coin" /> {{ trip.currency }}
+      </button>
+      <a class="secondary-button" [routerLink]="['/trips', trip.id, 'scenarios']"><app-icon name="layers" /> {{ trip.scenarios.length > 1 ? 'Comparar escenarios' : 'Escenarios' }}</a>
+      <button class="primary-button collapse-mobile" (click)="planner.addExpense()"><app-icon name="plus" /> Añadir gasto</button>
+    </div>
+  </div>
+
+  @if (trip.scenarios.length > 1) {
+  <div class="scenario-strip">
+    <span class="strip-label">Escenario</span>
+    @for (s of trip.scenarios; track s.id) {
+      <button class="scenario" [class.active]="s.id === trip.activeScenarioId" (click)="store.setActiveScenario(s.id)">
+        {{ s.name }}
+        @if (s.id === trip.activeScenarioId) {
+          <small>ACTUAL</small>
+        }
+      </button>
+    }
+  </div>
+  }
+
+  @if (summary(); as s) {
+    <div class="finance-cards">
+      <article class="finance-card">
+        <div class="finance-icon"><app-icon name="wallet" /></div>
+        <span>Presupuesto objetivo</span>
+        @if (editingTarget()) {
+          <input
+            #target
+            class="target-input"
+            type="number"
+            name="target"
+            inputmode="decimal"
+            autocomplete="off"
+            min="0"
+            [value]="s.target"
+            (keydown.enter)="saveTarget(target.valueAsNumber)"
+            (keydown.escape)="editingTarget.set(false)"
+            (blur)="saveTarget(target.valueAsNumber)"
+            aria-label="Presupuesto objetivo"
+          />
+        } @else {
+          @if (s.target > 0) {
+            <button type="button" class="editable" (click)="editingTarget.set(true)" [attr.aria-label]="'Editar presupuesto objetivo, ahora ' + (s.target | money: trip.currency)">{{ s.target | money: trip.currency }} <app-icon name="edit" /></button>
+          } @else {
+            <button type="button" class="editable undefined-target" (click)="editingTarget.set(true)">Define un objetivo <app-icon name="edit" /></button>
+          }
+        }
+        <small>{{ s.target > 0 ? (s.target / trip.travelers | money: trip.currency) + ' por persona' : 'Opcional: sirve para medir tu margen' }}</small>
+      </article>
+
+      @let hasTarget = s.target > 0;
+      <article class="finance-card" [class.over-budget]="hasTarget && s.available < 0">
+        <div class="finance-icon"><app-icon name="compare" /></div>
+        <span>Coste total estimado</span>
+        <strong>{{ s.total | money: trip.currency }}</strong>
+        <small>
+          @if (!hasTarget) {
+            Sin objetivo · <button type="button" class="link-button" (click)="editingTarget.set(true)">Define un objetivo</button>
+          } @else if (s.available < 0) {
+            {{ -s.available | money: trip.currency }} por encima del objetivo
+          } @else {
+            {{ (s.usage * 100).toFixed(1).replace('.', ',') }}% del presupuesto
+          }
+        </small>
+        @if (hasTarget) {
+          <div class="progress" [class.over]="s.available < 0"><i [style.width.%]="s.usage * 100 > 100 ? 100 : s.usage * 100"></i></div>
+        }
+      </article>
+
+      <article class="finance-card">
+        <div class="finance-icon"><app-icon name="ticket" /></div>
+        <span>Coste confirmado</span>
+        <strong>{{ s.confirmed | money: trip.currency }}</strong>
+        <small>{{ s.pendingConfirmed | money: trip.currency }} confirmados por pagar</small>
+      </article>
+
+      <article class="finance-card">
+        <div class="finance-icon"><app-icon name="check" /></div>
+        <span>Dinero pagado</span>
+        <strong>{{ s.paid | money: trip.currency }}</strong>
+        <small>De {{ s.confirmed | money: trip.currency }} confirmados</small>
+      </article>
+    </div>
+
+    <div class="balance-strip">
+      @if (s.target <= 0) {
+        <span><b>Sin objetivo</b> define uno para ver tu margen</span>
+      } @else if (s.available >= 0) {
+        <span><b>{{ s.available | money: trip.currency }}</b> presupuesto disponible</span>
+      } @else {
+        <span class="over"><b>{{ -s.available | money: trip.currency }}</b> por encima del objetivo</span>
+      }
+      <i></i>
+      <span><b>{{ s.pendingConfirmed | money: trip.currency }}</b> confirmado pendiente de pago</span>
+      <i></i>
+      <span><b>{{ s.unconfirmed | money: trip.currency }}</b> estimado sin confirmar</span>
+      <span class="balance-total"><b>{{ s.total - s.paid | money: trip.currency }}</b> total estimado sin desembolsar</span>
+    </div>
+
+    <div class="budget-main-grid">
+      <article class="card distribution">
+        <div class="section-card-head">
+          <div>
+            <span class="kicker">Distribución</span>
+            <h2>¿En qué se va el presupuesto?</h2>
+          </div>
+          <button class="ghost-button" (click)="editingLimits.set(!editingLimits())">
+            <app-icon name="edit" /> {{ editingLimits() ? 'Listo' : 'Límites' }}
+          </button>
+        </div>
+        <div class="distribution-body">
+          <div class="big-donut" [style.background]="donut()">
+            <div>
+              <strong>{{ s.total | money: trip.currency }}</strong>
+              <span>Coste estimado</span>
+            </div>
+          </div>
+          <div class="category-list">
+            @for (row of categoryRows(); track row.category) {
+              <div class="category-row" [class.over]="row.over" [class.active]="categoryFilter() === row.category">
+                <button
+                  type="button"
+                  class="cat-name"
+                  [attr.aria-pressed]="categoryFilter() === row.category"
+                  [title]="'Filtrar gastos por ' + categoryLabels[row.category]"
+                  (click)="categoryFilter.set(categoryFilter() === row.category ? 'all' : row.category)"
+                >
+                  <i [class]="'cat-' + row.category"></i>{{ categoryLabels[row.category] }}
+                </button>
+                <div class="bar">
+                  <i [class]="'cat-' + row.category" [style.width.%]="row.share"></i>
+                </div>
+                <b>{{ row.value | money: trip.currency }}</b>
+                <small>{{ row.share }}%</small>
+                @if (editingLimits()) {
+                  <input
+                    class="limit-input"
+                    type="number"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    [name]="'limit-' + row.category"
+                    min="0"
+                    placeholder="Sin límite"
+                    [value]="row.limit ?? ''"
+                    (click)="$event.stopPropagation()"
+                    (change)="setLimit(row.category, $any($event.target).value)"
+                    [attr.aria-label]="'Límite para ' + categoryLabels[row.category]"
+                  />
+                } @else if (row.limit !== undefined) {
+                  <em [class.over]="row.over">{{ row.over ? 'Supera' : 'Límite' }} {{ row.limit | money: trip.currency }}</em>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </article>
+
+      <section class="card payments" aria-label="Próximos pagos confirmados">
+        <div class="section-card-head">
+          <div>
+            <span class="kicker">Próximos pagos confirmados</span>
+            <h2>{{ s.pendingConfirmed | money: trip.currency }} pendientes</h2>
+          </div>
+          <span class="count">{{ store.pending().length | plural: 'payment' }}</span>
+        </div>
+        @for (p of store.pending().slice(0, 5); track p.payment.id) {
+          <div class="payment-row">
+            <div class="payment-icon"><app-icon [name]="categoryIcons[p.category]" /></div>
+            <div>
+              <strong>{{ p.title }}</strong>
+              <span>{{ p.payment.concept }} · {{ p.reservation.provider }}</span>
+            </div>
+            <div class="payment-amount">
+              <b>{{ p.payment.amount.amount | money: p.payment.amount.currency }}</b>
+              <small>{{ p.payment.dueLabel || (p.payment.dueDate ? (p.payment.dueDate | day: 'dayMonth') : 'Sin fecha') }}</small>
+            </div>
+            <button class="pay-button" (click)="store.markPaid(p.payment.id)" title="Marcar como pagado" aria-label="Marcar como pagado"><app-icon name="check" /></button>
+          </div>
+        } @empty {
+          <div class="empty-state small">
+            <strong>Todo al día</strong>
+            No hay pagos pendientes en este escenario.
+          </div>
+        }
+      </section>
+    </div>
+
+    <article class="card expenses-section">
+      <div class="section-card-head">
+        <div>
+          <span class="kicker">Detalle</span>
+          <h2>Gastos del viaje <small>{{ filteredLines().length | plural: 'concept' }}</small></h2>
+        </div>
+        <div class="expense-tools">
+          <label class="search">
+            <app-icon name="search" />
+            <input type="search" name="q" autocomplete="off" aria-label="Buscar gastos" placeholder="Buscar…" [value]="query()" (input)="query.set($any($event.target).value)" />
+          </label>
+          <select [value]="categoryFilter()" (change)="categoryFilter.set($any($event.target).value)" aria-label="Categoría">
+            <option value="all">Todas las categorías</option>
+            @for (c of categories; track c) {
+              <option [value]="c">{{ categoryLabels[c] }}</option>
+            }
+          </select>
+          <select [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)" aria-label="Estado">
+            <option value="all">Todos los estados</option>
+            <option value="estimated">Estimado</option>
+            <option value="reserved">Reservado</option>
+            <option value="paid">Pagado</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="expense-table">
+        <div class="expense-tr expense-th">
+          <span>Concepto</span><span>Fecha</span><span>Precio</span><span>Cant.</span><span>Total</span><span>Estado</span><span></span>
+        </div>
+        @for (l of filteredLines(); track l.targetId) {
+          <div class="expense-tr" (click)="openLine(l)" tabindex="0" (keydown.enter)="openLine(l)">
+            <span class="concept">
+              <i class="expense-avatar tile" [class]="l.category"><app-icon [name]="categoryIcons[l.category]" /></i>
+              <b>{{ l.title }}</b>
+              <small>{{ categoryLabels[l.category] }}</small>
+            </span>
+            <span>{{ l.dateLabel }}</span>
+            <span>{{ l.unit.amount | money: l.unit.currency : true }}</span>
+            <span>{{ l.quantityLabel }}</span>
+            <span class="total-cell">
+              <strong>{{ l.totalBase | money: trip.currency }}</strong>
+              @if (l.total.currency !== trip.currency) {
+                <small>{{ l.total.amount | money: l.total.currency }}</small>
+              }
+              @if (l.reservation && differs(l)) {
+                <small class="estimate-note" title="El plan cambió después de reservar; cuenta el importe confirmado">Plan: {{ l.estimateBase | money: trip.currency }}</small>
+              }
+            </span>
+            <span><em class="badge" [class]="l.status">{{ statusLabels[l.status] }}</em></span>
+            <span class="row-menu" (click)="$event.stopPropagation()" (appClickOutside)="menuFor() === l.targetId && menuFor.set(null)">
+              <button class="icon-button plain" (click)="menuFor.set(menuFor() === l.targetId ? null : l.targetId)" [attr.aria-label]="'Opciones de ' + l.title" aria-haspopup="menu" [attr.aria-expanded]="menuFor() === l.targetId"><app-icon name="dots" /></button>
+              @if (menuFor() === l.targetId) {
+                <div class="menu" appMenu [attr.aria-label]="'Opciones de ' + l.title" (click)="menuFor.set(null)">
+                  <button (click)="openLine(l)"><app-icon name="edit" /> Editar</button>
+                  <button (click)="planner.booking(l.targetType, l.targetId)"><app-icon name="ticket" /> {{ l.reservation ? 'Reserva y pagos' : 'Confirmar reserva' }}</button>
+                  <button class="danger" (click)="removeLine(l)"><app-icon name="trash" /> Eliminar</button>
+                </div>
+              }
+            </span>
+          </div>
+        } @empty {
+          <div class="empty-row">No hay gastos que coincidan con los filtros.</div>
+        }
+      </div>
+    </article>
+  }
+</section>

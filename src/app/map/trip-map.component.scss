@@ -1,0 +1,261 @@
+.trip-map {
+  position: relative;
+  // Keep Leaflet panes (z-index 400+) inside the map so page menus stay on top.
+  isolation: isolate;
+  display: block;
+  overflow: hidden;
+  background: #d9e8e5;
+  min-height: 240px;
+}
+
+.trip-map-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.trip-map-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  color: #356b68;
+  background: linear-gradient(125deg, #dbeae7, #c7dcd9);
+  z-index: 1;
+}
+
+// Pins drawn by Leaflet (outside Angular's view, hence no encapsulation)
+.atlas-pin-wrap {
+  background: none;
+  border: 0;
+}
+
+.atlas-pin {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  transition: opacity 0.2s ease;
+  cursor: pointer;
+
+  .pin-dot {
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+    background: var(--navy);
+    color: white;
+    border: 3px solid white;
+    box-shadow: 0 4px 10px #17324d3b;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font: 700 11px var(--font-body);
+    transition:
+      transform 0.2s ease,
+      background-color 0.2s ease,
+      box-shadow 0.2s ease;
+
+    &.poi {
+      border-radius: 7px;
+      background: #fff4df;
+      color: #7d5c33;
+      border-width: 2px;
+      font-size: 11px;
+    }
+
+    &.stay {
+      background: #f4ecde;
+      color: #7d5c33;
+      font-size: 13px;
+    }
+  }
+
+  label {
+    font: 700 11px var(--font-body);
+    color: var(--ink);
+    background: white;
+    padding: 5px 7px;
+    border-radius: 6px;
+    box-shadow: 0 3px 8px #17324d1f;
+    cursor: pointer;
+
+    small {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+  }
+
+  &.poi label {
+    background: #fffaf1;
+  }
+
+  &.active {
+    .pin-dot {
+      background: var(--teal-700);
+      color: white;
+      transform: scale(1.18);
+      box-shadow: 0 0 0 6px #18a9992e, 0 5px 12px #17324d35;
+    }
+    label {
+      color: var(--teal-700);
+    }
+  }
+
+  &.muted {
+    opacity: 0.35;
+    filter: grayscale(0.4);
+  }
+}
+
+// Fewer, smaller labels when zoomed out; hovering or selecting a pin always shows its label.
+.trip-map[data-zoom='mid'] .atlas-pin {
+  label {
+    font-size: 11px;
+    padding: 3px 6px;
+  }
+  small {
+    display: none;
+  }
+  &.poi:not(.active):not(:hover) label,
+  &.stay:not(.active):not(:hover) label {
+    display: none;
+  }
+}
+
+.trip-map[data-zoom='far'] .atlas-pin {
+  .pin-dot {
+    width: 20px;
+    height: 20px;
+    flex-basis: 20px;
+    border-width: 2px;
+    font-size: 11px;
+  }
+  &.poi .pin-dot,
+  &.stay .pin-dot {
+    width: 16px;
+    height: 16px;
+    flex-basis: 16px;
+    font-size: 11px;
+  }
+  &:not(.active):not(:hover) label {
+    display: none;
+  }
+  small {
+    display: none;
+  }
+}
+
+.atlas-pin:hover {
+  position: relative;
+  z-index: 1;
+}
+
+// Zoom control styled like the prototype's map-controls
+.trip-map .leaflet-control-zoom {
+  border: 0 !important;
+  border-radius: 8px !important;
+  overflow: hidden;
+  box-shadow: 0 5px 14px #17324d20 !important;
+  margin: 14px 14px 0 0 !important;
+
+  a {
+    width: 34px !important;
+    height: 31px !important;
+    line-height: 31px !important;
+    color: var(--ink) !important;
+    font-size: 18px !important;
+    border-bottom-color: var(--line) !important;
+  }
+}
+
+// Overlays projected into the map
+.map-overlay-label {
+  position: absolute;
+  z-index: 500;
+  left: 14px;
+  top: 14px;
+  background: #ffffffee;
+  border: 1px solid #e2e7e3;
+  border-radius: 9px;
+  padding: 8px 10px;
+  box-shadow: 0 4px 13px #17324d16;
+  pointer-events: none;
+
+  span,
+  strong {
+    display: block;
+  }
+  span {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--teal-700);
+    font-weight: 700;
+  }
+  strong {
+    font-size: 12px;
+    margin-top: 2px;
+  }
+}
+
+.map-overlay-toggle {
+  position: absolute;
+  z-index: 500;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  display: flex;
+  background: white;
+  padding: 3px;
+  border-radius: 9px;
+  box-shadow: 0 5px 16px #17324d26;
+  white-space: nowrap;
+
+  button {
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 7px;
+    font-size: 11px;
+
+    &.active {
+      background: var(--navy);
+      color: white;
+    }
+  }
+}
+
+// Previews (cards, hero): pins only, no labels or chrome.
+.trip-map.preview {
+  .atlas-pin label {
+    display: none;
+  }
+
+  .leaflet-container {
+    cursor: inherit;
+  }
+
+  // Quieter basemap so the route reads at a glance.
+  .leaflet-tile-pane {
+    filter: saturate(0.35) brightness(1.06) contrast(0.88);
+  }
+
+  .atlas-pin .pin-dot {
+    transform: scale(0.8);
+  }
+}
+
+.preview-attribution {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 500;
+  padding: 1px 5px;
+  font-size: 9px;
+  line-height: 1.4;
+  color: #33475b;
+  background: #ffffffc7;
+  border-top-left-radius: 4px;
+  pointer-events: none;
+}

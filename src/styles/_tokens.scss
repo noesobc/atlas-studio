@@ -1,0 +1,45 @@
+// Atlas Studio design tokens (from the Figma Make prototype)
+:root {
+  --navy: #17324d;
+  --navy-700: #25425d;
+  --navy-900: #102b43;
+  --teal: #18a999;
+  --teal-600: #0e6159;
+  --teal-700: #11736a;
+  --sand: #e8d9bd;
+  --sand-600: #d8bc88;
+  --ivory: #f7f5f0;
+  --ink: #19334b;
+  --muted: #5f6e7c;
+  --line: #e8e8e2;
+  --white: #fff;
+  --pale: #f1f6f5;
+  --page: #faf9f6;
+  --surface: #fff;
+  --surface-muted: #f4f5f1;
+  --danger: #a94a3a;
+  --danger-soft: #f6e8e4;
+  --warning: #d68b3e;
+  --warning-soft: #fff8ed;
+  --focus: #11736a;
+
+  // Category palette (budget / calendar)
+  --cat-transport: var(--navy);
+  --cat-stay: #d9be8d;
+  --cat-activity: var(--teal);
+  --cat-food: #87bccc;
+  --cat-other: #d9d9d0;
+
+  --shadow-sm: 0 2px 10px #17324d0a;
+  --shadow-md: 0 12px 32px #17324d12;
+  --radius-sm: 8px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+
+  --font-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Manrope', 'DM Sans', system-ui, sans-serif;
+
+  --sidebar-width: 220px;
+  --sidebar-collapsed: 76px;
+}

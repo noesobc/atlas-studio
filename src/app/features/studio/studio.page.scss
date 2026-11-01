@@ -1,0 +1,131 @@
+.trip-heading .eyebrow {
+  display: flex;
+  align-items: center;
+}
+
+.primary-flag {
+  opacity: 1 !important;
+  cursor: default !important;
+  color: #7d5c33;
+
+  .icon {
+    --icon-fill: #e9c76f;
+    color: #8a6a1c;
+  }
+}
+
+.view-toggles {
+  display: flex;
+  gap: 6px;
+}
+
+.workspace {
+  --left-w: 380px;
+  --right-w: 380px;
+  position: relative;
+  height: calc(100vh - 176px);
+  min-height: 570px;
+  display: grid;
+  grid-template-columns: var(--left-w) minmax(0, 1fr) var(--right-w);
+  background: white;
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 14px 14px;
+  overflow: hidden;
+  box-shadow: 0 12px 35px #23374d0b;
+}
+
+.itinerary-panel,
+.details-panel {
+  padding: 20px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #cad4d1 transparent;
+}
+
+.itinerary-panel {
+  border-right: 1px solid var(--line);
+}
+
+.workspace.hide-left {
+  grid-template-columns: minmax(0, 1fr) var(--right-w);
+}
+.workspace.hide-right {
+  grid-template-columns: var(--left-w) minmax(0, 1fr);
+}
+.workspace.hide-left.hide-right {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.handle-left {
+  left: var(--left-w);
+}
+.handle-right {
+  left: calc(100% - var(--right-w));
+}
+
+.details-panel {
+  border-left: 1px solid var(--line);
+}
+
+.map-panel {
+  height: 100%;
+}
+
+@media (max-width: 1200px) {
+  .handle-left,
+  .handle-right {
+    display: none;
+  }
+  .workspace.hide-left,
+  .workspace.hide-left.hide-right {
+    grid-template-columns: 1fr;
+  }
+  .workspace,
+  .workspace.hide-right {
+    grid-template-columns: 300px 1fr;
+    height: auto;
+    min-height: 0;
+  }
+  .itinerary-panel {
+    height: 640px;
+  }
+  .details-panel {
+    grid-column: 1 / -1;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 28px;
+  }
+}
+
+@media (max-width: 900px) {
+  .workspace,
+  .workspace.hide-right {
+    grid-template-columns: 280px 1fr;
+  }
+  .details-panel {
+    display: block;
+  }
+}
+
+@media (max-width: 760px) {
+  .workspace {
+    display: flex;
+    flex-direction: column;
+    border-radius: 0 0 12px 12px;
+  }
+  .map-panel {
+    height: 320px;
+    order: -1;
+  }
+  .itinerary-panel {
+    height: auto;
+    border: 0;
+  }
+  .heading-actions .secondary-button:not(.primary-flag),
+  .view-toggles {
+    display: none;
+  }
+}

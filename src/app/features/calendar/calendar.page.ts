@@ -1,0 +1,449 @@
+import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
+import { CdkScrollable } from '@angular/cdk/scrolling';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { budgetLines, LINE_STATUS_LABELS } from '../../domain/budget';
+import {
+  addDays,
+  addMonths,
+  diffDays,
+  formatDate,
+  isBetween,
+  minutesToTime,
+  rangeLabel,
+  shortDayLabel,
+  startOfMonth,
+  startOfWeek,
+  timeToMinutes,
+  today,
+} from '../../domain/dates';
+import { ID, ISODate, ItineraryItem } from '../../domain/models';
+import { endsOnLaterDay, itemTimeLabel, itemZoneLabel, StayEvent, stayEventAsItem, stayEvents, tripCountries } from '../../domain/scenario';
+import { ToastService } from '../../core/toast.service';
+import { MapMarker, TripMapComponent } from '../../map/trip-map.component';
+import { IconComponent } from '../../shared/icon.component';
+import { ResizeHandleDirective } from '../../shared/resize-handle.directive';
+import { LAYOUT_DEFAULTS, LayoutPrefsService } from '../../core/layout-prefs.service';
+import { DayPipe, MoneyPipe, RangePipe, PluralPipe } from '../../shared/pipes';
+import { itemIcon } from '../../shared/ui-helpers';
+import { AtlasStore } from '../../state/atlas.store';
+import { PlannerActions } from '../planner/planner-actions.service';
+import { initialQueryParams, syncQueryParams } from '../../shared/query-state';
+import { DaySegment, layoutDay, offsetToTime, PositionedEvent } from './calendar-layout';
+
+type View = 'day' | 'three' | 'week' | 'month';
+
+const HOUR_PX = 52;
+/** Narrowest readable day column in week view. */
+const WEEK_COLUMN_MIN = 120;
+
+@Component({
+  selector: 'app-calendar-page',
+  imports: [PluralPipe, IconComponent, MoneyPipe, DayPipe, RangePipe, TripMapComponent, CdkDropListGroup, CdkDropList, CdkDrag, CdkScrollable, ResizeHandleDirective],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './calendar.page.scss',
+  templateUrl: './calendar.page.html',
+})
+export class CalendarPage {
+  protected readonly store = inject(AtlasStore);
+  protected readonly planner = inject(PlannerActions);
+  private readonly toast = inject(ToastService);
+  protected readonly layout = inject(LayoutPrefsService);
+  protected readonly defaults = LAYOUT_DEFAULTS;
+  private readonly layoutEl = viewChild.required<ElementRef<HTMLElement>>('layoutEl');
+
+  protected readonly hourPx = HOUR_PX;
+  protected readonly statusLabels = LINE_STATUS_LABELS;
+  protected readonly icon = itemIcon;
+  protected readonly timeLabel = itemTimeLabel;
+  protected readonly views: { value: View; label: string }[] = [
+    { value: 'day', label: 'Día' },
+    { value: 'three', label: '3 días' },
+    { value: 'week', label: 'Semana' },
+    { value: 'month', label: 'Mes' },
+  ];
+
+  protected readonly trip = this.store.currentTrip;
+  private readonly query = initialQueryParams();
+  private readonly initialDate = (() => {
+    const fromUrl = this.query('date');
+    if (fromUrl && /^\d{4}-\d{2}-\d{2}$/.test(fromUrl)) return fromUrl;
+    const t = this.trip()!;
+    return isBetween(today(), t.startDate, t.endDate) ? today() : t.startDate;
+  })();
+
+  protected readonly view = signal<View>((['day', 'three', 'week', 'month'] as View[]).find((v) => v === this.query('view')) ?? 'week');
+  protected readonly anchor = signal<ISODate>(this.view() === 'week' ? this.weekAnchor(this.initialDate) : this.initialDate);
+  protected readonly selectedDate = signal<ISODate>(this.initialDate);
+  protected readonly selectedItemId = signal<ID | null>(null);
+  protected readonly mapOpen = signal(true);
+
+  /** The view came from the URL or a click: never override it automatically. */
+  private viewChosen = !!this.query('view');
+
+  constructor() {
+    syncQueryParams(() => ({ view: this.view(), date: this.selectedDate() }));
+    afterNextRender(() => this.fitWeekToSpace());
+  }
+
+  protected readonly countries = computed(() => tripCountries(this.trip()!));
+
+  /** With the map open, a week that would need horizontal scrolling starts as three days instead. */
+  private fitWeekToSpace(): void {
+    if (this.viewChosen || this.view() !== 'week' || !this.mapOpen()) return;
+    const calendar = this.layoutEl().nativeElement.querySelector<HTMLElement>('.week-calendar');
+    if (!calendar || calendar.clientWidth >= 56 + 7 * WEEK_COLUMN_MIN) return;
+    this.view.set('three');
+    this.anchor.set(this.selectedDate());
+  }
+
+  protected toggleMap(): void {
+    this.mapOpen.set(!this.mapOpen());
+    if (this.mapOpen()) requestAnimationFrame(() => this.fitWeekToSpace());
+  }
+
+  /** Full text of an event for its tooltip and accessible name (short blocks truncate). */
+  protected eventTooltip(ev: PositionedEvent): string {
+    const item = ev.item;
+    const parts = [item.title, this.timeLabel(item)];
+    const zones = itemZoneLabel(item);
+    if (zones) parts.push(zones);
+    if (item.origin && item.location) parts.push(`${item.origin.name} → ${item.location.name}`);
+    else if (item.location) parts.push(item.location.name);
+    if (ev.part) parts.push('Abarca varios días: edítalo para cambiar fechas u horas');
+    return parts.join(' · ');
+  }
+
+  protected readonly todayInTrip = computed(() => {
+    const t = this.trip()!;
+    return isBetween(today(), t.startDate, t.endDate);
+  });
+
+  protected readonly visibleDates = computed<ISODate[]>(() => {
+    const count = { day: 1, three: 3, week: 7, month: 0 }[this.view()];
+    return Array.from({ length: count }, (_, i) => addDays(this.anchor(), i));
+  });
+
+  protected readonly heading = computed(() => {
+    switch (this.view()) {
+      case 'day':
+        return 'Tu día, en detalle';
+      case 'three':
+        return 'Próximos tres días';
+      case 'month': {
+        const m = formatDate(this.anchor(), { month: 'long', year: 'numeric' });
+        return m.charAt(0).toUpperCase() + m.slice(1);
+      }
+      default:
+        return 'Tu semana, de un vistazo';
+    }
+  });
+
+  protected readonly navLabel = computed(() => {
+    const dates = this.visibleDates();
+    if (this.view() === 'month') return this.heading();
+    if (dates.length === 1) return formatDate(dates[0], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    return rangeLabel(dates[0], dates.at(-1)!);
+  });
+
+  /** Hours shown in the time grid: at least 07–22, widened to fit every plan. */
+  protected readonly hourRange = computed(() => {
+    const scenario = this.store.activeScenario();
+    const items = [...(scenario?.items ?? []), ...(scenario ? stayEvents(scenario).map(stayEventAsItem) : [])].filter((i) => i.startTime);
+    let min = 7;
+    let max = 22;
+    for (const i of items) {
+      min = Math.min(min, Math.floor(timeToMinutes(i.startTime!) / 60));
+      // Overnight journeys run off the bottom of the grid rather than stretching it to midnight.
+      const lastMinute = endsOnLaterDay(i) ? timeToMinutes(i.startTime!) + 60 : timeToMinutes(i.endTime ?? i.startTime!);
+      max = Math.max(max, Math.ceil(lastMinute / 60));
+    }
+    return { min, max: Math.min(24, max) };
+  });
+
+  protected readonly hours = computed(() => {
+    const { min, max } = this.hourRange();
+    return Array.from({ length: max - min }, (_, i) => `${String(min + i).padStart(2, '0')}:00`);
+  });
+
+  private readonly conflictIds = computed(() => new Set(this.store.conflicts().flatMap((c) => [c.first.id, c.second.id])));
+
+  private readonly lineStatus = computed(() => {
+    const trip = this.trip()!;
+    const scenario = this.store.activeScenario()!;
+    return new Map(budgetLines(trip, scenario, this.store.rates()).map((l) => [l.targetId, l.status]));
+  });
+
+  protected readonly columns = computed(() => {
+    const scenario = this.store.activeScenario()!;
+    const trip = this.trip()!;
+    const { min, max } = this.hourRange();
+    const days = this.store.days();
+    return this.visibleDates().map((date) => {
+      // Items that start here, plus overnight journeys still under way or arriving here.
+      const items = [
+        ...scenario.items.filter((i) => i.date === date || (endsOnLaterDay(i) && i.date! < date && i.endDate! >= date)),
+        // Check-in / check-out sit in the grid at their time instead of a separate stays band.
+        ...stayEvents(scenario, date).map(stayEventAsItem),
+      ];
+      const segments = new Map<ID, DaySegment>();
+      for (const i of items) {
+        if (!endsOnLaterDay(i) || !i.startTime) continue;
+        if (i.date === date) segments.set(i.id, { start: timeToMinutes(i.startTime), end: max * 60, part: 'departure' });
+        else if (i.endDate === date) segments.set(i.id, { start: min * 60, end: timeToMinutes(i.endTime ?? '00:00'), part: 'arrival' });
+        else segments.set(i.id, { start: min * 60, end: max * 60, part: 'through' });
+      }
+      const day = days.find((d) => d.date === date);
+      return {
+        date,
+        label: `${shortDayLabel(date)} ${formatDate(date, { month: 'short' }).toUpperCase()}`,
+        inTrip: isBetween(date, trip.startDate, trip.endDate),
+        dayNumber: diffDays(trip.startDate, date) + 1,
+        destination: day?.destinationName,
+        events: layoutDay(items, min, HOUR_PX, this.conflictIds(), segments),
+        untimed: items.filter((i) => !i.startTime && i.date === date),
+      };
+    });
+  });
+
+  protected readonly gridTemplate = computed(() => {
+    const min = this.view() === 'day' ? 320 : this.view() === 'three' ? 170 : WEEK_COLUMN_MIN;
+    return `56px repeat(${this.visibleDates().length}, minmax(${min}px, 1fr))`;
+  });
+
+
+  protected readonly visibleConflicts = computed(() => {
+    const dates = new Set(this.view() === 'month' ? [] : this.visibleDates());
+    return this.store.conflicts().filter((c) => dates.has(c.date));
+  });
+
+  protected readonly monthCells = computed(() => {
+    const trip = this.trip()!;
+    const scenario = this.store.activeScenario()!;
+    const first = startOfMonth(this.anchor());
+    const month = first.slice(0, 7);
+    const start = startOfWeek(first);
+    const lastOfMonth = addDays(addMonths(first, 1), -1);
+    const weeks = Math.ceil((diffDays(start, lastOfMonth) + 1) / 7);
+    return Array.from({ length: weeks * 7 }, (_, i) => {
+      const date = addDays(start, i);
+      // Overnight journeys also appear on their arrival day.
+      const items = scenario.items
+        .filter((it) => it.date === date || (endsOnLaterDay(it) && it.endDate === date))
+        .sort((a, b) => (a.date === date ? a.startTime ?? '' : a.endTime ?? '').localeCompare(b.date === date ? b.startTime ?? '' : b.endTime ?? ''));
+      return {
+        date,
+        day: Number(date.slice(8)),
+        outside: date.slice(0, 7) !== month,
+        inTrip: isBetween(date, trip.startDate, trip.endDate),
+        isToday: date === today(),
+        items: items.slice(0, 3),
+        more: Math.max(0, items.length - 3),
+      };
+    });
+  });
+
+  protected readonly selectedItem = computed(() => {
+    const id = this.selectedItemId();
+    return id ? this.store.activeScenario()?.items.find((i) => i.id === id) : undefined;
+  });
+
+  protected readonly selectedStatus = computed(() => {
+    const id = this.selectedItemId();
+    return id ? this.lineStatus().get(id) : undefined;
+  });
+
+  /** Destinations of the days on screen (the whole route if none is in view). */
+  private readonly visibleDestinations = computed(() => {
+    const scenario = this.store.activeScenario()!;
+    const month = this.anchor().slice(0, 7);
+    const inView = (date: ISODate) => (this.view() === 'month' ? date.startsWith(month) : this.visibleDates().includes(date));
+    const ids = new Set(
+      this.store
+        .days()
+        .filter((d) => inView(d.date))
+        .map((d) => d.destinationId),
+    );
+    // Journeys arriving on a visible day bring their destination too.
+    for (const i of scenario.items) if (i.type === 'transport' && i.destinationId && i.date && inView(i.endDate ?? i.date)) ids.add(i.destinationId);
+    const visible = scenario.destinations.filter((d) => ids.has(d.id));
+    return visible.length ? visible : scenario.destinations;
+  });
+
+  protected readonly mapMarkers = computed<MapMarker[]>(() => {
+    const scenario = this.store.activeScenario()!;
+    const date = this.selectedDate();
+    const day = this.store.days().find((d) => d.date === date);
+    const visible = new Set(this.visibleDestinations());
+    const markers: MapMarker[] = scenario.destinations.filter((d) => visible.has(d)).map((d) => ({
+      id: `destination:${d.id}`,
+      kind: 'stop',
+      lat: d.lat,
+      lng: d.lng,
+      label: d.name,
+      order: scenario.destinations.indexOf(d) + 1,
+      active: d.id === day?.destinationId,
+      muted: !!day?.destinationId && d.id !== day.destinationId,
+    }));
+    for (const item of scenario.items.filter((i) => i.date === date && i.location)) {
+      markers.push({
+        id: `item:${item.id}`,
+        kind: 'poi',
+        lat: item.location!.lat,
+        lng: item.location!.lng,
+        label: item.title,
+        sublabel: item.startTime,
+        active: item.id === this.selectedItemId(),
+      });
+    }
+    return markers;
+  });
+
+  protected readonly mapRoute = computed(() => this.visibleDestinations());
+  /** Frame what is on screen: the visible destinations plus the selected day's plans. */
+  protected readonly mapFit = computed(() => this.mapMarkers().map((m) => ({ lat: m.lat, lng: m.lng })));
+  protected readonly mapFocus = computed(() => this.selectedItem()?.location ?? null);
+
+  protected readonly selectedDayNumber = computed(() => diffDays(this.trip()!.startDate, this.selectedDate()) + 1);
+
+  /** Dragging the splitter left widens the map; the calendar keeps at least 420 px. */
+  protected resizeMap(dx: number): void {
+    const total = this.layoutEl().nativeElement.getBoundingClientRect().width;
+    const next = this.layout.calendarMap() - dx;
+    this.layout.calendarMap.set(Math.round(Math.max(260, Math.min(next, total - 420))));
+  }
+
+  // ----------------------------------------------------------------- navigation
+
+  protected setView(view: View): void {
+    this.viewChosen = true;
+    this.view.set(view);
+    if (view === 'month') this.anchor.set(this.selectedDate());
+    else if (view === 'week') this.anchor.set(this.weekAnchor(this.selectedDate()));
+    else this.anchor.set(this.selectedDate());
+  }
+
+  /** Weeks are aligned to the trip start so the whole trip fits in view (as in the prototype). */
+  private weekAnchor(date: ISODate): ISODate {
+    const start = this.trip()!.startDate;
+    const offset = diffDays(start, date);
+    return addDays(start, Math.floor(offset / 7) * 7);
+  }
+
+  protected shift(direction: 1 | -1): void {
+    const v = this.view();
+    if (v === 'month') this.anchor.set(addMonths(this.anchor(), direction));
+    else this.anchor.set(addDays(this.anchor(), direction * { day: 1, three: 3, week: 7 }[v]));
+    if (v !== 'month') this.selectedDate.set(this.anchor());
+  }
+
+  protected goToday(): void {
+    const target = this.todayInTrip() ? today() : this.trip()!.startDate;
+    this.selectedDate.set(target);
+    this.anchor.set(this.view() === 'week' ? this.weekAnchor(target) : target);
+  }
+
+  protected openDay(date: ISODate): void {
+    this.selectedDate.set(date);
+    this.view.set('day');
+    this.anchor.set(date);
+  }
+
+  // ----------------------------------------------------------------- selection & editing
+
+  protected selectItem(item: ItineraryItem, event?: Event): void {
+    event?.stopPropagation();
+    this.selectedItemId.set(item.id === this.selectedItemId() ? null : item.id);
+    if (item.date) this.selectedDate.set(item.date);
+  }
+
+  /** Stay check-in/out blocks, keyed by their synthetic item id. */
+  private readonly stayEventsById = computed(() => {
+    const scenario = this.store.activeScenario();
+    return new Map(scenario ? stayEvents(scenario).map((e) => [e.id, e] as const) : []);
+  });
+
+  protected stayEventOf(item: ItineraryItem): StayEvent | undefined {
+    return this.stayEventsById().get(item.id);
+  }
+
+  /** Click: plans get selected (inspector + map), check-in/out open their stay. */
+  protected openEvent(item: ItineraryItem, event: Event): void {
+    const stayEvent = this.stayEventOf(item);
+    if (stayEvent) {
+      event.stopPropagation();
+      this.planner.editStay({ stay: stayEvent.stay });
+    } else {
+      this.selectItem(item, event);
+    }
+  }
+
+  protected edit(item: ItineraryItem, event?: Event): void {
+    event?.stopPropagation();
+    const stayEvent = this.stayEventOf(item);
+    if (stayEvent) this.planner.editStay({ stay: stayEvent.stay });
+    else void this.planner.editItem({ item });
+  }
+
+  protected addActivity(date?: ISODate, startTime?: string): void {
+    const trip = this.trip()!;
+    const d = date ?? this.selectedDate();
+    const day = this.store.days().find((x) => x.date === d);
+    void this.planner
+      .editItem({ date: isBetween(d, trip.startDate, trip.endDate) ? d : trip.startDate, startTime, type: 'activity', destinationId: day?.destinationId })
+      .then((id) => id && this.selectedItemId.set(id));
+  }
+
+  protected createAt(date: ISODate, event: MouseEvent): void {
+    if (event.target !== event.currentTarget) return;
+    this.addActivity(date, offsetToTime(event.offsetY, this.hourRange().min, HOUR_PX));
+  }
+
+  protected onMapMarker(id: string): void {
+    const [kind, ref] = id.split(':');
+    if (kind === 'item') this.selectedItemId.set(ref);
+  }
+
+  // ----------------------------------------------------------------- drag & drop
+
+  protected onDropTimed(event: CdkDragDrop<ISODate, ISODate, ID>): void {
+    const date = event.container.data;
+    if (!this.canDropOn(date)) return;
+    const item = this.store.activeScenario()?.items.find((i) => i.id === event.item.data);
+    if (!item?.startTime) return;
+    // All day columns share the same vertical scale, so the vertical drag distance is the time shift.
+    const minutes = timeToMinutes(item.startTime) + (event.distance.y / HOUR_PX) * 60;
+    const time = minutesToTime(Math.round(minutes / 15) * 15);
+    this.store.moveItem(item.id, date, time);
+    this.selectedItemId.set(event.item.data);
+    this.selectedDate.set(date);
+  }
+
+  protected onDropMonth(event: CdkDragDrop<ISODate, ISODate, ID>): void {
+    const date = event.container.data;
+    if (!this.canDropOn(date) || date === event.previousContainer.data) return;
+    this.store.moveItem(event.item.data, date);
+    this.toast.show(`Plan movido al ${formatDate(date, { weekday: 'long', day: 'numeric' })}`);
+  }
+
+  private canDropOn(date: ISODate): boolean {
+    const t = this.trip()!;
+    if (isBetween(date, t.startDate, t.endDate)) return true;
+    this.toast.show('Solo puedes mover planes dentro de las fechas del viaje', 'warning');
+    return false;
+  }
+
+  /** Side-by-side lanes when columns are wide; cascading offsets in week view. */
+  protected eventLeft(ev: PositionedEvent): string {
+    if (ev.lanes === 1) return '4px';
+    return this.view() === 'week' ? `calc(4px + ${ev.lane * 18}%)` : `calc(${(ev.lane / ev.lanes) * 100}% + 4px)`;
+  }
+
+  protected eventWidth(ev: PositionedEvent): string {
+    if (ev.lanes === 1) return 'calc(100% - 8px)';
+    return this.view() === 'week' ? `calc(${100 - (ev.lanes - 1) * 18}% - 8px)` : `calc(${100 / ev.lanes}% - 8px)`;
+  }
+
+  protected eventClass(item: ItineraryItem): string {
+    return `ev-${item.type}`;
+  }
+}

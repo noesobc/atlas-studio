@@ -1,0 +1,147 @@
+// CDK dialog panels, modal shell and toasts
+
+.atlas-backdrop {
+  background: #102539a3;
+  backdrop-filter: blur(5px);
+  animation: fade 0.18s ease;
+}
+
+.atlas-dialog-panel {
+  padding: 20px;
+  max-height: 100vh;
+  overflow: auto;
+}
+
+.atlas-drawer-panel {
+  height: 100%;
+}
+
+.modal {
+  display: block;
+  background: white;
+  border-radius: var(--radius-xl);
+  padding: 30px;
+  width: min(480px, calc(100vw - 40px));
+  box-shadow: 0 25px 80px #0e23335c;
+  position: relative;
+  animation: rise 0.25s;
+
+  &.wide {
+    width: min(620px, calc(100vw - 40px));
+  }
+
+  &.drawer {
+    width: min(430px, 100vw);
+    height: 100%;
+    border-radius: 0;
+    padding: 28px;
+    overflow: auto;
+    box-shadow: -20px 0 60px #1025392e;
+    animation: slideIn 0.25s;
+  }
+
+  h2 {
+    font: 600 26px/1.2 var(--font-display);
+    margin: 8px 0;
+  }
+
+  .modal-subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 0 0 22px;
+  }
+
+  .modal-close {
+    position: absolute;
+    right: 18px;
+    top: 18px;
+  }
+}
+
+.toast-stack {
+  position: fixed;
+  z-index: 1200;
+  right: 20px;
+  bottom: 20px;
+  display: grid;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.toast-message {
+  flex: 1;
+}
+
+.toast-action {
+  color: #8fe3d6;
+  font-weight: 700;
+  padding: 4px 6px;
+  border-radius: 6px;
+
+  &:hover {
+    background: #ffffff1a;
+  }
+}
+
+.toast-close {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: #c7d5df;
+
+  .icon {
+    width: 13px;
+    height: 13px;
+    color: inherit !important;
+  }
+
+  &:hover {
+    background: #ffffff1a;
+    color: white;
+  }
+}
+
+.toast {
+  pointer-events: auto;
+  min-width: 240px;
+  max-width: 360px;
+  background: var(--navy);
+  color: white;
+  padding: 12px 14px;
+  border-radius: 10px;
+  box-shadow: 0 12px 30px #17324d40;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  animation: rise 0.2s ease;
+
+  .icon {
+    width: 16px;
+    height: 16px;
+    color: #7fdccf;
+  }
+
+  &.warning .icon {
+    color: #f3c27c;
+  }
+  &.error .icon {
+    color: #f19c8c;
+  }
+}
+
+@media (max-width: 760px) {
+  .modal {
+    padding: 24px 20px;
+  }
+  .atlas-dialog-panel {
+    padding: 10px;
+  }
+  .toast-stack {
+    left: 12px;
+    right: 12px;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}

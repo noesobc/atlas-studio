@@ -1,0 +1,778 @@
+import { isPlatformBrowser } from '@angular/common';
+import { computed, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
+import { AppSettings, TripRepository } from '../data/trip.repository';
+import { buildMoldovaTrip, buildSeedTrips, patchSeedJourneys, SEED_VERSION } from '../data/seed';
+import { budgetLines, BudgetSummary, pendingPayments, summarize } from '../domain/budget';
+import { addDays, diffDays, timeToMinutes, today } from '../domain/dates';
+import { migrateTripZones, withDestinationZone, withZones } from '../domain/timezones';
+import { uid } from '../domain/ids';
+import {
+  Alternative,
+  AlternativeGroup,
+  CurrencyCode,
+  Destination,
+  ID,
+  ISODate,
+  ItineraryItem,
+  Money,
+  Payment,
+  Reservation,
+  ReservationTargetType,
+  Scenario,
+  Stay,
+  Trip,
+  TripCover,
+  TripStatus,
+} from '../domain/models';
+import { convert, DEFAULT_RATES, ExchangeRates } from '../domain/money';
+import {
+  applyAlternative,
+  buildDays,
+  duplicateScenario,
+  emptyScenario,
+  findConflicts,
+  moveItem,
+  removeDestination,
+  resolveConflicts,
+  STAY_EVENT_MINUTES,
+  stayEvents,
+  shiftScenario,
+} from '../domain/scenario';
+import { ToastService } from '../core/toast.service';
+
+export interface NewTripDraft {
+  name: string;
+  country: string;
+  startDate: ISODate;
+  endDate: ISODate;
+  travelers: number;
+  currency: CurrencyCode;
+  target: number;
+  cover: TripCover;
+  /** Ordered stops. Only stops with nights get a dated stay; day trips never do. */
+  route: { name: string; lat: number; lng: number; country?: string; nights: number | null; dayTrip?: boolean }[];
+}
+
+export type TripInfoPatch = Partial<Pick<Trip, 'name' | 'country' | 'startDate' | 'endDate' | 'travelers' | 'currency' | 'status' | 'cover' | 'coverImage'>> & {
+  target?: number;
+};
+
+/**
+ * Single source of truth. Components read signals and call intent methods;
+ * every mutation produces a new Trip object and is persisted to IndexedDB.
+ */
+@Injectable({ providedIn: 'root' })
+export class AtlasStore {
+  private readonly repo = inject(TripRepository);
+  private readonly toast = inject(ToastService);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+
+  private readonly _trips = signal<Trip[]>([]);
+  private readonly _currentTripId = signal<ID | null>(null);
+  private readonly _rates = signal<ExchangeRates>(DEFAULT_RATES);
+  private readonly _loaded = signal(false);
+  private seeded = false;
+  readonly sidebarCollapsed = signal(false);
+  readonly persistenceError = signal<string | null>(null);
+
+  readonly loaded = this._loaded.asReadonly();
+  readonly rates = this._rates.asReadonly();
+
+  readonly trips = computed(() =>
+    [...this._trips()].sort((a, b) => {
+      const rank = (t: Trip) => (this.statusOf(t) === 'finished' ? 1 : 0);
+      return rank(a) - rank(b) || a.startDate.localeCompare(b.startDate);
+    }),
+  );
+
+  readonly currentTrip = computed(() => {
+    const trips = this._trips();
+    return trips.find((t) => t.id === this._currentTripId()) ?? this.trips()[0] ?? null;
+  });
+
+  readonly activeScenario = computed(() => {
+    const trip = this.currentTrip();
+    if (!trip) return null;
+    return trip.scenarios.find((s) => s.id === trip.activeScenarioId) ?? trip.scenarios[0] ?? null;
+  });
+
+  readonly summary = computed<BudgetSummary | null>(() => {
+    const trip = this.currentTrip();
+    const scenario = this.activeScenario();
+    return trip && scenario ? summarize(trip, scenario, this._rates()) : null;
+  });
+
+  readonly lines = computed(() => {
+    const trip = this.currentTrip();
+    const scenario = this.activeScenario();
+    return trip && scenario ? budgetLines(trip, scenario, this._rates()) : [];
+  });
+
+  readonly pending = computed(() => {
+    const trip = this.currentTrip();
+    const scenario = this.activeScenario();
+    return trip && scenario ? pendingPayments(trip, scenario, this._rates()) : [];
+  });
+
+  readonly days = computed(() => {
+    const trip = this.currentTrip();
+    const scenario = this.activeScenario();
+    return trip && scenario ? buildDays(trip, scenario) : [];
+  });
+
+  readonly conflicts = computed(() => {
+    const scenario = this.activeScenario();
+    return scenario ? findConflicts(scenario) : [];
+  });
+
+  /** Next trip that has not finished yet. */
+  readonly nextTrip = computed(() => {
+    const now = today();
+    return this.trips().find((t) => t.endDate >= now) ?? null;
+  });
+
+  constructor() {
+    if (this.isBrowser) void this.load();
+    else this._loaded.set(true);
+  }
+
+  // ------------------------------------------------------------------ loading
+
+  private async load(): Promise<void> {
+    try {
+      const settings = await this.repo.loadSettings();
+      let trips = await this.repo.loadTrips();
+      let currentTripId = settings.currentTripId ?? null;
+      if (!trips.length && !settings.seeded) {
+        trips = buildSeedTrips();
+        await Promise.all(trips.map((t) => this.repo.saveTrip(t)));
+      } else {
+        const version = settings.seedVersion ?? 1;
+        if (version < 2) {
+          // Sample trips added after the first release reach existing users once.
+          const moldova = buildMoldovaTrip();
+          await this.repo.saveTrip(moldova);
+          trips = [...trips, moldova];
+          currentTripId = moldova.id;
+        }
+        if (version < 3) {
+          // Sample flights gained their departure airports (saved by the zone pass below).
+          trips = patchSeedJourneys(trips).trips;
+        }
+      }
+      // Data saved before time zones existed gets them once (idempotent).
+      trips = trips.map((t) => {
+        const { trip, changed } = migrateTripZones(t);
+        if (changed) void this.repo.saveTrip(trip);
+        return trip;
+      });
+      this._trips.set(trips);
+      this._currentTripId.set(currentTripId ?? trips[0]?.id ?? null);
+      this._rates.set({ ...DEFAULT_RATES, ...(settings.rates ?? {}) });
+      this.sidebarCollapsed.set(!!settings.sidebarCollapsed);
+      this.seeded = true;
+      void this.saveSettings();
+    } catch (err) {
+      console.error(err);
+      this.persistenceError.set('No se pudo abrir el almacenamiento local. Los cambios no se guardarán.');
+      this._trips.set(buildSeedTrips());
+    } finally {
+      this._loaded.set(true);
+    }
+  }
+
+  private saveSettings(): Promise<void> {
+    const settings: AppSettings = {
+      currentTripId: this._currentTripId(),
+      rates: this._rates(),
+      seeded: this.seeded,
+      seedVersion: SEED_VERSION,
+      sidebarCollapsed: this.sidebarCollapsed(),
+    };
+    return this.repo.saveSettings(settings).catch((err) => this.reportPersistence(err));
+  }
+
+  private persist(trip: Trip): void {
+    this.repo.saveTrip(trip).catch((err) => this.reportPersistence(err));
+  }
+
+  private reportPersistence(err: unknown): void {
+    console.error(err);
+    this.persistenceError.set('Error al guardar en el almacenamiento local.');
+  }
+
+  // ------------------------------------------------------------------ helpers
+
+  statusOf(trip: Trip): TripStatus {
+    return trip.endDate < today() ? 'finished' : trip.status;
+  }
+
+  tripById(id: ID): Trip | undefined {
+    return this._trips().find((t) => t.id === id);
+  }
+
+  summaryFor(trip: Trip, scenario: Scenario): BudgetSummary {
+    return summarize(trip, scenario, this._rates());
+  }
+
+  /** Progress shown on trip cards: booked share for confirmed trips, tasks for planning ones. */
+  progressOf(trip: Trip): { value: number; label: string } {
+    const status = this.statusOf(trip);
+    if (status === 'finished') return { value: 100, label: 'Viaje completado' };
+    if (status === 'confirmed') {
+      const scenario = trip.scenarios.find((s) => s.id === trip.primaryScenarioId) ?? trip.scenarios[0];
+      const s = summarize(trip, scenario, this._rates());
+      return { value: s.total ? Math.round((s.confirmed / s.total) * 100) : 0, label: 'Reservas confirmadas' };
+    }
+    const done = trip.tasks.filter((t) => t.done).length;
+    return { value: trip.tasks.length ? Math.round((done / trip.tasks.length) * 100) : 0, label: 'Tareas completadas' };
+  }
+
+  private mutateTrip(tripId: ID, fn: (trip: Trip) => Trip): void {
+    let updated: Trip | null = null;
+    this._trips.update((trips) =>
+      trips.map((t) => {
+        if (t.id !== tripId) return t;
+        updated = { ...fn(t), updatedAt: new Date().toISOString() };
+        return updated;
+      }),
+    );
+    if (updated) this.persist(updated);
+  }
+
+  private mutateCurrent(fn: (trip: Trip) => Trip): void {
+    const trip = this.currentTrip();
+    if (trip) this.mutateTrip(trip.id, fn);
+  }
+
+  /** Applies `fn` to a scenario of the current trip (the active one by default). */
+  private mutateScenario(fn: (scenario: Scenario) => Scenario, scenarioId?: ID): void {
+    this.mutateCurrent((trip) => {
+      const id = scenarioId ?? trip.activeScenarioId;
+      return { ...trip, scenarios: trip.scenarios.map((s) => (s.id === id ? fn(s) : s)) };
+    });
+  }
+
+  // ------------------------------------------------------------------ trips
+
+  selectTrip(id: ID | null): void {
+    if (id === this._currentTripId()) return;
+    if (id && !this.tripById(id)) return;
+    this._currentTripId.set(id);
+    void this.saveSettings();
+  }
+
+  createTrip(draft: NewTripDraft): Trip {
+    const scenario = emptyScenario('Plan principal', 'Primera versión del viaje');
+    let cursor = draft.startDate;
+    // Dates are only certain until the first overnight stop whose nights are still undecided.
+    let datesKnown = true;
+    for (const stop of draft.route) {
+      const destination: Destination = withDestinationZone({ id: uid('dst'), name: stop.name, lat: stop.lat, lng: stop.lng, country: stop.country, dayTrip: stop.dayTrip || undefined });
+      scenario.destinations.push(destination);
+      if (stop.dayTrip) continue;
+      if (!stop.nights) {
+        datesKnown = false;
+        continue;
+      }
+      if (datesKnown) {
+        const checkOut = addDaysClamped(cursor, stop.nights, draft.endDate);
+        scenario.stays.push({
+          id: uid('sty'),
+          destinationId: destination.id,
+          name: `Alojamiento en ${stop.name}`,
+          checkIn: cursor,
+          checkOut,
+          nightlyRate: { amount: 0, currency: draft.currency },
+        });
+        cursor = checkOut;
+      }
+    }
+    const trip: Trip = {
+      id: uid('trp'),
+      name: draft.name.trim(),
+      country: draft.country.trim(),
+      startDate: draft.startDate,
+      endDate: draft.endDate,
+      travelers: draft.travelers,
+      currency: draft.currency,
+      budget: { target: draft.target, categoryLimits: {} },
+      status: 'planning',
+      cover: draft.cover,
+      scenarios: [scenario],
+      activeScenarioId: scenario.id,
+      primaryScenarioId: scenario.id,
+      reservations: [],
+      payments: [],
+      tasks: [],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    this._trips.update((t) => [...t, trip]);
+    this.persist(trip);
+    this.selectTrip(trip.id);
+    this.toast.show(`Viaje «${trip.name}» creado`);
+    return trip;
+  }
+
+  updateTripInfo(tripId: ID, patch: TripInfoPatch): void {
+    this.mutateTrip(tripId, (trip) => {
+      const { target, ...rest } = patch;
+      let scenarios = trip.scenarios;
+      // Moving the start date moves the whole plan with it.
+      if (patch.startDate && patch.startDate !== trip.startDate) {
+        const shift = diffDays(trip.startDate, patch.startDate);
+        scenarios = scenarios.map((s) => shiftScenario(s, shift));
+      }
+      return {
+        ...trip,
+        ...rest,
+        scenarios,
+        budget: target !== undefined ? { ...trip.budget, target } : trip.budget,
+      };
+    });
+  }
+
+  deleteTrip(tripId: ID): void {
+    const trip = this.tripById(tripId);
+    this._trips.update((t) => t.filter((x) => x.id !== tripId));
+    this.repo.deleteTrip(tripId).catch((err) => this.reportPersistence(err));
+    if (this._currentTripId() === tripId) {
+      this._currentTripId.set(this.trips()[0]?.id ?? null);
+      void this.saveSettings();
+    }
+    if (trip) this.toast.show(`Viaje «${trip.name}» eliminado`);
+  }
+
+  /** Puts back a snapshot taken before a change (powers "Deshacer" toasts). */
+  restoreTrip(snapshot: Trip): void {
+    if (!this.tripById(snapshot.id)) return;
+    this._trips.update((trips) => trips.map((t) => (t.id === snapshot.id ? snapshot : t)));
+    this.persist(snapshot);
+  }
+
+  /**
+   * Changes the currency totals are shown in. The target and category limits are
+   * converted so they keep their value; every cost keeps the currency it was entered in.
+   */
+  setTripCurrency(currency: CurrencyCode): void {
+    const rates = this._rates();
+    this.mutateCurrent((trip) => {
+      if (trip.currency === currency) return trip;
+      const conv = (amount: number) => Math.round(convert({ amount, currency: trip.currency }, currency, rates));
+      const categoryLimits = Object.fromEntries(Object.entries(trip.budget.categoryLimits).map(([k, v]) => [k, conv(v as number)]));
+      return { ...trip, currency, budget: { target: conv(trip.budget.target), categoryLimits } };
+    });
+  }
+
+  setCategoryLimit(category: keyof Trip['budget']['categoryLimits'], value: number | null): void {
+    this.mutateCurrent((trip) => {
+      const categoryLimits = { ...trip.budget.categoryLimits };
+      if (value === null || isNaN(value)) delete categoryLimits[category];
+      else categoryLimits[category] = value;
+      return { ...trip, budget: { ...trip.budget, categoryLimits } };
+    });
+  }
+
+  // ------------------------------------------------------------------ scenarios
+
+  setActiveScenario(scenarioId: ID): void {
+    this.mutateCurrent((trip) => (trip.scenarios.some((s) => s.id === scenarioId) ? { ...trip, activeScenarioId: scenarioId } : trip));
+  }
+
+  setPrimaryScenario(scenarioId: ID): void {
+    this.mutateCurrent((trip) => ({ ...trip, primaryScenarioId: scenarioId }));
+    this.toast.show('Escenario marcado como principal');
+  }
+
+  createScenario(name: string, description = ''): void {
+    const scenario = emptyScenario(name, description);
+    this.mutateCurrent((trip) => ({ ...trip, scenarios: [...trip.scenarios, scenario], activeScenarioId: scenario.id }));
+    this.toast.show(`Escenario «${name}» creado`);
+  }
+
+  duplicateScenario(scenarioId: ID, name?: string): void {
+    this.mutateCurrent((trip) => {
+      const source = trip.scenarios.find((s) => s.id === scenarioId);
+      if (!source) return trip;
+      const copy = duplicateScenario(source, name?.trim() || `${source.name} (copia)`);
+      return { ...trip, scenarios: [...trip.scenarios, copy], activeScenarioId: copy.id };
+    });
+    this.toast.show('Escenario duplicado · las reservas y pagos no se copian');
+  }
+
+  renameScenario(scenarioId: ID, name: string, description?: string): void {
+    this.mutateScenario((s) => ({ ...s, name: name.trim() || s.name, description: description ?? s.description }), scenarioId);
+  }
+
+  /**
+   * Deletes a scenario. If it holds confirmed bookings, the caller must pass
+   * `removeReservations` (an explicit user choice) or nothing happens.
+   */
+  deleteScenario(scenarioId: ID, opts: { removeReservations?: boolean } = {}): boolean {
+    const trip = this.currentTrip();
+    if (!trip || trip.scenarios.length <= 1) {
+      this.toast.show('Un viaje necesita al menos un escenario', 'warning');
+      return false;
+    }
+    if (trip.reservations.some((r) => r.scenarioId === scenarioId) && !opts.removeReservations) return false;
+    this.mutateCurrent((t) => {
+      const scenarios = t.scenarios.filter((s) => s.id !== scenarioId);
+      const removedReservations = new Set(t.reservations.filter((r) => r.scenarioId === scenarioId).map((r) => r.id));
+      return {
+        ...t,
+        scenarios,
+        activeScenarioId: t.activeScenarioId === scenarioId ? scenarios[0].id : t.activeScenarioId,
+        primaryScenarioId: t.primaryScenarioId === scenarioId ? scenarios[0].id : t.primaryScenarioId,
+        reservations: t.reservations.filter((r) => !removedReservations.has(r.id)),
+        payments: t.payments.filter((p) => !removedReservations.has(p.reservationId)),
+      };
+    });
+    this.toast.show('Escenario eliminado');
+    return true;
+  }
+
+  // ------------------------------------------------------------------ route
+
+  addDestination(data: Omit<Destination, 'id'>, index?: number): Destination {
+    const destination: Destination = withDestinationZone({ ...data, id: uid('dst') });
+    this.mutateScenario((s) => {
+      const destinations = [...s.destinations];
+      destinations.splice(index ?? destinations.length, 0, destination);
+      return { ...s, destinations };
+    });
+    return destination;
+  }
+
+  updateDestination(id: ID, patch: Partial<Omit<Destination, 'id'>>): void {
+    // Moving a destination re-derives its zone.
+    this.mutateScenario((s) => ({
+      ...s,
+      destinations: s.destinations.map((d) => (d.id === id ? withDestinationZone({ ...d, ...patch, timeZone: undefined }) : d)),
+    }));
+  }
+
+  /** Removes a destination and its stays; refuses if one of those stays is booked (unless the user chose to drop the records). */
+  removeDestination(id: ID, opts: { removeReservations?: boolean } = {}): boolean {
+    const scenario = this.activeScenario();
+    const stayIds = scenario?.stays.filter((x) => x.destinationId === id).map((x) => x.id) ?? [];
+    if (stayIds.some((sid) => this.reservationFor(sid)) && !opts.removeReservations) return false;
+    this.mutateCurrent((trip) => {
+      const cleared = stayIds.reduce((t, sid) => this.withoutTarget(t, sid), trip);
+      return { ...cleared, scenarios: cleared.scenarios.map((s) => (s.id === cleared.activeScenarioId ? removeDestination(s, id) : s)) };
+    });
+    return true;
+  }
+
+  reorderDestinations(from: number, to: number): void {
+    if (from === to) return;
+    this.mutateScenario((s) => {
+      const destinations = [...s.destinations];
+      const [moved] = destinations.splice(from, 1);
+      destinations.splice(to, 0, moved);
+      return { ...s, destinations };
+    });
+  }
+
+  saveStay(stay: Omit<Stay, 'id'> & { id?: ID }): void {
+    this.mutateScenario((s) => {
+      if (stay.id) return { ...s, stays: s.stays.map((x) => (x.id === stay.id ? ({ ...x, ...stay } as Stay) : x)) };
+      return { ...s, stays: [...s.stays, { ...stay, id: uid('sty') }].sort((a, b) => a.checkIn.localeCompare(b.checkIn)) };
+    });
+  }
+
+  /** Refuses to delete a booked stay unless the user explicitly chose to delete its booking record. */
+  removeStay(id: ID, opts: { removeReservation?: boolean } = {}): boolean {
+    return this.removeTarget(id, 'stay', !!opts.removeReservation);
+  }
+
+  // ------------------------------------------------------------------ itinerary
+
+  saveItem(item: Omit<ItineraryItem, 'id'> & { id?: ID }): ID {
+    const id = item.id ?? uid('itm');
+    // Zones always follow the places, so durations stay right after any edit.
+    this.mutateScenario((s) => {
+      if (item.id) return { ...s, items: s.items.map((x) => (x.id === item.id ? withZones({ ...x, ...item } as ItineraryItem, s) : x)) };
+      return { ...s, items: [...s.items, withZones({ ...item, id } as ItineraryItem, s)] };
+    });
+    return id;
+  }
+
+  /** Refuses to delete a booked plan unless the user explicitly chose to delete its booking record. */
+  removeItem(id: ID, opts: { removeReservation?: boolean } = {}): boolean {
+    return this.removeTarget(id, 'item', !!opts.removeReservation);
+  }
+
+  /** Booking of an item or stay in the active scenario, if any. */
+  reservationFor(targetId: ID): Reservation | undefined {
+    const trip = this.currentTrip();
+    return trip?.reservations.find((r) => r.targetId === targetId && r.scenarioId === trip.activeScenarioId);
+  }
+
+  private removeTarget(id: ID, kind: 'item' | 'stay', removeReservation: boolean): boolean {
+    if (this.reservationFor(id) && !removeReservation) return false;
+    // One mutation, so the plan and its booking can never get out of step.
+    this.mutateCurrent((trip) => {
+      const cleared = removeReservation ? this.withoutTarget(trip, id) : trip;
+      return {
+        ...cleared,
+        scenarios: cleared.scenarios.map((s) =>
+          s.id !== cleared.activeScenarioId
+            ? s
+            : {
+                ...s,
+                items: kind === 'item' ? s.items.filter((x) => x.id !== id) : s.items,
+                stays: kind === 'stay' ? s.stays.filter((x) => x.id !== id) : s.stays,
+                alternativeGroups: s.alternativeGroups.filter((g) => g.targetId !== id),
+              },
+        ),
+      };
+    });
+    return true;
+  }
+
+  moveItem(id: ID, date: ISODate, startTime?: string): void {
+    this.mutateScenario((s) => ({ ...s, items: s.items.map((i) => (i.id === id ? moveItem(i, date, startTime) : i)) }));
+    if (this.reservationFor(id)) this.toast.show('Este plan está reservado: recuerda cambiar también la reserva con el proveedor', 'warning', 5000);
+  }
+
+  /** Moves overlapping plans apart; booked plans keep their time. */
+  resolveConflicts(date: ISODate): void {
+    const trip = this.currentTrip();
+    const locked = new Set(trip?.reservations.filter((r) => r.scenarioId === trip.activeScenarioId).map((r) => r.targetId) ?? []);
+    // Check-in/out times the user set are fixed points too.
+    const stayBlocks = (s: Scenario) =>
+      stayEvents(s, date)
+        .filter((e) => e.explicit)
+        .map((e): [number, number] => [timeToMinutes(e.time), timeToMinutes(e.time) + STAY_EVENT_MINUTES]);
+    this.mutateScenario((s) => ({ ...s, items: resolveConflicts(s.items, date, locked, stayBlocks(s)) }));
+    this.toast.show(locked.size ? 'Horarios ajustados · los planes reservados no se han movido' : 'Horarios ajustados para evitar solapamientos');
+  }
+
+  // ------------------------------------------------------------------ alternatives
+
+  /**
+   * Creates a comparison group for an item or stay, seeded with its current
+   * option. Returns the group id (the existing one if the target is already compared).
+   */
+  createAlternativeGroup(kind: AlternativeGroup['kind'], targetId: ID, title: string): ID | null {
+    const existing = this.activeScenario()?.alternativeGroups.find((g) => g.targetId === targetId);
+    if (existing) return existing.id;
+    const groupId = uid('grp');
+    let created = false;
+    this.mutateScenario((s) => {
+      let current: Alternative;
+      if (kind === 'activity') {
+        const item = s.items.find((i) => i.id === targetId);
+        if (!item) return s;
+        current = {
+          id: uid('alt'),
+          title: item.title,
+          provider: '',
+          details: item.subtitle ?? '',
+          price: { ...item.cost },
+          startTime: item.startTime,
+          endTime: item.endTime,
+        };
+      } else if (kind === 'transport') {
+        const item = s.items.find((i) => i.id === targetId);
+        if (!item) return s;
+        current = {
+          id: uid('alt'),
+          title: item.subtitle?.split(' · ')[0] || item.title,
+          provider: item.subtitle?.split(' · ')[1] ?? '',
+          details: 'Opción actual',
+          price: { ...item.cost },
+          startTime: item.startTime,
+          endTime: item.endTime,
+        };
+      } else {
+        const stay = s.stays.find((x) => x.id === targetId);
+        if (!stay) return s;
+        current = { id: uid('alt'), title: stay.name, provider: '', details: 'Opción actual', price: { ...stay.nightlyRate }, location: stay.location };
+      }
+      const group: AlternativeGroup = { id: groupId, kind, title, targetId, alternatives: [current], selectedAlternativeId: current.id };
+      created = true;
+      return { ...s, alternativeGroups: [...s.alternativeGroups, group] };
+    });
+    return created ? groupId : null;
+  }
+
+  saveAlternative(groupId: ID, alternative: Omit<Alternative, 'id'> & { id?: ID }): void {
+    this.mutateScenario((s) => {
+      const next = {
+        ...s,
+        alternativeGroups: s.alternativeGroups.map((g) => {
+          if (g.id !== groupId) return g;
+          const alternatives = alternative.id
+            ? g.alternatives.map((a) => (a.id === alternative.id ? ({ ...a, ...alternative } as Alternative) : a))
+            : [...g.alternatives, { ...alternative, id: uid('alt') }];
+          return { ...g, alternatives };
+        }),
+      };
+      // Editing the selected option must flow through to the itinerary and budget.
+      const group = next.alternativeGroups.find((g) => g.id === groupId);
+      return group && alternative.id === group.selectedAlternativeId ? applyAlternative(next, groupId, alternative.id) : next;
+    });
+  }
+
+  removeAlternative(groupId: ID, alternativeId: ID): void {
+    this.mutateScenario((s) => ({
+      ...s,
+      alternativeGroups: s.alternativeGroups.map((g) =>
+        g.id === groupId && g.selectedAlternativeId !== alternativeId ? { ...g, alternatives: g.alternatives.filter((a) => a.id !== alternativeId) } : g,
+      ),
+    }));
+  }
+
+  /** Choosing an option applies it to the plan (and budget) and settles the decision. */
+  selectAlternative(groupId: ID, alternativeId: ID): boolean {
+    const group = this.activeScenario()?.alternativeGroups.find((g) => g.id === groupId);
+    // A booked choice is locked: switching would make the plan disagree with the booking.
+    if (group && group.selectedAlternativeId !== alternativeId && this.reservationFor(group.targetId)) {
+      this.toast.show('Esta opción tiene una reserva registrada. Elimina antes su registro para elegir otra.', 'warning');
+      return false;
+    }
+    this.mutateScenario((s) => {
+      const next = applyAlternative(s, groupId, alternativeId);
+      return { ...next, alternativeGroups: next.alternativeGroups.map((g) => (g.id === groupId ? { ...g, decided: true } : g)) };
+    });
+    return true;
+  }
+
+  setGroupDecided(groupId: ID, decided: boolean): void {
+    this.mutateScenario((s) => ({
+      ...s,
+      alternativeGroups: s.alternativeGroups.map((g) => (g.id === groupId ? { ...g, decided } : g)),
+    }));
+  }
+
+  renameAlternativeGroup(groupId: ID, title: string): void {
+    if (!title.trim()) return;
+    this.mutateScenario((s) => ({
+      ...s,
+      alternativeGroups: s.alternativeGroups.map((g) => (g.id === groupId ? { ...g, title: title.trim() } : g)),
+    }));
+  }
+
+  removeAlternativeGroup(groupId: ID): void {
+    this.mutateScenario((s) => ({ ...s, alternativeGroups: s.alternativeGroups.filter((g) => g.id !== groupId) }));
+  }
+
+  // ------------------------------------------------------------------ reservations & payments
+
+  reserve(input: {
+    targetType: ReservationTargetType;
+    targetId: ID;
+    provider: string;
+    confirmationCode?: string;
+    amount: Money;
+    alternativeId?: ID;
+    payments: { concept: string; amount: Money; dueDate?: ISODate; dueLabel?: string; paid: boolean }[];
+  }): void {
+    this.mutateCurrent((trip) => {
+      const reservation: Reservation = {
+        id: uid('res'),
+        scenarioId: trip.activeScenarioId,
+        targetType: input.targetType,
+        targetId: input.targetId,
+        alternativeId: input.alternativeId,
+        provider: input.provider,
+        confirmationCode: input.confirmationCode,
+        amount: input.amount,
+        createdAt: new Date().toISOString(),
+      };
+      const payments: Payment[] = input.payments.map((p) => ({
+        id: uid('pay'),
+        reservationId: reservation.id,
+        concept: p.concept,
+        amount: p.amount,
+        dueDate: p.dueDate,
+        dueLabel: p.dueLabel,
+        paidAt: p.paid ? new Date().toISOString() : undefined,
+      }));
+      const clean = this.withoutTarget(trip, input.targetId);
+      return { ...clean, reservations: [...clean.reservations, reservation], payments: [...clean.payments, ...payments] };
+    });
+    this.toast.show('Reserva confirmada');
+  }
+
+  removeReservation(reservationId: ID): void {
+    this.mutateCurrent((trip) => ({
+      ...trip,
+      reservations: trip.reservations.filter((r) => r.id !== reservationId),
+      payments: trip.payments.filter((p) => p.reservationId !== reservationId),
+    }));
+    this.toast.show('Registro de reserva eliminado · si hace falta, anúlala con el proveedor', 'success', 5000);
+  }
+
+  addPayment(reservationId: ID, payment: Omit<Payment, 'id' | 'reservationId'>): void {
+    this.mutateCurrent((trip) => ({ ...trip, payments: [...trip.payments, { ...payment, id: uid('pay'), reservationId }] }));
+  }
+
+  markPaid(paymentId: ID, paid = true): void {
+    this.mutateCurrent((trip) => ({
+      ...trip,
+      payments: trip.payments.map((p) => (p.id === paymentId ? { ...p, paidAt: paid ? new Date().toISOString() : undefined } : p)),
+    }));
+  }
+
+  removePayment(paymentId: ID): void {
+    this.mutateCurrent((trip) => ({ ...trip, payments: trip.payments.filter((p) => p.id !== paymentId) }));
+  }
+
+  /** Drops the active scenario's reservation (and payments) for a target. */
+  private withoutTarget(trip: Trip, targetId: ID): Trip {
+    const ids = new Set(trip.reservations.filter((r) => r.targetId === targetId && r.scenarioId === trip.activeScenarioId).map((r) => r.id));
+    if (!ids.size) return trip;
+    return {
+      ...trip,
+      reservations: trip.reservations.filter((r) => !ids.has(r.id)),
+      payments: trip.payments.filter((p) => !ids.has(p.reservationId)),
+    };
+  }
+
+  // ------------------------------------------------------------------ tasks
+
+  toggleTask(tripId: ID, taskId: ID): void {
+    this.mutateTrip(tripId, (trip) => ({ ...trip, tasks: trip.tasks.map((t) => (t.id === taskId ? { ...t, done: !t.done } : t)) }));
+  }
+
+  addTask(tripId: ID, title: string, due?: ISODate): void {
+    if (!title.trim()) return;
+    this.mutateTrip(tripId, (trip) => ({ ...trip, tasks: [...trip.tasks, { id: uid('tsk'), title: title.trim(), done: false, due }] }));
+  }
+
+  removeTask(tripId: ID, taskId: ID): void {
+    this.mutateTrip(tripId, (trip) => ({ ...trip, tasks: trip.tasks.filter((t) => t.id !== taskId) }));
+  }
+
+  // ------------------------------------------------------------------ settings
+
+  setRate(currency: CurrencyCode, value: number): void {
+    if (!(value > 0) || currency === 'EUR') return;
+    this._rates.update((r) => ({ ...r, [currency]: value }));
+    void this.saveSettings();
+  }
+
+  toggleSidebar(): void {
+    this.sidebarCollapsed.update((v) => !v);
+    void this.saveSettings();
+  }
+
+  async resetDemo(): Promise<void> {
+    await this.repo.reset();
+    const trips = buildSeedTrips();
+    await Promise.all(trips.map((t) => this.repo.saveTrip(t)));
+    this._trips.set(trips);
+    this._currentTripId.set(trips[0].id);
+    this._rates.set(DEFAULT_RATES);
+    await this.saveSettings();
+    this.toast.show('Datos de ejemplo restaurados');
+  }
+}
+
+function addDaysClamped(date: ISODate, days: number, max: ISODate): ISODate {
+  const iso = addDays(date, days);
+  return iso > max ? max : iso;
+}

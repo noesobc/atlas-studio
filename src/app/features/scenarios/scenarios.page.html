@@ -1,0 +1,155 @@
+@let trip = store.currentTrip()!;
+<section class="page">
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">{{ trip.name }} · {{ trip.scenarios.length | plural: 'scenario' }}</span>
+      <h1 class="page-title">Compara versiones del viaje</h1>
+      <p class="page-subtitle">
+        @if (trip.scenarios.length === 1) {
+          Tu viaje tiene un único plan. Crea otro escenario solo si quieres valorar una versión distinta del viaje completo (otra ruta, otro ritmo, otro presupuesto).
+        } @else {
+          Cada escenario es una versión independiente del viaje: su ruta, itinerario y presupuesto.
+        }
+      </p>
+    </div>
+    <div class="heading-actions">
+      <a class="secondary-button" [routerLink]="['/trips', trip.id, 'budget']"><app-icon name="wallet" /> Ver presupuesto</a>
+      <button class="primary-button collapse-mobile" (click)="planner.newScenario()"><app-icon name="plus" /> Nuevo escenario</button>
+    </div>
+  </div>
+
+  <div class="scenario-cards">
+    @for (s of stats(); track s.scenario.id) {
+      <article class="scenario-card" [class.current]="s.scenario.id === trip.activeScenarioId">
+        <header>
+          <div>
+            <div class="badges">
+              @if (s.scenario.id === trip.activeScenarioId) {
+                <span class="badge confirmed">Activo</span>
+              }
+              @if (s.scenario.id === trip.primaryScenarioId) {
+                <span class="badge planning"><app-icon name="star" /> Principal</span>
+              }
+            </div>
+            <h2>{{ s.scenario.name }}</h2>
+            <p>{{ s.scenario.description || 'Sin descripción' }}</p>
+          </div>
+          <div class="card-menu" (appClickOutside)="menuFor() === s.scenario.id && menuFor.set(null)">
+            <button class="icon-button plain" (click)="menuFor.set(menuFor() === s.scenario.id ? null : s.scenario.id)" [attr.aria-label]="'Acciones de ' + s.scenario.name" aria-haspopup="menu" [attr.aria-expanded]="menuFor() === s.scenario.id"><app-icon name="dots" /></button>
+            @if (menuFor() === s.scenario.id) {
+              <div class="menu" appMenu [attr.aria-label]="'Acciones de ' + s.scenario.name" (click)="menuFor.set(null)">
+                <button (click)="planner.newScenario(s.scenario.id)"><app-icon name="copy" /> Duplicar</button>
+                <button (click)="planner.renameScenario(s.scenario)"><app-icon name="edit" /> Renombrar</button>
+                @if (s.scenario.id !== trip.primaryScenarioId) {
+                  <button (click)="store.setPrimaryScenario(s.scenario.id)"><app-icon name="star" /> Marcar como principal</button>
+                }
+                <button class="danger" [disabled]="trip.scenarios.length < 2" (click)="planner.deleteScenario(s.scenario)"><app-icon name="trash" /> Eliminar</button>
+              </div>
+            }
+          </div>
+        </header>
+
+        <div class="total">
+          <strong>{{ s.summary.total | money: trip.currency }}</strong>
+          <small>{{ s.summary.perPerson | money: trip.currency }} por persona</small>
+          @if (s.scenario.id !== trip.primaryScenarioId) {
+            <span class="delta" [class.up]="s.delta > 0" [class.down]="s.delta < 0">{{ s.delta | money: trip.currency : false : true }} vs. principal</span>
+          } @else {
+            <span class="delta base">Base de comparación</span>
+          }
+        </div>
+
+        <div class="share-bar" aria-hidden="true">
+          @for (c of categories; track c) {
+            <i [class]="'cat-' + c" [style.width.%]="share(s, c)" [title]="categoryLabels[c]"></i>
+          }
+        </div>
+
+        <ul class="facts">
+          <li><app-icon name="pin" /> {{ s.scenario.destinations.length | plural: 'destination' }} · {{ s.nights | plural: 'night' }}</li>
+          <li><app-icon name="activity" /> {{ s.activities | plural: 'activity' }} · {{ s.scenario.items.length | plural: 'plan' }}</li>
+          <li><app-icon name="ticket" /> {{ s.bookings | plural: 'confirmedBooking' }}</li>
+          @if (s.summary.target > 0) {
+            <li class="usage" [class.over]="s.summary.available < 0">
+              <app-icon name="wallet" />
+              {{ s.summary.available >= 0 ? (s.summary.available | money: trip.currency) + ' por debajo del objetivo' : (-s.summary.available | money: trip.currency) + ' por encima del objetivo' }}
+            </li>
+          } @else {
+            <li class="usage neutral">
+              <app-icon name="wallet" />
+              <span>Sin objetivo · <a [routerLink]="['/trips', trip.id, 'budget']">Define un objetivo</a></span>
+            </li>
+          }
+        </ul>
+
+        <footer>
+          @if (s.scenario.id !== trip.activeScenarioId) {
+            <button class="secondary-button" (click)="store.setActiveScenario(s.scenario.id)">Activar</button>
+          }
+          <button class="primary-button" (click)="open(s.scenario.id)">Abrir en Trip Studio <app-icon name="arrow" /></button>
+        </footer>
+      </article>
+    }
+    <button class="scenario-card new" (click)="planner.newScenario()">
+      <span><app-icon name="plus" /></span>
+      <strong>Nuevo escenario</strong>
+      <small>En blanco o duplicando uno existente</small>
+    </button>
+  </div>
+
+  @if (trip.scenarios.length > 1) {
+    <article class="card comparison">
+      <div class="section-card-head">
+        <div>
+          <span class="kicker">Comparación detallada</span>
+          <h2>Escenarios lado a lado</h2>
+        </div>
+        <div class="compare-toggles">
+          @for (s of stats(); track s.scenario.id) {
+            <label><input type="checkbox" [checked]="!hidden().has(s.scenario.id)" (change)="toggleCompared(s.scenario.id)" /> {{ s.scenario.name }}</label>
+          }
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col"><span class="sr-only">Métrica</span></th>
+              @for (s of compared(); track s.scenario.id) {
+                <th scope="col" [class.current]="s.scenario.id === trip.activeScenarioId">{{ s.scenario.name }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows; track row.label) {
+              @let bestValue = best(row);
+              <tr>
+                <th scope="row">{{ row.label }}</th>
+                @for (s of compared(); track s.scenario.id) {
+                  @let v = row.values(s);
+                  <td [class.best]="bestValue !== null && v === bestValue" [class.current]="s.scenario.id === trip.activeScenarioId">
+                    {{ v === null ? '—' : row.money ? (v | money: trip.currency) : v }}
+                  </td>
+                }
+              </tr>
+            }
+            <tr class="text-row">
+              <th scope="row">Ruta</th>
+              @for (s of compared(); track s.scenario.id) {
+                <td [class.current]="s.scenario.id === trip.activeScenarioId">{{ s.route }}</td>
+              }
+            </tr>
+            <tr class="text-row">
+              <th scope="row">Alojamientos</th>
+              @for (s of compared(); track s.scenario.id) {
+                <td [class.current]="s.scenario.id === trip.activeScenarioId">{{ s.stays }}</td>
+              }
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="footnote"><app-icon name="info" /> Duplicar un escenario copia su ruta y planes, pero no las reservas ni los pagos confirmados.</p>
+    </article>
+  }
+</section>

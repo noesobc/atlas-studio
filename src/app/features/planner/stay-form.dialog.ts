@@ -1,0 +1,177 @@
+import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { GeoResult } from '../../core/geocoding.service';
+import { diffDays } from '../../domain/dates';
+import { DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT } from '../../domain/scenario';
+import { CurrencyCode, GeoPoint, ID, Stay } from '../../domain/models';
+import { CURRENCIES, formatMoney } from '../../domain/money';
+import { DirtyAware } from '../../shared/dialog/close-guard';
+import { ModalComponent } from '../../shared/dialog/modal.component';
+import { IconComponent } from '../../shared/icon.component';
+import { PlaceSearchComponent } from '../../shared/place-search.component';
+import { AtlasStore } from '../../state/atlas.store';
+import { PluralPipe } from '../../shared/pipes';
+
+export interface StayFormData {
+  stay?: Stay;
+  destinationId?: ID;
+}
+
+function stayDates(group: AbstractControl): ValidationErrors | null {
+  const a = group.get('checkIn')?.value;
+  const b = group.get('checkOut')?.value;
+  return a && b && b <= a ? { stayDates: true } : null;
+}
+
+@Component({
+  selector: 'app-stay-form-dialog',
+  imports: [PluralPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './planner-forms.scss',
+  template: `
+    <app-modal [eyebrow]="data.stay ? 'EDITAR ESTANCIA' : 'NUEVA ESTANCIA'" [heading]="data.stay ? data.stay.name : 'Añadir alojamiento'">
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <label class="field">
+          Destino
+          <select formControlName="destinationId" name="destinationId">
+            @for (d of scenario()?.destinations ?? []; track d.id) {
+              <option [value]="d.id">{{ d.name }}</option>
+            }
+          </select>
+        </label>
+        <label class="field">
+          Nombre del alojamiento
+          <input formControlName="name" name="name" autocomplete="off" placeholder="Ej. Casa Angelina" />
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <span class="field-error">Indica el nombre</span>
+          }
+        </label>
+        <div class="form-row">
+          <label class="field">Entrada<input type="date" formControlName="checkIn" name="checkIn" autocomplete="off" [min]="trip.startDate" [max]="trip.endDate" /></label>
+          <label class="field" [class.invalid]="form.errors?.['stayDates']">Salida<input type="date" formControlName="checkOut" name="checkOut" autocomplete="off" [min]="trip.startDate" [max]="trip.endDate" /></label>
+        </div>
+        <div class="form-row">
+          <label class="field">
+            Hora de check-in <small>Opcional · habitual {{ defaultIn }}</small>
+            <input type="time" formControlName="checkInTime" name="checkInTime" autocomplete="off" />
+          </label>
+          <label class="field">
+            Hora de check-out <small>Opcional · habitual {{ defaultOut }}</small>
+            <input type="time" formControlName="checkOutTime" name="checkOutTime" autocomplete="off" />
+          </label>
+        </div>
+        @if (form.errors?.['stayDates']) {
+          <p class="field-error inline-error">La salida debe ser posterior a la entrada.</p>
+        }
+        <div class="form-row wide-first">
+          <label class="field">Precio por noche<input type="number" min="0" step="0.01" formControlName="rate" name="rate" autocomplete="off" inputmode="decimal" /></label>
+          <label class="field">
+            Moneda
+            <select formControlName="currency" name="currency">
+              @for (c of currencies; track c.code) {
+                <option [value]="c.code">{{ c.code }}</option>
+              }
+            </select>
+          </label>
+        </div>
+        <div class="field">
+          Ubicación <small>Opcional</small>
+          <app-place-search label="Ubicación del alojamiento" placeholder="Buscar dirección…" (picked)="pick($event)" />
+          @if (location(); as l) {
+            <small class="location-chip"><app-icon name="pin" /> {{ l.lat.toFixed(4) }}, {{ l.lng.toFixed(4) }}
+              <button type="button" (click)="location.set(null)" aria-label="Quitar ubicación"><app-icon name="close" /></button>
+            </small>
+          }
+        </div>
+        <label class="field">Notas<textarea formControlName="notes" name="notes" autocomplete="off" rows="2"></textarea></label>
+        @if (bookingNote) {
+          <p class="notice"><app-icon name="ticket" /> {{ bookingNote }}</p>
+        }
+        <div class="drawer-total">
+          <span>{{ nights() | plural: 'night' }}</span><strong>{{ total() }}</strong>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="secondary-button" (click)="ref.close()">Cancelar</button>
+          <button type="submit" class="primary-button" [disabled]="!(scenario()?.destinations?.length)">Guardar</button>
+        </div>
+      </form>
+    </app-modal>
+  `,
+})
+export class StayFormDialog implements DirtyAware {
+  /** Booked elements: price edits only change the estimate, never the confirmed amount. */
+  protected get bookingNote(): string {
+    const id = this.data.stay?.id;
+    const booking = id ? this.store.reservationFor(id) : undefined;
+    return booking
+      ? `Reservado con ${booking.provider} por ${formatMoney(booking.amount.amount, booking.amount.currency)}. Si cambias el precio, el presupuesto seguirá contando el importe confirmado hasta que modifiques la reserva.`
+      : '';
+  }
+
+  /** Used by DialogService to confirm before discarding unsaved input. */
+  isDirty(): boolean {
+    return this.form.dirty || this.location() !== (this.data.stay?.location ?? null);
+  }
+
+  protected readonly store = inject(AtlasStore);
+  protected readonly ref = inject(DialogRef);
+  protected readonly data = inject<StayFormData>(DIALOG_DATA);
+  private readonly fb = inject(FormBuilder);
+  protected readonly scenario = this.store.activeScenario;
+  protected readonly trip = this.store.currentTrip()!;
+  protected readonly currencies = CURRENCIES;
+  protected readonly defaultIn = DEFAULT_CHECK_IN;
+  protected readonly defaultOut = DEFAULT_CHECK_OUT;
+  protected readonly location = signal<GeoPoint | null>(this.data.stay?.location ?? null);
+
+  private readonly lastCheckout = this.scenario()?.stays.at(-1)?.checkOut ?? this.trip.startDate;
+
+  protected readonly form = this.fb.nonNullable.group(
+    {
+      destinationId: [this.data.stay?.destinationId ?? this.data.destinationId ?? this.scenario()?.destinations[0]?.id ?? '', Validators.required],
+      name: [this.data.stay?.name ?? '', Validators.required],
+      checkIn: [this.data.stay?.checkIn ?? this.lastCheckout, Validators.required],
+      checkOut: [this.data.stay?.checkOut ?? this.trip.endDate, Validators.required],
+      checkInTime: [this.data.stay?.checkInTime ?? ''],
+      checkOutTime: [this.data.stay?.checkOutTime ?? ''],
+      rate: [this.data.stay?.nightlyRate.amount ?? 0, Validators.min(0)],
+      currency: [(this.data.stay?.nightlyRate.currency ?? this.trip.currency) as CurrencyCode],
+      notes: [this.data.stay?.notes ?? ''],
+    },
+    { validators: stayDates },
+  );
+
+  private readonly values = signal(this.form.getRawValue());
+  protected readonly nights = computed(() => Math.max(0, diffDays(this.values().checkIn, this.values().checkOut)));
+  protected readonly total = computed(() => formatMoney(this.nights() * (Number(this.values().rate) || 0), this.values().currency, { decimals: true }));
+
+  constructor() {
+    this.form.valueChanges.subscribe(() => this.values.set(this.form.getRawValue()));
+  }
+
+  protected pick(r: GeoResult): void {
+    this.location.set({ lat: r.lat, lng: r.lng });
+    if (!this.form.controls.name.value) this.form.controls.name.setValue(r.name);
+  }
+
+  protected save(): void {
+    this.form.markAllAsTouched();
+    if (this.form.invalid) return;
+    const v = this.form.getRawValue();
+    this.store.saveStay({
+      id: this.data.stay?.id,
+      destinationId: v.destinationId,
+      name: v.name.trim(),
+      checkIn: v.checkIn,
+      checkOut: v.checkOut,
+      // Left blank, the usual times are shown as a reference and never cause conflicts.
+      checkInTime: v.checkInTime || undefined,
+      checkOutTime: v.checkOutTime || undefined,
+      nightlyRate: { amount: Number(v.rate) || 0, currency: v.currency },
+      location: this.location() ?? undefined,
+      notes: v.notes.trim() || undefined,
+    });
+    this.ref.close(true);
+  }
+}

@@ -1,0 +1,679 @@
+// Shared UI primitives used across features
+
+.icon {
+  width: 20px;
+  height: 20px;
+  display: block;
+  flex: 0 0 auto;
+}
+
+// ---------- Buttons ----------
+.primary-button,
+.secondary-button,
+.ghost-button,
+.danger-button {
+  height: 41px;
+  padding: 0 18px;
+  border-radius: var(--radius);
+  font-weight: 600;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  min-width: max-content;
+
+  .icon {
+    width: 17px;
+    height: 17px;
+  }
+}
+
+.primary-button {
+  background: var(--teal-700);
+  color: white;
+  box-shadow: 0 5px 15px #18a9992b;
+
+  &:hover:not(:disabled) {
+    background: var(--teal-600);
+    box-shadow: 0 7px 18px #18a99935;
+  }
+}
+
+.secondary-button {
+  background: white;
+  border: 1px solid var(--line);
+
+  &:hover:not(:disabled) {
+    border-color: #cbd7d3;
+    background: #fafcfb;
+  }
+}
+
+.ghost-button {
+  color: var(--teal-700);
+  padding: 0 10px;
+  height: 34px;
+
+  &:hover:not(:disabled) {
+    background: var(--pale);
+  }
+}
+
+.danger-button {
+  background: white;
+  color: var(--danger);
+  border: 1px solid #ecc6bd;
+
+  &:hover:not(:disabled) {
+    background: var(--danger-soft);
+  }
+}
+
+.full {
+  width: 100%;
+}
+
+.icon-button {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: white;
+
+  .icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: #cbd7d3;
+    background: var(--surface-muted);
+  }
+
+  &.plain {
+    border: 0;
+    background: transparent;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    color: var(--muted);
+
+    &:hover:not(:disabled) {
+      background: var(--surface-muted);
+      color: var(--ink);
+    }
+  }
+}
+
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--teal-700);
+
+  .icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  &:hover {
+    color: var(--teal-700);
+  }
+}
+
+// ---------- Cards / surfaces ----------
+.card {
+  background: white;
+  border: 1px solid #e5e7e1;
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.section-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+
+  h2 {
+    font: 600 16px/1.35 var(--font-display);
+    margin: 4px 0 0;
+
+    small {
+      font: 400 11px var(--font-body);
+      color: var(--muted);
+      margin-left: 5px;
+    }
+  }
+}
+
+.page {
+  padding: 24px 28px 28px;
+  animation: pageIn 0.24s ease both;
+}
+
+.page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.heading-actions {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+// ---------- Scenario pills (shared by studio, budget, scenarios) ----------
+.scenario-strip {
+  min-height: 50px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 7px 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: var(--shadow-sm);
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  > .strip-label {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    font-weight: 700;
+    margin-right: 10px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+}
+
+.scenario {
+  min-height: 34px;
+  padding: 0 13px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+
+  &:hover:not(.active) {
+    background: #f0f3f0;
+    color: var(--ink);
+  }
+
+  &.active {
+    background: #e9f5f2;
+    color: var(--teal-700);
+    font-weight: 700;
+    outline: 1px solid #c8e4de;
+    box-shadow: 0 2px 8px #17324d12;
+  }
+
+  small {
+    font-size: 11px;
+    background: var(--teal-700);
+    color: white;
+    padding: 3px 5px;
+    border-radius: 5px;
+    margin-left: 8px;
+    letter-spacing: 0.06em;
+  }
+}
+
+// ---------- Badges ----------
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  padding: 4px 7px;
+  border-radius: 5px;
+  font-weight: 700;
+  font-style: normal;
+  white-space: nowrap;
+  text-transform: uppercase;
+
+  &.confirmed,
+  &.paid {
+    background: #e4f4ef;
+    color: #116a60;
+  }
+  &.planning,
+  &.reserved {
+    background: #f5edde;
+    color: #775a2f;
+  }
+  &.finished,
+  &.estimated {
+    background: #edf1f4;
+    color: #556a7a;
+  }
+  &.danger {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+}
+
+.status-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: var(--teal);
+  border-radius: 50%;
+  margin-right: 7px;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+  flex: 0 0 auto;
+}
+
+.cat-transport {
+  background: var(--cat-transport);
+}
+.cat-stay {
+  background: var(--cat-stay);
+}
+.cat-activity {
+  background: var(--cat-activity);
+}
+.cat-food {
+  background: var(--cat-food);
+}
+.cat-other {
+  background: var(--cat-other);
+}
+
+// Tinted icon tiles used in timelines / tables
+.tile {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+
+  .icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  &.transport {
+    background: #e7f0f6;
+    color: #48708d;
+  }
+  &.stay {
+    background: #f4ecde;
+    color: #7d5c33;
+  }
+  &.activity {
+    background: #e4f4ef;
+    color: var(--teal-700);
+  }
+  &.food {
+    background: #e8f2f6;
+    color: #3e6e7e;
+  }
+  &.other {
+    background: #efefea;
+    color: #5f6b74;
+  }
+}
+
+.progress {
+  height: 5px;
+  background: #edf0ec;
+  border-radius: 5px;
+  overflow: hidden;
+
+  > i {
+    display: block;
+    height: 100%;
+    background: var(--teal);
+    border-radius: 5px;
+    transition: width 0.25s ease;
+  }
+
+  &.over > i {
+    background: #da735e;
+  }
+}
+
+// ---------- Forms ----------
+.field {
+  display: grid;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #506575;
+  margin-bottom: 15px;
+  min-width: 0;
+
+  > small {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 400;
+  }
+
+  input,
+  select,
+  textarea {
+    height: 42px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 0 12px;
+    background: white;
+    color: var(--ink);
+    outline: 0;
+    font-size: 13px;
+    font-weight: 400;
+    width: 100%;
+    min-width: 0;
+
+    &:hover {
+      border-color: #c9d5d1;
+    }
+    &:focus {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px #18a99918;
+    }
+  }
+
+  textarea {
+    height: auto;
+    min-height: 74px;
+    padding: 10px 12px;
+    resize: vertical;
+  }
+
+  &.invalid input,
+  input.ng-invalid.ng-touched,
+  select.ng-invalid.ng-touched {
+    border-color: #e09a8b;
+  }
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+
+  &.wide-first {
+    grid-template-columns: 2fr 1fr;
+  }
+  &.three {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.empty-state {
+  border: 1px dashed #cbd5d0;
+  border-radius: 12px;
+  padding: 28px 18px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+
+  strong {
+    color: var(--ink);
+    font-size: 14px;
+    font-family: var(--font-display);
+  }
+}
+
+.dashed-add {
+  width: 100%;
+  border: 1px dashed #cbd5d0;
+  border-radius: 10px;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--teal-700);
+  font-size: 12px;
+  font-weight: 600;
+
+  .icon {
+    width: 15px;
+    height: 15px;
+  }
+
+  &:hover {
+    border-color: var(--teal);
+    background: #f7fbfa;
+  }
+}
+
+// ---------- Popover menus ----------
+.menu {
+  position: absolute;
+  z-index: 30;
+  min-width: 160px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 5px;
+  box-shadow: 0 12px 28px #17324d1f;
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 9px;
+    text-align: left;
+    font-size: 12px;
+    border-radius: 6px;
+
+    .icon {
+      width: 14px;
+      height: 14px;
+    }
+
+    &:hover {
+      background: var(--ivory);
+    }
+    &.danger {
+      color: var(--danger);
+    }
+  }
+}
+
+// ---------- Panel splitters (ResizeHandleDirective) ----------
+.resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 12px;
+  margin-left: -6px;
+  z-index: 20;
+  cursor: col-resize;
+  touch-action: none;
+  outline: 0;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: transparent;
+    transition: background-color 0.15s ease;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 3px;
+    top: 50%;
+    width: 6px;
+    height: 34px;
+    margin-top: -17px;
+    border-radius: 4px;
+    background: white;
+    border: 1px solid #cfd8d5;
+    box-shadow: 0 2px 6px #17324d1f;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  &:hover,
+  &:focus-visible,
+  &.dragging {
+    &::before {
+      background: var(--teal);
+    }
+    &::after {
+      opacity: 1;
+    }
+  }
+}
+
+body.is-resizing {
+  cursor: col-resize;
+  user-select: none;
+
+  .leaflet-container {
+    pointer-events: none;
+  }
+}
+
+.view-toggle {
+  height: 41px;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: var(--radius);
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+
+  .icon {
+    width: 15px;
+    height: 15px;
+  }
+
+  &.active {
+    color: var(--teal-700);
+    border-color: #bddbd5;
+    background: #f3faf8;
+  }
+
+  &:hover:not(.active) {
+    color: var(--ink);
+    border-color: #cbd7d3;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@keyframes pageIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+@keyframes slideIn {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@media (max-width: 1200px) {
+  .page {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+}
+
+@media (max-width: 760px) {
+  .page {
+    padding: 18px 12px;
+  }
+  .page-head {
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .primary-button,
+  .secondary-button {
+    height: 40px;
+  }
+  .page-head .primary-button.collapse-mobile {
+    width: 42px;
+    padding: 0;
+    font-size: 0;
+    min-width: 0;
+  }
+  .form-row.three {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .form-row,
+  .form-row.wide-first {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}

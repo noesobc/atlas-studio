@@ -1,0 +1,133 @@
+<section class="dashboard">
+  <div class="dashboard-head">
+    <h1 class="sr-only">Inicio</h1>
+    <button class="primary-button" (click)="actions.create()"><app-icon name="plus" /> Crear viaje</button>
+  </div>
+
+  @if (next(); as trip) {
+    <a class="hero-trip" [routerLink]="['/trips', trip.id, 'studio']" (click)="store.selectTrip(trip.id)" [style.background]="heroBackground()">
+      @if (trip.coverImage) {
+        <img [src]="trip.coverImage" [alt]="trip.name" width="1400" height="800" fetchpriority="high" decoding="async" />
+      } @else if (heroRoute().route.length) {
+        <app-trip-map class="hero-map" [preview]="true" [markers]="heroRoute().markers" [route]="heroRoute().route" [fit]="heroRoute().fit" [framePadding]="[0.14, 0.08, 0.3, 0.45]" />
+      }
+      <div class="hero-overlay" [class.over-map]="!trip.coverImage && heroRoute().route.length"></div>
+      <div class="hero-content">
+        <span class="trip-status">{{ statusLabels[store.statusOf(trip)] }}</span>
+        <h2>{{ trip.name }}</h2>
+        <p>{{ countries() }} · {{ trip.startDate | range: trip.endDate }}</p>
+        <div class="hero-meta">
+          <span><app-icon name="users" /> {{ trip.travelers | plural: 'traveler' }}</span>
+          <span><app-icon name="layers" /> {{ trip.scenarios.length | plural: 'scenario' }}</span>
+          @if (trip.budget.target) {
+            <span>Presupuesto objetivo · {{ trip.budget.target | money: trip.currency }}</span>
+          }
+          <span class="open-trip">Abrir viaje <app-icon name="arrow" /></span>
+        </div>
+      </div>
+    </a>
+
+    <div class="home-overview">
+      <article class="overview-card">
+        <div class="overview-title">
+          <span><app-icon name="calendar" /> Próxima salida</span>
+          <a [routerLink]="['/trips', trip.id, 'calendar']" (click)="store.selectTrip(trip.id)">Ver calendario</a>
+        </div>
+        @if (countdown(); as c) {
+          <div class="countdown">
+            @if (c.ongoing) {
+              <strong class="ongoing">¡Ya!</strong><span>viaje<br />en curso</span>
+            } @else {
+              <strong>{{ c.days }}</strong><span>{{ c.days | plural: 'dayWord' }}<br />para despegar</span>
+            }
+            <i></i>
+            <div>
+              <b>{{ c.date }}</b><small>{{ c.detail }}</small>
+            </div>
+          </div>
+        }
+      </article>
+
+      <article class="overview-card task-card">
+        <div class="overview-title">
+          <span><app-icon name="check" /> Por hacer</span>
+          <b>{{ taskStats().done }} de {{ taskStats().total }} completadas</b>
+        </div>
+        @for (row of tasks(); track row.task.id) {
+          <label class="task-row">
+            <input type="checkbox" [checked]="row.task.done" (change)="store.toggleTask(row.trip.id, row.task.id)" />
+            <span><b>{{ row.task.title }}</b><small>{{ row.trip.name }}</small></span>
+            <em>{{ row.task.done ? 'Hecho' : taskDue(row.task.due) }}</em>
+            <button
+              type="button"
+              class="task-remove"
+              (click)="$event.preventDefault(); removeTask(row.trip, row.task)"
+              [attr.aria-label]="'Eliminar tarea ' + row.task.title"
+              title="Eliminar tarea"
+            >
+              <app-icon name="trash" />
+            </button>
+          </label>
+        } @empty {
+          <p class="muted-note">Sin tareas pendientes.</p>
+        }
+        <form class="task-add" (submit)="$event.preventDefault(); addTask(trip.id)">
+          <input
+            name="new-task"
+            autocomplete="off"
+            placeholder="Nueva tarea para {{ trip.name }}…"
+            [value]="newTask()"
+            (input)="newTask.set($any($event.target).value)"
+            aria-label="Nueva tarea"
+          />
+          <button type="submit" [disabled]="!newTask().trim()" aria-label="Añadir tarea"><app-icon name="plus" /></button>
+        </form>
+      </article>
+
+      <article class="overview-card expense-card">
+        <div class="overview-title">
+          <span><app-icon name="wallet" /> Resumen financiero</span>
+          <a [routerLink]="['/trips', trip.id, 'budget']" (click)="store.selectTrip(trip.id)">Ver detalle</a>
+        </div>
+        @if (nextSummary(); as s) {
+          <div class="home-finances">
+            <div><span>Objetivo</span><strong>{{ s.target > 0 ? (s.target | money: trip.currency) : 'Sin definir' }}</strong></div>
+            <div><span>Estimado{{ trip.scenarios.length > 1 ? ' · ' + nextScenario()?.name : '' }}</span><strong>{{ s.total | money: trip.currency }}</strong></div>
+            @if (s.target > 0) {
+              <div class="available" [class.over]="s.available < 0">
+                <span>{{ s.available >= 0 ? 'Disponible' : 'Por encima del objetivo' }}</span>
+                <strong>{{ (s.available < 0 ? -s.available : s.available) | money: trip.currency }}</strong>
+              </div>
+            } @else {
+              <div class="available">
+                <span>Confirmado</span>
+                <strong>{{ s.confirmed | money: trip.currency }}</strong>
+              </div>
+            }
+          </div>
+        }
+      </article>
+    </div>
+  } @else {
+    <div class="empty-state hero-empty">
+      <strong>Aún no tienes viajes próximos</strong>
+      Crea tu primer viaje y empieza a comparar planes, rutas y presupuestos.
+      <button class="primary-button" (click)="actions.create()"><app-icon name="plus" /> Crear viaje</button>
+    </div>
+  }
+
+  <div class="section-row">
+    <h2>Todos tus viajes</h2>
+    <a class="link-button" routerLink="/trips">Ver todos <app-icon name="arrow" /></a>
+  </div>
+  <div class="trip-grid">
+    @for (trip of store.trips().slice(0, 3); track trip.id) {
+      <app-trip-card [trip]="trip" />
+    }
+    <button class="new-card" (click)="actions.create()">
+      <span><app-icon name="plus" /></span>
+      <strong>Planear un nuevo viaje</strong>
+      <small>Empieza por una idea</small>
+    </button>
+  </div>
+</section>

@@ -1,0 +1,100 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { BudgetSummary } from '../../domain/budget';
+import { CATEGORY_LABELS, CATEGORY_ORDER, ExpenseCategory, ID, Scenario } from '../../domain/models';
+import { totalNights } from '../../domain/scenario';
+import { ClickOutsideDirective } from '../../shared/click-outside.directive';
+import { MenuDirective } from '../../shared/menu.directive';
+import { IconComponent } from '../../shared/icon.component';
+import { MoneyPipe, PluralPipe } from '../../shared/pipes';
+import { AtlasStore } from '../../state/atlas.store';
+import { PlannerActions } from '../planner/planner-actions.service';
+
+interface ScenarioStats {
+  scenario: Scenario;
+  summary: BudgetSummary;
+  nights: number;
+  activities: number;
+  bookings: number;
+  delta: number;
+  route: string;
+  stays: string;
+}
+
+type Row = { label: string; values: (s: ScenarioStats) => number | null; money?: boolean; best?: 'min' | 'max' };
+
+@Component({
+  selector: 'app-scenarios-page',
+  imports: [PluralPipe, IconComponent, MoneyPipe, RouterLink, ClickOutsideDirective, MenuDirective],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './scenarios.page.scss',
+  templateUrl: './scenarios.page.html',
+})
+export class ScenariosPage {
+  protected readonly store = inject(AtlasStore);
+  protected readonly planner = inject(PlannerActions);
+  private readonly router = inject(Router);
+  protected readonly categories = CATEGORY_ORDER;
+  protected readonly categoryLabels = CATEGORY_LABELS;
+  protected readonly menuFor = signal<ID | null>(null);
+  /** Scenarios hidden from the comparison table. */
+  protected readonly hidden = signal<Set<ID>>(new Set());
+
+  protected readonly stats = computed<ScenarioStats[]>(() => {
+    const trip = this.store.currentTrip()!;
+    const primary = trip.scenarios.find((s) => s.id === trip.primaryScenarioId) ?? trip.scenarios[0];
+    const primaryTotal = this.store.summaryFor(trip, primary).total;
+    return trip.scenarios.map((scenario) => {
+      const summary = this.store.summaryFor(trip, scenario);
+      return {
+        scenario,
+        summary,
+        nights: totalNights(scenario),
+        activities: scenario.items.filter((i) => i.type === 'activity').length,
+        bookings: trip.reservations.filter((r) => r.scenarioId === scenario.id).length,
+        delta: summary.total - primaryTotal,
+        route: scenario.destinations.map((d) => d.name).join(' → ') || '—',
+        stays: scenario.stays.map((s) => s.name).join(', ') || '—',
+      };
+    });
+  });
+
+  protected readonly compared = computed(() => this.stats().filter((s) => !this.hidden().has(s.scenario.id)));
+
+  protected readonly rows: Row[] = [
+    { label: 'Coste total', values: (s) => s.summary.total, money: true, best: 'min' },
+    { label: 'Por persona', values: (s) => s.summary.perPerson, money: true, best: 'min' },
+    ...CATEGORY_ORDER.map((c) => ({ label: CATEGORY_LABELS[c], values: (s: ScenarioStats) => s.summary.byCategory[c], money: true, best: 'min' as const })),
+    // Without a target there is no margin to compare.
+    { label: 'Margen sobre objetivo', values: (s) => (s.summary.target > 0 ? s.summary.available : null), money: true, best: 'max' },
+    { label: 'Confirmado', values: (s) => s.summary.confirmed, money: true },
+    { label: 'Destinos', values: (s) => s.scenario.destinations.length },
+    { label: 'Noches', values: (s) => s.nights },
+    { label: 'Actividades', values: (s) => s.activities, best: 'max' },
+  ];
+
+  protected best(row: Row): number | null {
+    if (!row.best || this.compared().length < 2) return null;
+    const values = this.compared()
+      .map(row.values)
+      .filter((v): v is number => v !== null);
+    if (values.length < 2) return null;
+    return row.best === 'min' ? Math.min(...values) : Math.max(...values);
+  }
+
+  protected share(s: ScenarioStats, c: ExpenseCategory): number {
+    return s.summary.total ? (s.summary.byCategory[c] / s.summary.total) * 100 : 0;
+  }
+
+  protected toggleCompared(id: ID): void {
+    const next = new Set(this.hidden());
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    this.hidden.set(next);
+  }
+
+  protected open(id: ID): void {
+    this.store.setActiveScenario(id);
+    void this.router.navigate(['/trips', this.store.currentTrip()!.id, 'studio']);
+  }
+}
