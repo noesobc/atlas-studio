@@ -1,6 +1,5 @@
 import { InjectionToken } from '@angular/core';
 import { environment } from '../../environments/environment';
-import type { TripRepository } from '../data/trip.repository';
 import type { ID, Trip } from '../domain/models';
 import type { RegisterData, User } from './auth/auth.service';
 
@@ -18,10 +17,10 @@ export interface DemoAccounts {
  * ends up in the production bundle.
  */
 export interface DemoModule {
-  /** Sign-in details shown on the login screen. */
+  /** Demo sign-in details. */
   account: RegisterData;
   /** Ensures the demo user exists and owns the sample trips (and any trips saved before accounts existed). */
-  install(accounts: DemoAccounts, trips: TripRepository): Promise<void>;
+  install(accounts: DemoAccounts): Promise<void>;
   /** Fresh sample trips for a user (the "Restore sample data" action). */
   sampleTrips(ownerId: ID): Trip[];
 }

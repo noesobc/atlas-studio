@@ -1,0 +1,238 @@
+:host {
+  display: block;
+  padding: 24px 28px 28px;
+}
+
+.sk-page {
+  display: grid;
+  gap: 16px;
+}
+
+// A grey block with a soft shimmer.
+.sk {
+  display: block;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #e9ece9 0%, #f4f5f2 40%, #e9ece9 80%) 0 0 / 300% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk {
+    animation: none;
+  }
+}
+
+.sk-card {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+
+  &.flush {
+    padding: 0;
+    overflow: hidden;
+    gap: 0;
+  }
+  &.tall {
+    min-height: 200px;
+  }
+}
+
+.sk-pad {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+}
+
+.sk-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+
+  > span {
+    display: grid;
+    gap: 8px;
+    flex: 1;
+  }
+}
+
+.sk-row {
+  display: flex;
+  gap: 12px;
+  &.end {
+    justify-content: flex-end;
+  }
+  &.between {
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+}
+
+.sk-cols {
+  display: grid;
+  gap: 16px;
+  &.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  &.studio {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 0.9fr);
+    min-height: 60vh;
+  }
+}
+
+.sk-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 15px;
+}
+
+.sk-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  &.four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+.sk-item {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  > span {
+    display: grid;
+    gap: 6px;
+    flex: 1;
+  }
+}
+
+.sk-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  min-height: 55vh;
+}
+
+.sk-day {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+// Shapes
+.sk-line {
+  height: 12px;
+  width: 100%;
+  &.short {
+    width: 40%;
+  }
+}
+.sk-eyebrow {
+  height: 10px;
+  width: 90px;
+}
+.sk-title {
+  height: 30px;
+  width: min(320px, 70%);
+}
+.sk-heading {
+  height: 18px;
+  width: 140px;
+  margin-top: 6px;
+}
+.sk-button {
+  height: 40px;
+  width: 140px;
+  border-radius: 10px;
+}
+.sk-hero {
+  height: clamp(220px, 34vh, 340px);
+  border-radius: var(--radius-lg);
+}
+.sk-cover {
+  height: 130px;
+  border-radius: 0;
+}
+.sk-tabs {
+  height: 38px;
+  width: min(360px, 100%);
+  border-radius: 10px;
+}
+.sk-search {
+  height: 40px;
+  width: 240px;
+  border-radius: 10px;
+}
+.sk-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  flex: none;
+}
+.sk-map {
+  border-radius: var(--radius-lg);
+  min-height: 300px;
+}
+.sk-stat {
+  height: 54px;
+}
+.sk-figure {
+  height: 26px;
+  width: 70%;
+}
+.sk-chart {
+  height: 180px;
+}
+.sk-event {
+  height: 48px;
+  border-radius: 6px;
+}
+
+@media (max-width: 1100px) {
+  .sk-cols.studio {
+    grid-template-columns: 1fr;
+    .sk-map {
+      min-height: 220px;
+    }
+  }
+}
+
+@media (max-width: 760px) {
+  :host {
+    padding: 18px 16px;
+  }
+  .sk-cols.two,
+  .sk-stats.four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sk-cols.two {
+    grid-template-columns: 1fr;
+  }
+  .sk-search {
+    width: 100%;
+  }
+  .sk-calendar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    .sk-day:nth-child(n + 4) {
+      display: none;
+    }
+  }
+}

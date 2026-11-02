@@ -219,7 +219,6 @@
       "resetDemo": "Restabilește datele de exemplu",
       "resetDemoMessage": "Toate călătoriile salvate în acest browser vor fi șterse și se vor încărca călătoriile de exemplu.",
       "resetDemoConfirm": "Restabilește",
-      "loading": "Se încarcă călătoriile…",
       "dismissToast": "Închide notificarea"
     },
     "search": {
@@ -402,8 +401,7 @@
       }
     },
     "store": {
-      "storageUnavailable": "Stocarea locală nu a putut fi deschisă. Modificările nu vor fi salvate.",
-      "saveFailed": "Eroare la salvarea în stocarea locală.",
+      "saveFailed": "Unele modificări nu au putut fi salvate încă. Rămân pe acest ecran.",
       "mainPlan": "Planul principal",
       "mainPlanDescription": "Prima versiune a călătoriei",
       "tripCreated": "Călătoria „{{name}}” a fost creată",
@@ -431,6 +429,16 @@
     "arrivalCheck": {
       "mismatch": "Ziua de sosire aleasă ({{chosen}}) nu corespunde cu cea calculată după fusurile orare ({{expected}}).",
       "use": "Folosește {{date}}"
+    },
+    "states": {
+      "loading": "Se încarcă…",
+      "retry": "Reîncearcă",
+      "retrying": "Se reîncearcă…",
+      "error": {
+        "title": "Călătoriile nu au putut fi încărcate",
+        "tripTitle": "Călătoria nu a putut fi încărcată",
+        "message": "A apărut o problemă la preluarea datelor. Verifică conexiunea și încearcă din nou."
+      }
     }
   },
   "home": {
@@ -570,6 +578,15 @@
       "completed": "Călătorie încheiată",
       "bookings": "Rezervări confirmate",
       "tasks": "Sarcini finalizate"
+    },
+    "empty": {
+      "title": "Nicio călătorie încă",
+      "message": "Creează prima călătorie ca să-i planifici traseul, cazările și bugetul."
+    },
+    "noResults": {
+      "title": "Nicio călătorie nu corespunde",
+      "message": "Încearcă alt status sau alt termen de căutare.",
+      "clear": "Șterge filtrele"
     }
   },
   "studio": {
@@ -813,6 +830,10 @@
     "toast": {
       "moved": "Plan mutat pe {{date}}",
       "outsideTrip": "Poți muta planuri doar în perioada călătoriei"
+    },
+    "empty": {
+      "title": "Niciun plan cu dată încă",
+      "message": "Adaugă zboruri, activități sau mese cu dată și vor apărea aici."
     }
   },
   "budget": {
@@ -985,5 +1006,18 @@
     "message": "Adresa nu există sau s-a mutat. Verifică linkul sau întoarce-te la început.",
     "home": "Mergi la pagina principală",
     "signIn": "Mergi la autentificare"
+  },
+  "dev": {
+    "badge": "Dezvoltare",
+    "network": {
+      "title": "Rețea simulată",
+      "hint": "Întârzie fiecare cerere de date și o poate face să eșueze, pentru a verifica stările de încărcare și de eroare. Doar în build-urile de dezvoltare; se salvează în acest browser.",
+      "latency": "Întârziere per cerere",
+      "presets": "Întârzieri predefinite",
+      "off": "Fără întârziere",
+      "failLoads": "Eșuează la încărcarea datelor",
+      "failSaves": "Eșuează la salvarea modificărilor",
+      "reload": "Reîncarcă datele"
+    }
   }
 }

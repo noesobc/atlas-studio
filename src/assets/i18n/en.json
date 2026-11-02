@@ -219,7 +219,6 @@
       "resetDemo": "Restore sample data",
       "resetDemoMessage": "All trips saved in this browser will be deleted and the sample trips will be loaded.",
       "resetDemoConfirm": "Restore",
-      "loading": "Loading your trips…",
       "dismissToast": "Dismiss notification"
     },
     "search": {
@@ -402,8 +401,7 @@
       }
     },
     "store": {
-      "storageUnavailable": "Couldn't open local storage. Changes won't be saved.",
-      "saveFailed": "Error saving to local storage.",
+      "saveFailed": "Some changes couldn't be saved yet. They're kept on this screen.",
       "mainPlan": "Main plan",
       "mainPlanDescription": "First version of the trip",
       "tripCreated": "Trip “{{name}}” created",
@@ -431,6 +429,16 @@
     "arrivalCheck": {
       "mismatch": "The arrival day you chose ({{chosen}}) doesn't match the one from the time zones ({{expected}}).",
       "use": "Use {{date}}"
+    },
+    "states": {
+      "loading": "Loading…",
+      "retry": "Retry",
+      "retrying": "Retrying…",
+      "error": {
+        "title": "Couldn't load your trips",
+        "tripTitle": "Couldn't load this trip",
+        "message": "Something went wrong while fetching your data. Check your connection and try again."
+      }
     }
   },
   "home": {
@@ -570,6 +578,15 @@
       "completed": "Trip completed",
       "bookings": "Bookings confirmed",
       "tasks": "Tasks completed"
+    },
+    "empty": {
+      "title": "No trips yet",
+      "message": "Create your first trip to plan its route, stays and budget."
+    },
+    "noResults": {
+      "title": "No trips match",
+      "message": "Try another status or search term.",
+      "clear": "Clear filters"
     }
   },
   "studio": {
@@ -813,6 +830,10 @@
     "toast": {
       "moved": "Plan moved to {{date}}",
       "outsideTrip": "You can only move plans within the trip dates"
+    },
+    "empty": {
+      "title": "No plans with a date yet",
+      "message": "Add flights, activities or meals with a date and they'll show up here."
     }
   },
   "budget": {
@@ -985,5 +1006,18 @@
     "message": "The address doesn't exist or has moved. Check the link or go back to the start.",
     "home": "Go to home",
     "signIn": "Go to sign in"
+  },
+  "dev": {
+    "badge": "Development",
+    "network": {
+      "title": "Simulated network",
+      "hint": "Delays every data request and can make them fail, to check loading and error states. Development builds only; saved in this browser.",
+      "latency": "Delay per request",
+      "presets": "Delay presets",
+      "off": "Off",
+      "failLoads": "Fail when loading data",
+      "failSaves": "Fail when saving changes",
+      "reload": "Reload data"
+    }
   }
 }

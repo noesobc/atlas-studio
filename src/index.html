@@ -11,8 +11,20 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Shown until the app has started (restoring the session can take a moment). */
+    .boot-splash { min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; background: #f7f5f0; }
+    .boot-splash span { width: 44px; height: 44px; border-radius: 14px; background: #18a999; display: grid; place-items: center; animation: boot-pulse 1.2s ease-in-out infinite alternate; }
+    .boot-splash svg { width: 24px; height: 24px; }
+    @keyframes boot-pulse { from { opacity: .55; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
+    @media (prefers-reduced-motion: reduce) { .boot-splash span { animation: none; } }
+  </style>
 </head>
 <body>
-  <app-root></app-root>
+  <app-root>
+    <div class="boot-splash" role="status" aria-label="Atlas Studio">
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span>
+    </div>
+  </app-root>
 </body>
 </html>

@@ -10,13 +10,15 @@ import { MoneyPipe, RangePipe, PluralPipe } from '../../shared/pipes';
 import { tripCountries } from '../../domain/scenario';
 import { TripMapComponent } from '../../map/trip-map.component';
 import { EMPTY_COVER, routePreview } from '../../shared/ui-helpers';
+import { LoadErrorComponent } from '../../shared/states/load-error.component';
+import { SkeletonComponent } from '../../shared/states/skeleton.component';
 import { AtlasStore } from '../../state/atlas.store';
 import { TripActions } from '../trips/trip-actions.service';
 import { TripCardComponent } from '../trips/trip-card.component';
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [TranslocoPipe, PluralPipe, RouterLink, IconComponent, MoneyPipe, RangePipe, TripCardComponent, TripMapComponent],
+  imports: [TranslocoPipe, PluralPipe, RouterLink, IconComponent, MoneyPipe, RangePipe, TripCardComponent, TripMapComponent, SkeletonComponent, LoadErrorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard.page.html',
   styleUrl: './dashboard.page.scss',

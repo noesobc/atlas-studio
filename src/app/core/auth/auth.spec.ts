@@ -8,7 +8,11 @@ import { environment as devEnvironment } from '../../../environments/environment
 import { environment as prodEnvironment } from '../../../environments/environment';
 import { closeDb } from '../../data/indexed-db';
 import * as db from '../../data/indexed-db';
-import { TripRepository } from '../../data/trip.repository';
+import { IndexedDbTripsRepository, IndexedDbUsersRepository } from '../../data/indexed-db.repositories';
+import { provideIndexedDbRepositories } from '../../data/provide-repositories';
+import { PreferencesRepository, TripsRepository } from '../../data/repositories';
+import type { Trip } from '../../domain/models';
+import { TripSync } from '../../state/trip-sync';
 import { buildSeedTrips } from '../../data/seed';
 import { AtlasStore } from '../../state/atlas.store';
 import { AuthError, AuthService } from './auth.service';
@@ -25,6 +29,13 @@ async function freshDatabase(): Promise<void> {
     req.onsuccess = req.onerror = req.onblocked = () => resolve();
   });
   localStorage.clear();
+}
+
+/** The local auth service on IndexedDB, outside Angular's injector. */
+const localAuth = () => new LocalAuthService(new IndexedDbUsersRepository());
+
+async function storedTrips(): Promise<Trip[]> {
+  return db.getAll<Trip>(db.STORES.trips);
 }
 
 const alice = { name: 'Alice Example', email: 'Alice@Example.com', password: 'correct-horse' };
@@ -53,7 +64,7 @@ describe('LocalAuthService', () => {
   beforeEach(freshDatabase);
 
   it('registers, signs in and keeps only a hash', async () => {
-    const auth = new LocalAuthService();
+    const auth = localAuth();
     expect(await auth.hasAccounts()).toBe(false);
     const user = await auth.register(alice);
     expect(user).toMatchObject({ name: 'Alice Example', email: 'alice@example.com' });
@@ -66,7 +77,7 @@ describe('LocalAuthService', () => {
   });
 
   it('refuses duplicate emails (any case), invalid emails and short passwords', async () => {
-    const auth = new LocalAuthService();
+    const auth = localAuth();
     await auth.register(alice);
     await expect(auth.register({ ...bob, email: 'ALICE@example.com' })).rejects.toMatchObject({ code: 'emailTaken' });
     await expect(auth.register({ ...bob, email: 'not-an-email' })).rejects.toMatchObject({ code: 'invalidEmail' });
@@ -75,7 +86,7 @@ describe('LocalAuthService', () => {
   });
 
   it('signs in with the right password and gives one error for any wrong credential', async () => {
-    const auth = new LocalAuthService();
+    const auth = localAuth();
     await auth.register(alice);
     await auth.logout();
     expect(auth.user()).toBeNull();
@@ -87,19 +98,19 @@ describe('LocalAuthService', () => {
   });
 
   it('restores the session on start and forgets it after logging out', async () => {
-    const first = new LocalAuthService();
+    const first = localAuth();
     const user = await first.register(alice);
-    const restored = new LocalAuthService();
+    const restored = localAuth();
     await restored.init();
     expect(restored.user()?.id).toBe(user.id);
     await restored.logout();
-    const afterLogout = new LocalAuthService();
+    const afterLogout = localAuth();
     await afterLogout.init();
     expect(afterLogout.user()).toBeNull();
   });
 
   it('changes the password only with the current one', async () => {
-    const auth = new LocalAuthService();
+    const auth = localAuth();
     await auth.register(alice);
     await expect(auth.changePassword('wrong-password', 'new-password-1')).rejects.toBeInstanceOf(AuthError);
     await expect(auth.changePassword(alice.password, 'short')).rejects.toMatchObject({ code: 'weakPassword' });
@@ -110,13 +121,13 @@ describe('LocalAuthService', () => {
   });
 
   it('deactivates until the next sign-in, which reactivates the account', async () => {
-    const auth = new LocalAuthService();
+    const auth = localAuth();
     await auth.register(alice);
     await expect(auth.deactivate('wrong-password')).rejects.toMatchObject({ code: 'wrongPassword' });
     expect(auth.user()).not.toBeNull();
     await auth.deactivate(alice.password);
     expect(auth.user()).toBeNull();
-    const restored = new LocalAuthService();
+    const restored = localAuth();
     await restored.init();
     expect(restored.user()).toBeNull(); // a deactivated account has no session
     const { reactivated } = await restored.login(alice.email, alice.password);
@@ -126,7 +137,7 @@ describe('LocalAuthService', () => {
   });
 
   it('deletes the account with the password; its email can be used again', async () => {
-    const auth = new LocalAuthService();
+    const auth = localAuth();
     const user = await auth.register(alice);
     await expect(auth.deleteAccount('wrong-password')).rejects.toMatchObject({ code: 'wrongPassword' });
     expect(await auth.deleteAccount(alice.password)).toBe(user.id);
@@ -137,7 +148,7 @@ describe('LocalAuthService', () => {
   });
 
   it('updates name, email and avatar, keeping emails unique', async () => {
-    const auth = new LocalAuthService();
+    const auth = localAuth();
     await auth.register(bob);
     await auth.logout();
     await auth.register(alice);
@@ -156,7 +167,7 @@ describe('trips belong to their user', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [TranslocoTestingModule.forRoot({ langs: { en }, translocoConfig: { availableLangs: ['en'], defaultLang: 'en' }, preloadLangs: true })],
-      providers: [{ provide: AuthService, useClass: LocalAuthService }],
+      providers: [provideIndexedDbRepositories(), { provide: AuthService, useClass: LocalAuthService }],
     });
   });
 
@@ -165,6 +176,7 @@ describe('trips belong to their user', () => {
   async function settle(store: AtlasStore): Promise<void> {
     TestBed.tick();
     await store.whenLoaded();
+    await TestBed.inject(TripSync).whenIdle();
   }
 
   it('each user only sees and keeps their own trips', async () => {
@@ -191,16 +203,14 @@ describe('trips belong to their user', () => {
     expect(store.trips().map((t) => t.name)).toEqual(['Alice in Rome']);
 
     // Storage agrees: each trip is tagged with its owner and queried per owner.
-    const repo = TestBed.inject(TripRepository);
-    const all = await repo.loadAllTrips();
+    const all = await storedTrips();
     expect(all.map((t) => [t.name, t.ownerId === auth.user()!.id])).toEqual(expect.arrayContaining([['Alice in Rome', true], ['Bob in Porto', false]]));
-    expect((await repo.loadTrips(auth.user()!.id)).map((t) => t.name)).toEqual(['Alice in Rome']);
+    expect((await TestBed.inject(TripsRepository).list(auth.user()!.id)).map((t) => t.name)).toEqual(['Alice in Rome']);
   });
 
   it("deleting an account removes its trips and preferences, not other users' data", async () => {
     const auth = TestBed.inject(AuthService);
     const store = TestBed.inject(AtlasStore);
-    const repo = TestBed.inject(TripRepository);
     await auth.register(bob);
     await settle(store);
     store.createTrip(draft('Bob in Porto'));
@@ -209,18 +219,18 @@ describe('trips belong to their user', () => {
     await settle(store);
     store.createTrip(draft('Alice in Rome'));
     const aliceId = await auth.deleteAccount(alice.password);
-    await repo.deleteUserData(aliceId);
     await settle(store);
+    await TestBed.inject(TripsRepository).deleteAllOf(aliceId);
+    await TestBed.inject(PreferencesRepository).delete(aliceId);
     expect(store.trips()).toEqual([]);
-    const left = await repo.loadAllTrips();
+    const left = await storedTrips();
     expect(left.map((t) => t.name)).toEqual(['Bob in Porto']);
-    expect(await repo.loadSettings(aliceId)).toEqual({});
+    expect(await TestBed.inject(PreferencesRepository).load(aliceId)).toEqual({});
   });
 
   it("does not delete another user's trip", async () => {
     const auth = TestBed.inject(AuthService);
     const store = TestBed.inject(AtlasStore);
-    const repo = TestBed.inject(TripRepository);
     await auth.register(bob);
     await settle(store);
     const bobsTrip = store.createTrip(draft('Bob in Porto'));
@@ -228,14 +238,15 @@ describe('trips belong to their user', () => {
     await auth.register(alice);
     await settle(store);
     store.deleteTrip(bobsTrip.id);
-    expect((await repo.loadAllTrips()).some((t) => t.id === bobsTrip.id)).toBe(true);
+    await settle(store);
+    expect((await storedTrips()).some((t) => t.id === bobsTrip.id)).toBe(true);
   });
 
   it('only the demo account can restore the sample trips', async () => {
     const demo = devEnvironment.demo!;
     const auth = TestBed.inject(AuthService);
     const store = TestBed.inject(AtlasStore);
-    await demo.install(auth as LocalAuthService, TestBed.inject(TripRepository));
+    await demo.install(auth as LocalAuthService);
 
     await auth.register(alice);
     await settle(store);
@@ -264,6 +275,9 @@ describe('demo data', () => {
     expect(prodSource).toMatch(/production:\s*true/);
     expect(prodSource).toMatch(/demo:\s*undefined/);
     expect(prodSource).not.toMatch(/^import (?!type)[^;]*(data\/demo|data\/seed)/m);
+    // Nor the developer tools (simulated network).
+    expect(prodSource).toMatch(/devTools:\s*undefined/);
+    expect(prodSource).not.toMatch(/^import (?!type)[^;]*dev\/dev-tools/m);
     expect(devEnvironment.production).toBe(false);
     expect(devEnvironment.demo?.account.email).toBe('demo@atlas.studio');
     // What the app sees in this (development-like) build.
@@ -272,37 +286,36 @@ describe('demo data', () => {
 
   it('creates the demo user, claims trips saved before accounts and seeds only once', async () => {
     const demo = devEnvironment.demo!;
-    const auth = new LocalAuthService();
-    const repo = new TripRepository();
+    const auth = localAuth();
+    const repo = new IndexedDbTripsRepository();
     const legacy = { ...buildSeedTrips()[1], id: 'legacy-trip', ownerId: undefined, name: 'Old trip' };
-    await repo.saveTrip(legacy);
+    await db.put(db.STORES.trips, legacy);
 
-    await demo.install(auth, repo);
+    await demo.install(auth);
     const user = (await auth.findUser(demo.account.email))!;
     expect(user).toBeTruthy();
-    const owned = await repo.loadTrips(user.id);
+    const owned = await repo.list(user.id);
     expect(owned.map((t) => t.id)).toEqual(['legacy-trip']); // claimed; no samples added on top
 
     // A fresh install with no old data gets the sample trips once.
     await freshDatabase();
-    await demo.install(auth, repo);
+    await demo.install(auth);
     const fresh = (await auth.findUser(demo.account.email))!;
-    const samples = await repo.loadTrips(fresh.id);
+    const samples = await repo.list(fresh.id);
     expect(samples.length).toBe(buildSeedTrips().length);
-    await repo.deleteTripsOf(fresh.id);
-    await demo.install(auth, repo);
-    expect(await repo.loadTrips(fresh.id)).toEqual([]); // deleting them is respected
+    await repo.deleteAllOf(fresh.id);
+    await demo.install(auth);
+    expect(await repo.list(fresh.id)).toEqual([]); // deleting them is respected
   });
 
   it('keeps the demo credentials working even if the password was changed', async () => {
     const demo = devEnvironment.demo!;
-    const auth = new LocalAuthService();
-    const repo = new TripRepository();
-    await demo.install(auth, repo);
+    const auth = localAuth();
+    await demo.install(auth);
     await auth.login(demo.account.email, demo.account.password);
     await auth.changePassword(demo.account.password, 'something-else');
     await auth.logout();
-    await demo.install(auth, repo);
+    await demo.install(auth);
     await expect(auth.login(demo.account.email, demo.account.password)).resolves.toBeTruthy();
   });
 });

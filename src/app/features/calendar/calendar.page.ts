@@ -94,6 +94,8 @@ export class CalendarPage {
   }
 
   protected readonly countries = computed(() => tripCountries(this.trip()!));
+  /** Empty state: nothing with a date to place on the calendar yet. */
+  protected readonly hasDatedPlans = computed(() => (this.store.activeScenario()?.items ?? []).some((i) => !!i.date));
 
   /** With the map open, a week that would need horizontal scrolling starts as three days instead. */
   private fitWeekToSpace(): void {

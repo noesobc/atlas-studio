@@ -1,37 +1,36 @@
-import { Injectable, signal } from '@angular/core';
-import * as db from '../../data/indexed-db';
+import { inject, Injectable, signal } from '@angular/core';
+import { UserRecord, UsersRepository } from '../../data/repositories';
 import { uid } from '../../domain/ids';
 import { AuthError, AuthService, isValidEmail, LoginResult, MIN_PASSWORD_LENGTH, normalizeEmail, ProfilePatch, RegisterData, User } from './auth.service';
-import { hashPassword, PasswordHash, verifyPassword } from './password';
-
-/** What is stored per account: the public user plus the password hash. */
-interface UserRecord extends User {
-  password: PasswordHash;
-  /** Set while the account is deactivated; cleared by signing in again. */
-  deactivatedAt?: string;
-}
+import { hashPassword, verifyPassword } from './password';
 
 const SESSION_KEY = 'atlas.session';
 
 /**
- * Accounts kept in this browser (IndexedDB) until there is a backend. The
- * session is the signed-in user id in localStorage.
+ * Accounts checked in the browser until there is a backend: passwords are
+ * hashed here and accounts are read and written through UsersRepository. The
+ * session is the signed-in user id in localStorage. (With a backend, an HTTP
+ * AuthService replaces this class and the server does the checks.)
  */
 @Injectable()
 export class LocalAuthService extends AuthService {
+  constructor(private readonly users: UsersRepository = inject(UsersRepository)) {
+    super();
+  }
+
   private readonly _user = signal<User | null>(null);
   readonly user = this._user.asReadonly();
 
   async init(): Promise<void> {
     const id = this.readSession();
-    if (!id || !db.isIndexedDbAvailable()) return;
-    const record = await db.get<UserRecord>(db.STORES.users, id);
+    if (!id) return;
+    const record = await this.users.get(id);
     if (record && !record.deactivatedAt) this._user.set(toUser(record));
     else this.writeSession(null);
   }
 
   async hasAccounts(): Promise<boolean> {
-    return db.isIndexedDbAvailable() && (await db.count(db.STORES.users)) > 0;
+    return (await this.users.count()) > 0;
   }
 
   async register(data: RegisterData): Promise<User> {
@@ -52,7 +51,7 @@ export class LocalAuthService extends AuthService {
     if (data.password.length < MIN_PASSWORD_LENGTH) throw new AuthError('weakPassword');
     if (await this.findRecord(email)) throw new AuthError('emailTaken');
     const record: UserRecord = { id: uid('usr'), email, name, createdAt: new Date().toISOString(), password: await hashPassword(data.password) };
-    await db.put(db.STORES.users, record);
+    await this.users.save(record);
     return toUser(record);
   }
 
@@ -66,7 +65,7 @@ export class LocalAuthService extends AuthService {
     // Same error whether the email or the password is wrong.
     if (!record || !(await verifyPassword(password, record.password))) throw new AuthError('invalidCredentials');
     const reactivated = !!record.deactivatedAt;
-    if (reactivated) await db.put(db.STORES.users, { ...record, deactivatedAt: undefined });
+    if (reactivated) await this.users.save({ ...record, deactivatedAt: undefined });
     const user = toUser(record);
     this.signIn(user);
     return { user, reactivated };
@@ -74,13 +73,13 @@ export class LocalAuthService extends AuthService {
 
   async deactivate(password: string): Promise<void> {
     const record = await this.verifiedRecord(password);
-    await db.put(db.STORES.users, { ...record, deactivatedAt: new Date().toISOString() });
+    await this.users.save({ ...record, deactivatedAt: new Date().toISOString() });
     await this.logout();
   }
 
   async deleteAccount(password: string): Promise<string> {
     const record = await this.verifiedRecord(password);
-    await db.remove(db.STORES.users, record.id);
+    await this.users.delete(record.id);
     await this.logout();
     return record.id;
   }
@@ -92,7 +91,7 @@ export class LocalAuthService extends AuthService {
   async ensurePassword(email: string, password: string): Promise<void> {
     const record = await this.findRecord(normalizeEmail(email));
     if (!record || (await verifyPassword(password, record.password))) return;
-    await db.put(db.STORES.users, { ...record, password: await hashPassword(password), deactivatedAt: undefined });
+    await this.users.save({ ...record, password: await hashPassword(password), deactivatedAt: undefined });
   }
 
   async logout(): Promise<void> {
@@ -115,7 +114,7 @@ export class LocalAuthService extends AuthService {
       next.email = email;
     }
     if (patch.avatar !== undefined) next.avatar = patch.avatar ?? undefined;
-    await db.put(db.STORES.users, next);
+    await this.users.save(next);
     const user = toUser(next);
     this._user.set(user);
     return user;
@@ -124,12 +123,12 @@ export class LocalAuthService extends AuthService {
   async changePassword(currentPassword: string, newPassword: string): Promise<void> {
     const record = await this.verifiedRecord(currentPassword);
     if (newPassword.length < MIN_PASSWORD_LENGTH) throw new AuthError('weakPassword');
-    await db.put(db.STORES.users, { ...record, password: await hashPassword(newPassword) });
+    await this.users.save({ ...record, password: await hashPassword(newPassword) });
   }
 
   private async currentRecord(): Promise<UserRecord> {
     const id = this._user()?.id;
-    const record = id ? await db.get<UserRecord>(db.STORES.users, id) : undefined;
+    const record = id ? await this.users.get(id) : null;
     if (!record) throw new AuthError('notSignedIn');
     return record;
   }
@@ -141,8 +140,8 @@ export class LocalAuthService extends AuthService {
     return record;
   }
 
-  private findRecord(email: string): Promise<UserRecord | undefined> {
-    return db.getByIndex<UserRecord>(db.STORES.users, 'email', email);
+  private findRecord(email: string): Promise<UserRecord | null> {
+    return this.users.findByEmail(email);
   }
 
   private signIn(user: User): void {

@@ -3,7 +3,8 @@ import { isPlatformBrowser } from '@angular/common';
 import { computed, effect, inject, Injectable, PLATFORM_ID, signal, untracked } from '@angular/core';
 import { AuthService, normalizeEmail } from '../core/auth/auth.service';
 import { DEMO } from '../core/demo';
-import { AppSettings, TripRepository } from '../data/trip.repository';
+import { AppSettings } from '../data/repositories';
+import { TripSync } from './trip-sync';
 import { budgetLines, BudgetSummary, pendingPayments, summarize } from '../domain/budget';
 import { addDays, diffDays, timeToMinutes, today } from '../domain/dates';
 import { migrateTripZones, withDestinationZone, withInferredArrival, withZones } from '../domain/timezones';
@@ -59,13 +60,17 @@ export type TripInfoPatch = Partial<Pick<Trip, 'name' | 'country' | 'startDate' 
   target?: number;
 };
 
+/** Loading the signed-in user's trips: in progress, done, or failed (the screens show a retry). */
+export type LoadStatus = 'loading' | 'ready' | 'error';
+
 /**
  * Single source of truth. Components read signals and call intent methods;
- * every mutation produces a new Trip object and is persisted to IndexedDB.
+ * every mutation produces a new Trip object, shown at once and sent to the
+ * repositories through TripSync (which keeps failed writes for a retry).
  */
 @Injectable({ providedIn: 'root' })
 export class AtlasStore {
-  private readonly repo = inject(TripRepository);
+  private readonly sync = inject(TripSync);
   private readonly toast = inject(ToastService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly auth = inject(AuthService);
@@ -83,11 +88,14 @@ export class AtlasStore {
   private readonly _trips = signal<Trip[]>([]);
   private readonly _currentTripId = signal<ID | null>(null);
   private readonly _rates = signal<ExchangeRates>(DEFAULT_RATES);
-  private readonly _loaded = signal(false);
+  private readonly _status = signal<LoadStatus>('loading');
   readonly sidebarCollapsed = signal(false);
-  readonly persistenceError = signal<string | null>(null);
 
-  readonly loaded = this._loaded.asReadonly();
+  readonly status = this._status.asReadonly();
+  /** The user's trips are in memory. */
+  readonly loaded = computed(() => this._status() === 'ready');
+  /** Some changes could not be saved yet (see retrySave). */
+  readonly saveFailed = this.sync.failed;
   readonly rates = this._rates.asReadonly();
 
   readonly trips = computed(() =>
@@ -157,67 +165,74 @@ export class AtlasStore {
   }
 
   private switchUser(id: string | null): void {
-    if (id === this.userId && this._loaded()) return;
+    if (id === this.userId && this._status() !== 'loading') return;
     this.userId = id;
     this._trips.set([]);
     this._currentTripId.set(null);
     this._rates.set(DEFAULT_RATES);
-    this.persistenceError.set(null);
+    this.sync.discard();
     if (!id || !this.isBrowser) {
-      this._loaded.set(true);
+      this._status.set('ready');
       this.loading = Promise.resolve();
       return;
     }
-    this._loaded.set(false);
     this.loading = this.load(id);
+  }
+
+  /** Loads the user's trips again (the "Retry" of the error state). */
+  reload(): Promise<void> {
+    if (!this.userId || !this.isBrowser) return Promise.resolve();
+    this.loading = this.load(this.userId);
+    return this.loading;
+  }
+
+  /** Sends again the changes that could not be saved. */
+  retrySave(): Promise<void> {
+    return this.sync.retry();
   }
 
   // ------------------------------------------------------------------ loading
 
   private async load(userId: string): Promise<void> {
+    this._status.set('loading');
     try {
-      const settings = await this.repo.loadSettings(userId);
-      let trips = await this.repo.loadTrips(userId);
+      // Changes still being sent (e.g. just before signing out and back in) land first.
+      await this.sync.whenIdle();
+      const [settings, loaded] = await Promise.all([this.sync.loadPreferences(userId), this.sync.loadTrips(userId)]);
       if (this.userId !== userId) return; // signed out or switched meanwhile
-      const currentTripId = settings.currentTripId ?? null;
       // Data saved before time zones existed gets them once (idempotent).
-      trips = trips.map((t) => {
+      const trips = loaded.map((t) => {
         const { trip, changed } = migrateTripZones(t);
-        if (changed) void this.repo.saveTrip(trip);
+        if (changed) this.sync.saveTrip(t, trip);
         return trip;
       });
+      const currentTripId = settings.currentTripId && trips.some((t) => t.id === settings.currentTripId) ? settings.currentTripId : null;
       this._trips.set(trips);
       this._currentTripId.set(currentTripId ?? trips[0]?.id ?? null);
       this._rates.set({ ...DEFAULT_RATES, ...(settings.rates ?? {}) });
       this.sidebarCollapsed.set(!!settings.sidebarCollapsed);
-      void this.saveSettings();
+      this._status.set('ready');
     } catch (err) {
       console.error(err);
-      this.persistenceError.set(t('shared.store.storageUnavailable'));
-    } finally {
-      if (this.userId === userId) this._loaded.set(true);
+      if (this.userId === userId) this._status.set('error');
     }
   }
 
-  private saveSettings(): Promise<void> {
-    if (!this.userId) return Promise.resolve();
+  private saveSettings(): void {
+    if (!this.userId) return;
     const settings: AppSettings = {
       currentTripId: this._currentTripId(),
       rates: this._rates(),
       sidebarCollapsed: this.sidebarCollapsed(),
     };
-    return this.repo.saveSettings(this.userId, settings).catch((err) => this.reportPersistence(err));
+    this.sync.savePreferences(this.userId, settings);
   }
 
-  /** Saves a trip of the signed-in user; anything else is refused. */
-  private persist(trip: Trip): void {
-    if (!this.userId || trip.ownerId !== this.userId) return;
-    this.repo.saveTrip(trip).catch((err) => this.reportPersistence(err));
-  }
-
-  private reportPersistence(err: unknown): void {
-    console.error(err);
-    this.persistenceError.set(t('shared.store.saveFailed'));
+  /** Sends the changes of a trip of the signed-in user; anything else is refused. */
+  private persist(before: Trip | null, after: Trip | null): void {
+    const owner = (after ?? before)?.ownerId;
+    if (!this.userId || owner !== this.userId) return;
+    this.sync.saveTrip(before, after);
   }
 
   // ------------------------------------------------------------------ helpers
@@ -248,15 +263,13 @@ export class AtlasStore {
   }
 
   private mutateTrip(tripId: ID, fn: (trip: Trip) => Trip): void {
-    let updated: Trip | null = null;
-    this._trips.update((trips) =>
-      trips.map((t) => {
-        if (t.id !== tripId) return t;
-        updated = { ...fn(t), updatedAt: new Date().toISOString() };
-        return updated;
-      }),
-    );
-    if (updated) this.persist(updated);
+    const before = this.tripById(tripId);
+    if (!before) return;
+    const changed = fn(before);
+    if (changed === before) return;
+    const after: Trip = { ...changed, updatedAt: new Date().toISOString() };
+    this._trips.update((trips) => trips.map((t) => (t.id === tripId ? after : t)));
+    this.persist(before, after);
   }
 
   private mutateCurrent(fn: (trip: Trip) => Trip): void {
@@ -278,7 +291,7 @@ export class AtlasStore {
     if (id === this._currentTripId()) return;
     if (id && !this.tripById(id)) return;
     this._currentTripId.set(id);
-    void this.saveSettings();
+    this.saveSettings();
   }
 
   createTrip(draft: NewTripDraft): Trip {
@@ -329,7 +342,7 @@ export class AtlasStore {
       updatedAt: new Date().toISOString(),
     };
     this._trips.update((t) => [...t, trip]);
-    this.persist(trip);
+    this.persist(null, trip);
     this.selectTrip(trip.id);
     this.toast.show(t('shared.store.tripCreated', { name: trip.name }));
     return trip;
@@ -357,19 +370,20 @@ export class AtlasStore {
     const trip = this.tripById(tripId);
     if (!trip) return; // not one of the signed-in user's trips
     this._trips.update((t) => t.filter((x) => x.id !== tripId));
-    this.repo.deleteTrip(tripId).catch((err) => this.reportPersistence(err));
+    this.persist(trip, null);
     if (this._currentTripId() === tripId) {
       this._currentTripId.set(this.trips()[0]?.id ?? null);
-      void this.saveSettings();
+      this.saveSettings();
     }
     this.toast.show(t('shared.store.tripDeleted', { name: trip.name }));
   }
 
   /** Puts back a snapshot taken before a change (powers "Undo" toasts). */
   restoreTrip(snapshot: Trip): void {
-    if (!this.tripById(snapshot.id)) return;
+    const current = this.tripById(snapshot.id);
+    if (!current) return;
     this._trips.update((trips) => trips.map((t) => (t.id === snapshot.id ? snapshot : t)));
-    this.persist(snapshot);
+    this.persist(current, snapshot);
   }
 
   /**
@@ -779,25 +793,25 @@ export class AtlasStore {
   setRate(currency: CurrencyCode, value: number): void {
     if (!(value > 0) || currency === 'EUR') return;
     this._rates.update((r) => ({ ...r, [currency]: value }));
-    void this.saveSettings();
+    this.saveSettings();
   }
 
   toggleSidebar(): void {
     this.sidebarCollapsed.update((v) => !v);
-    void this.saveSettings();
+    this.saveSettings();
   }
 
   /** Development builds, demo account only: replaces the user's trips with the sample ones. */
   async resetDemo(): Promise<void> {
     const userId = this.userId;
     if (!this.demo || !userId || !this.isDemoUser()) return;
-    await this.repo.deleteTripsOf(userId);
     const trips = this.demo.sampleTrips(userId);
-    await Promise.all(trips.map((t) => this.repo.saveTrip(t)));
+    this.sync.replaceTrips(userId, trips);
     this._trips.set(trips);
     this._currentTripId.set(trips[0]?.id ?? null);
     this._rates.set(DEFAULT_RATES);
-    await this.saveSettings();
+    this.saveSettings();
+    await this.sync.whenIdle();
     this.toast.show(t('shared.store.demoRestored'));
   }
 }

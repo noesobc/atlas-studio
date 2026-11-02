@@ -78,6 +78,36 @@ export async function put<T>(name: StoreName, value: T, key?: IDBValidKey): Prom
   await wrap((await store(name, 'readwrite')).put(value, key));
 }
 
+/**
+ * Read-modify-write of one record in a single transaction, so concurrent
+ * updates of the same record never overwrite each other. `fn` receives the
+ * current value (undefined if missing) and returns the new one; returning
+ * undefined deletes the record. If `fn` throws, nothing is written.
+ */
+export async function update<T>(name: StoreName, key: IDBValidKey, fn: (current: T | undefined) => T | undefined): Promise<void> {
+  const db = await openDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(name, 'readwrite');
+    const objectStore = tx.objectStore(name);
+    let failure: unknown = null;
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(failure ?? tx.error);
+    tx.onabort = () => reject(failure ?? tx.error ?? new Error('Transaction aborted'));
+    const read = objectStore.get(key);
+    read.onsuccess = () => {
+      try {
+        const next = fn(read.result as T | undefined);
+        if (next === undefined) objectStore.delete(key);
+        else if (objectStore.keyPath) objectStore.put(next);
+        else objectStore.put(next, key);
+      } catch (err) {
+        failure = err;
+        tx.abort();
+      }
+    };
+  });
+}
+
 export async function remove(name: StoreName, key: IDBValidKey): Promise<void> {
   await wrap((await store(name, 'readwrite')).delete(key));
 }

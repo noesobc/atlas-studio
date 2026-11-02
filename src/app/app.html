@@ -126,17 +126,15 @@
   </aside>
 
   <main class="main" id="main" tabindex="-1">
-    @if (store.persistenceError(); as err) {
-      <div class="persist-error"><app-icon name="warning" /> {{ err }}</div>
-    }
-    @if (store.loaded()) {
-      <router-outlet />
-    } @else {
-      <div class="boot">
-        <span class="brand-mark"><app-icon name="compass" /></span>
-        {{ 'shared.shell.loading' | transloco }}
+    @if (store.saveFailed()) {
+      <div class="persist-error" role="alert">
+        <app-icon name="warning" />
+        <span>{{ 'shared.store.saveFailed' | transloco }}</span>
+        <button type="button" class="link-button" (click)="store.retrySave()">{{ 'shared.states.retry' | transloco }}</button>
       </div>
     }
+    <!-- Each page shows its own loading skeleton, error (with retry) and empty states. -->
+    <router-outlet />
   </main>
 </div>
 } @else {

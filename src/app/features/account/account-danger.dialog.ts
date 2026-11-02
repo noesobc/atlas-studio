@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AuthError, AuthErrorCode, AuthService } from '../../core/auth/auth.service';
-import { TripRepository } from '../../data/trip.repository';
+import { PreferencesRepository, TripsRepository } from '../../data/repositories';
 import { ModalComponent } from '../../shared/dialog/modal.component';
 import { IconComponent } from '../../shared/icon.component';
 
@@ -43,7 +43,8 @@ export class AccountDangerDialog {
   protected readonly ref = inject<DialogRef<boolean>>(DialogRef);
   protected readonly data = inject<AccountDangerData>(DIALOG_DATA);
   private readonly auth = inject(AuthService);
-  private readonly trips = inject(TripRepository);
+  private readonly trips = inject(TripsRepository);
+  private readonly preferences = inject(PreferencesRepository);
   protected readonly password = signal('');
   protected readonly busy = signal(false);
   protected readonly error = signal<AuthErrorCode | 'required' | null>(null);
@@ -58,7 +59,8 @@ export class AccountDangerDialog {
       } else {
         const userId = await this.auth.deleteAccount(this.password());
         // Local data of the deleted account goes too (a backend would do this server-side).
-        await this.trips.deleteUserData(userId);
+        await this.trips.deleteAllOf(userId);
+        await this.preferences.delete(userId);
       }
       this.ref.close(true);
     } catch (err) {

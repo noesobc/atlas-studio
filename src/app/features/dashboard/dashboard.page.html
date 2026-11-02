@@ -1,3 +1,11 @@
+@switch (store.status()) {
+@case ('loading') {
+  <app-skeleton variant="dashboard" />
+}
+@case ('error') {
+  <app-load-error />
+}
+@default {
 <section class="dashboard">
   <div class="dashboard-head">
     <h1 class="sr-only">{{ 'shared.nav.home' | transloco }}</h1>
@@ -131,3 +139,5 @@
     </button>
   </div>
 </section>
+}
+}

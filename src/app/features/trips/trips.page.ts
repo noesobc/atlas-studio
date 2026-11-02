@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { TripStatus } from '../../domain/models';
 import { IconComponent } from '../../shared/icon.component';
 import { initialQueryParams, syncQueryParams } from '../../shared/query-state';
+import { LoadErrorComponent } from '../../shared/states/load-error.component';
+import { SkeletonComponent } from '../../shared/states/skeleton.component';
 import { AtlasStore } from '../../state/atlas.store';
 import { TripActions } from './trip-actions.service';
 import { TripCardComponent } from './trip-card.component';
@@ -12,7 +14,7 @@ type Filter = 'all' | TripStatus;
 
 @Component({
   selector: 'app-trips-page',
-  imports: [TranslocoPipe, PluralPipe, IconComponent, TripCardComponent],
+  imports: [TranslocoPipe, PluralPipe, IconComponent, TripCardComponent, SkeletonComponent, LoadErrorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -32,9 +34,21 @@ type Filter = 'all' | TripStatus;
     .new-card .icon { width: 16px; }
     .new-card strong { font-size: 13px; margin-top: 10px; }
     .new-card small { font-size: 11px; margin-top: 3px; }
+    .trips-empty { padding: 48px 18px; background: white; }
+    .empty-icon { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #eef7f5; color: var(--teal-700); }
+    .empty-icon .icon { width: 20px; }
+    .no-results { grid-column: 1 / -1; background: white; }
     @media (max-width: 760px) { .grid { grid-template-columns: 1fr; gap: 10px; } .search { min-width: 0; flex: 1; } .new-card { min-height: 110px; } }
   `,
   template: `
+    @switch (store.status()) {
+    @case ('loading') {
+      <app-skeleton variant="trips" />
+    }
+    @case ('error') {
+      <app-load-error />
+    }
+    @default {
     <section class="page">
       <div class="page-head">
         <div>
@@ -45,6 +59,14 @@ type Filter = 'all' | TripStatus;
         <button class="primary-button collapse-mobile" (click)="actions.create()"><app-icon name="plus" /> {{ 'trips.create' | transloco }}</button>
       </div>
 
+      @if (!store.trips().length) {
+        <div class="empty-state trips-empty">
+          <span class="empty-icon"><app-icon name="compass" /></span>
+          <strong>{{ 'trips.empty.title' | transloco }}</strong>
+          {{ 'trips.empty.message' | transloco }}
+          <button class="primary-button" (click)="actions.create()"><app-icon name="plus" /> {{ 'trips.create' | transloco }}</button>
+        </div>
+      } @else {
       <div class="toolbar">
         <div class="filters" role="group" [attr.aria-label]="'trips.filterByStatus' | transloco">
           @for (f of filters; track f) {
@@ -63,6 +85,12 @@ type Filter = 'all' | TripStatus;
       <div class="grid">
         @for (trip of visible(); track trip.id) {
           <app-trip-card [trip]="trip" [detailed]="true" (edit)="actions.edit($event)" (remove)="actions.remove($event)" />
+        } @empty {
+          <div class="empty-state no-results">
+            <strong>{{ 'trips.noResults.title' | transloco }}</strong>
+            {{ 'trips.noResults.message' | transloco }}
+            <button type="button" class="secondary-button" (click)="clearFilters()">{{ 'trips.noResults.clear' | transloco }}</button>
+          </div>
         }
         <button class="new-card" (click)="actions.create()">
           <span><app-icon name="plus" /></span>
@@ -70,7 +98,10 @@ type Filter = 'all' | TripStatus;
           <small>{{ 'trips.newCard.subtitle' | transloco }}</small>
         </button>
       </div>
+      }
     </section>
+    }
+    }
   `,
 })
 export class TripsPage {
@@ -94,6 +125,11 @@ export class TripsPage {
       .filter((t) => f === 'all' || this.store.statusOf(t) === f)
       .filter((t) => !q || `${t.name} ${t.country}`.toLowerCase().includes(q));
   });
+
+  protected clearFilters(): void {
+    this.filter.set('all');
+    this.query.set('');
+  }
 
   protected count(f: Filter): number {
     return f === 'all' ? this.store.trips().length : this.store.trips().filter((t) => this.store.statusOf(t) === f).length;

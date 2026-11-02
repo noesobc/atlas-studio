@@ -219,7 +219,6 @@
       "resetDemo": "Restaurar datos de ejemplo",
       "resetDemoMessage": "Se borrarán todos los viajes guardados en este navegador y se cargarán los viajes de ejemplo.",
       "resetDemoConfirm": "Restaurar",
-      "loading": "Cargando tus viajes…",
       "dismissToast": "Cerrar aviso"
     },
     "search": {
@@ -402,8 +401,7 @@
       }
     },
     "store": {
-      "storageUnavailable": "No se pudo abrir el almacenamiento local. Los cambios no se guardarán.",
-      "saveFailed": "Error al guardar en el almacenamiento local.",
+      "saveFailed": "Algunos cambios aún no se han podido guardar. Se mantienen en esta pantalla.",
       "mainPlan": "Plan principal",
       "mainPlanDescription": "Primera versión del viaje",
       "tripCreated": "Viaje «{{name}}» creado",
@@ -431,6 +429,16 @@
     "arrivalCheck": {
       "mismatch": "El día de llegada elegido ({{chosen}}) no coincide con el calculado por las zonas horarias ({{expected}}).",
       "use": "Usar {{date}}"
+    },
+    "states": {
+      "loading": "Cargando…",
+      "retry": "Reintentar",
+      "retrying": "Reintentando…",
+      "error": {
+        "title": "No se pudieron cargar tus viajes",
+        "tripTitle": "No se pudo cargar este viaje",
+        "message": "Algo falló al obtener tus datos. Revisa tu conexión y vuelve a intentarlo."
+      }
     }
   },
   "home": {
@@ -570,6 +578,15 @@
       "completed": "Viaje completado",
       "bookings": "Reservas confirmadas",
       "tasks": "Tareas completadas"
+    },
+    "empty": {
+      "title": "Aún no tienes viajes",
+      "message": "Crea tu primer viaje para planificar su ruta, alojamientos y presupuesto."
+    },
+    "noResults": {
+      "title": "Ningún viaje coincide",
+      "message": "Prueba con otro estado u otra búsqueda.",
+      "clear": "Quitar filtros"
     }
   },
   "studio": {
@@ -813,6 +830,10 @@
     "toast": {
       "moved": "Plan movido al {{date}}",
       "outsideTrip": "Solo puedes mover planes dentro de las fechas del viaje"
+    },
+    "empty": {
+      "title": "Aún no hay planes con fecha",
+      "message": "Añade vuelos, actividades o comidas con fecha y aparecerán aquí."
     }
   },
   "budget": {
@@ -985,5 +1006,18 @@
     "message": "La dirección no existe o ha cambiado. Revisa el enlace o vuelve al inicio.",
     "home": "Ir al inicio",
     "signIn": "Ir a iniciar sesión"
+  },
+  "dev": {
+    "badge": "Desarrollo",
+    "network": {
+      "title": "Red simulada",
+      "hint": "Retrasa cada petición de datos y puede hacer que fallen, para revisar los estados de carga y de error. Solo en builds de desarrollo; se guarda en este navegador.",
+      "latency": "Retraso por petición",
+      "presets": "Retrasos predefinidos",
+      "off": "Sin retraso",
+      "failLoads": "Fallar al cargar datos",
+      "failSaves": "Fallar al guardar cambios",
+      "reload": "Recargar datos"
+    }
   }
 }

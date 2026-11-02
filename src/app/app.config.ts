@@ -6,8 +6,9 @@ import { AuthService } from './core/auth/auth.service';
 import { LocalAuthService } from './core/auth/local-auth.service';
 import { DEMO } from './core/demo';
 import { TranslatedTitleStrategy } from './core/i18n/title-strategy';
+import { IndexedDbUsersRepository } from './data/indexed-db.repositories';
 import { provideI18n } from './core/i18n/transloco';
-import { TripRepository } from './data/trip.repository';
+import { provideIndexedDbRepositories } from './data/provide-repositories';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -15,14 +16,16 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withComponentInputBinding(), withInMemoryScrolling({ scrollPositionRestoration: 'top' })),
     { provide: TitleStrategy, useClass: TranslatedTitleStrategy },
     ...provideI18n(),
-    // Accounts live in this browser for now; an HTTP implementation of AuthService replaces this line.
+    // Data lives in this browser for now: a backend replaces these two lines with
+    // HTTP implementations of the repositories (data/repositories.ts) and of AuthService.
+    provideIndexedDbRepositories(),
     { provide: AuthService, useClass: LocalAuthService },
     // Development builds add the demo user and its sample trips; then the session is restored before routing.
     provideAppInitializer(async () => {
       const auth = inject(AuthService);
       const demo = inject(DEMO);
-      const trips = inject(TripRepository);
-      if (demo && auth instanceof LocalAuthService && typeof indexedDB !== 'undefined') await demo.install(auth, trips);
+      // The demo seeds the local database directly (not through the simulated network).
+      if (demo && auth instanceof LocalAuthService) await demo.install(new LocalAuthService(new IndexedDbUsersRepository()));
       await auth.init();
     }),
   ],

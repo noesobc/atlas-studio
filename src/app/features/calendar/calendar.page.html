@@ -40,6 +40,17 @@
     </div>
   </div>
 
+  @if (!hasDatedPlans()) {
+    <div class="calendar-empty" role="note">
+      <span class="calendar-empty-icon"><app-icon name="calendar" /></span>
+      <div>
+        <strong>{{ 'calendar.empty.title' | transloco }}</strong>
+        <span>{{ 'calendar.empty.message' | transloco }}</span>
+      </div>
+      <button type="button" class="secondary-button" (click)="addActivity()"><app-icon name="plus" /> {{ 'calendar.addActivity' | transloco }}</button>
+    </div>
+  }
+
   @if (selectedItem(); as item) {
     <div class="inspector">
       <div class="tile" [class]="item.type"><app-icon [name]="icon(item)" /></div>
