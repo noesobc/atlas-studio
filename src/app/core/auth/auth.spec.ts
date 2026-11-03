@@ -275,9 +275,6 @@ describe('demo data', () => {
     expect(prodSource).toMatch(/production:\s*true/);
     expect(prodSource).toMatch(/demo:\s*undefined/);
     expect(prodSource).not.toMatch(/^import (?!type)[^;]*(data\/demo|data\/seed)/m);
-    // Nor the developer tools (simulated network).
-    expect(prodSource).toMatch(/devTools:\s*undefined/);
-    expect(prodSource).not.toMatch(/^import (?!type)[^;]*dev\/dev-tools/m);
     expect(devEnvironment.production).toBe(false);
     expect(devEnvironment.demo?.account.email).toBe('demo@atlas.studio');
     // What the app sees in this (development-like) build.

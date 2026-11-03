@@ -1006,18 +1006,5 @@
     "message": "La dirección no existe o ha cambiado. Revisa el enlace o vuelve al inicio.",
     "home": "Ir al inicio",
     "signIn": "Ir a iniciar sesión"
-  },
-  "dev": {
-    "badge": "Desarrollo",
-    "network": {
-      "title": "Red simulada",
-      "hint": "Retrasa cada petición de datos y puede hacer que fallen, para revisar los estados de carga y de error. Solo en builds de desarrollo; se guarda en este navegador.",
-      "latency": "Retraso por petición",
-      "presets": "Retrasos predefinidos",
-      "off": "Sin retraso",
-      "failLoads": "Fallar al cargar datos",
-      "failSaves": "Fallar al guardar cambios",
-      "reload": "Recargar datos"
-    }
   }
 }

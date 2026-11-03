@@ -6,7 +6,6 @@ import { AuthService } from './core/auth/auth.service';
 import { LocalAuthService } from './core/auth/local-auth.service';
 import { DEMO } from './core/demo';
 import { TranslatedTitleStrategy } from './core/i18n/title-strategy';
-import { IndexedDbUsersRepository } from './data/indexed-db.repositories';
 import { provideI18n } from './core/i18n/transloco';
 import { provideIndexedDbRepositories } from './data/provide-repositories';
 
@@ -24,8 +23,7 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(async () => {
       const auth = inject(AuthService);
       const demo = inject(DEMO);
-      // The demo seeds the local database directly (not through the simulated network).
-      if (demo && auth instanceof LocalAuthService) await demo.install(new LocalAuthService(new IndexedDbUsersRepository()));
+      if (demo && auth instanceof LocalAuthService) await demo.install(auth);
       await auth.init();
     }),
   ],

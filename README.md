@@ -27,9 +27,9 @@ npm run check:prod-bundle  # production build + check that no demo data is in di
 - **`AuthService`** (`core/auth/auth.service.ts`) is an abstract class used as the injection token: components and guards only know it. The current implementation, `LocalAuthService`, hashes passwords with **PBKDF2-HMAC-SHA256** (Web Crypto, 600,000 iterations, random 16-byte salt), stores accounts through `UsersRepository` and keeps the session in `localStorage`. A backend replaces it with an HTTP implementation in one line of `app.config.ts`.
 - Avatars are resized in the browser (400 px, WebP) like cover photos.
 
-### Demo data and developer tools only in development
+### Demo data only in development
 
-`src/environments/environment.ts` (production) has no demo and no developer tools; `angular.json` replaces it with `environment.development.ts` in development builds, and only that file imports `data/demo.ts`, `data/seed.ts` and `dev/dev-tools.ts`. Since nothing else imports them, they are not in the production bundle. `scripts/check-bundle-demo.mjs` (`npm run check:prod-bundle`) checks the built output for strings that only exist in those files (and confirms they are present in a development build).
+`src/environments/environment.ts` (production) has no demo; `angular.json` replaces it with `environment.development.ts` in development builds, and only that file imports `data/demo.ts` and `data/seed.ts`. Since nothing else imports them, they are not in the production bundle. `scripts/check-bundle-demo.mjs` (`npm run check:prod-bundle`) checks the built output for strings that only exist in the demo and seed (and confirms they are present in a development build).
 
 ## Data layer (ready for a backend)
 
@@ -55,10 +55,6 @@ Data access goes through **asynchronous repository interfaces** in `data/reposit
 - **Empty states**: no trips yet (Home and My trips), no trips matching the filters (with "Clear filters"), nothing with a date in the calendar, an empty route or day in Trip Studio, no pending payments and no expenses in Budgets. An unknown trip shows "We couldn't find this trip".
 - Until the app has started (restoring the session) `index.html` shows a small splash instead of a blank page.
 
-### Simulated network (development only)
-
-Development builds put every repository behind a simulated network (`dev/dev-tools.ts`) so these states can be seen with local data. Configure it in **Settings → Simulated network**: a delay per request (Off, 500, 1500 or 3000 ms, or any value up to 10 s), and failures when loading or when saving. The choice is saved in this browser. From the console: `atlasDev.network({ latencyMs: 1500, failLoads: true })`. Defaults are set in `environment.development.ts`. Accounts only get the delay (failing them would just block signing in), and the demo seeding bypasses it.
-
 ## Modules
 
 | Route | Module |
@@ -78,7 +74,6 @@ src/app/
   domain/    entities and pure business logic (budget, scenarios, dates, money, time zones)
   data/      repository interfaces, their IndexedDB implementation, demo account and sample data (development only)
   state/     AtlasStore (single source of truth built on Signals) and TripSync (repository calls, write queue)
-  dev/       developer tools: simulated network (development only)
   map/       reusable Leaflet map component
   shared/    icons, pipes, dialogs, place search, and loading / error states
   features/  account (sign-in, registration, settings with profile and account status), dashboard, trips, studio, scenarios, alternatives, calendar, budget, planner (shared dialogs), not-found
@@ -100,7 +95,7 @@ src/assets/i18n/
 The app is available in **English** (base language), **Spanish** and **Romanian**, managed with [Transloco](https://jsverse.gitbook.io/transloco).
 
 - **Choosing the language**: the selector is in Settings (and at the top of the sign-in and registration screens). The first language is the saved choice, otherwise the browser's language if it is English, Spanish or Romanian, otherwise English. The choice is saved in `localStorage` and sets `<html lang>`. Switching applies at once, without reloading.
-- **Texts**: `src/assets/i18n/en.json`, `es.json` and `ro.json`, with the same keys per screen: `home.*`, `trips.*`, `studio.*`, `scenarios.*`, `calendar.*`, `budget.*`, `auth.*`, `account.*`, `notFound.*`, `dev.*` (development tools) and `shared.*` (including `shared.states.*` for loading and error states). Templates use the `transloco` pipe; code outside templates (store, toasts, domain labels) uses `t()` from `core/i18n/locale.ts`. A unit test checks that the three files have exactly the same keys and parameters, and that Romanian uses comma-below ș/ț.
+- **Texts**: `src/assets/i18n/en.json`, `es.json` and `ro.json`, with the same keys per screen: `home.*`, `trips.*`, `studio.*`, `scenarios.*`, `calendar.*`, `budget.*`, `auth.*`, `account.*`, `notFound.*` and `shared.*` (including `shared.states.*` for loading and error states). Templates use the `transloco` pipe; code outside templates (store, toasts, domain labels) uses `t()` from `core/i18n/locale.ts`. A unit test checks that the three files have exactly the same keys and parameters, and that Romanian uses comma-below ș/ț.
 - **Plurals**: `plural()` and the `plural` pipe pick the form with `Intl.PluralRules` and read it from `shared.plural.<key>.{one,few,other}`. Romanian uses all three (`1 noapte`, `3 nopți`, `20 de nopți`); in English and Spanish `few` repeats `other`.
 - **Formatting** follows the active locale: `en-US` → `$4,270`, `Jul 16, 2027`; `es-ES` → `4270 €`, `16 jul 2027`; `ro-RO` → `4.270 EUR`, `16 iul. 2027`. Times always use the 24-hour clock (`15:00`) in every language. The active language is a signal, so templates, computed values and the document title update immediately.
 - **Loading**: English ships in the bundle; Spanish and Romanian are fetched from `assets/i18n/` the first time they are used.

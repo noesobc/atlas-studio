@@ -1006,18 +1006,5 @@
     "message": "Adresa nu există sau s-a mutat. Verifică linkul sau întoarce-te la început.",
     "home": "Mergi la pagina principală",
     "signIn": "Mergi la autentificare"
-  },
-  "dev": {
-    "badge": "Dezvoltare",
-    "network": {
-      "title": "Rețea simulată",
-      "hint": "Întârzie fiecare cerere de date și o poate face să eșueze, pentru a verifica stările de încărcare și de eroare. Doar în build-urile de dezvoltare; se salvează în acest browser.",
-      "latency": "Întârziere per cerere",
-      "presets": "Întârzieri predefinite",
-      "off": "Fără întârziere",
-      "failLoads": "Eșuează la încărcarea datelor",
-      "failSaves": "Eșuează la salvarea modificărilor",
-      "reload": "Reîncarcă datele"
-    }
   }
 }

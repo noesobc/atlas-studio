@@ -4,7 +4,6 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import en from '../../assets/i18n/en.json';
 import { AuthService } from '../core/auth/auth.service';
 import { LocalAuthService } from '../core/auth/local-auth.service';
-import { networkSettings, simulateNetwork, SimulatedNetworkError, updateNetworkSettings } from '../dev/dev-tools';
 import type { ItineraryItem, Payment, Trip } from '../domain/models';
 import { AtlasStore } from '../state/atlas.store';
 import { tripChanges, TripSync, WriteOp } from '../state/trip-sync';
@@ -247,44 +246,6 @@ describe('store loading states', () => {
     expect(store.saveFailed()).toBe(false);
     expect(save).toHaveBeenCalledTimes(2);
     expect((await trips.list(auth.user()!.id)).map((t) => t.name)).toEqual(['Lisbon']);
-  });
-});
-
-describe('simulated network (development only)', () => {
-  afterEach(() => updateNetworkSettings({ latencyMs: 0, failLoads: false, failSaves: false }));
-
-  const fake = { list: async () => ['ok'], save: async () => 'saved' };
-
-  it('delays every call by the configured latency', async () => {
-    vi.useFakeTimers();
-    try {
-      updateNetworkSettings({ latencyMs: 1000 });
-      const repo = simulateNetwork(fake, 'trips');
-      let done = false;
-      const call = repo.list().then(() => (done = true));
-      await vi.advanceTimersByTimeAsync(700);
-      expect(done).toBe(false);
-      await vi.advanceTimersByTimeAsync(600); // at most +25%
-      await call;
-      expect(done).toBe(true);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('fails reads or writes on demand, but never the accounts', async () => {
-    updateNetworkSettings({ failLoads: true });
-    const trips = simulateNetwork(fake, 'trips');
-    await expect(trips.list()).rejects.toBeInstanceOf(SimulatedNetworkError);
-    await expect(trips.save()).resolves.toBe('saved');
-
-    updateNetworkSettings({ failLoads: false, failSaves: true });
-    await expect(trips.list()).resolves.toEqual(['ok']);
-    await expect(trips.save()).rejects.toBeInstanceOf(SimulatedNetworkError);
-
-    updateNetworkSettings({ failLoads: true, failSaves: true });
-    await expect(simulateNetwork(fake, 'users').list()).resolves.toEqual(['ok']);
-    expect(networkSettings().failLoads).toBe(true);
   });
 });
 

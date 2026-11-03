@@ -1,7 +1,5 @@
-import { NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { DEV_TOOLS } from '../../core/dev-tools';
 import { LanguageService } from '../../core/i18n/language.service';
 import { Language, LANGUAGE_NAMES } from '../../core/i18n/locale';
 import { IconComponent } from '../../shared/icon.component';
@@ -16,7 +14,7 @@ import { AccountProfileComponent } from './account-profile.component';
  */
 @Component({
   selector: 'app-settings-page',
-  imports: [TranslocoPipe, IconComponent, AccountProfileComponent, NgComponentOutlet],
+  imports: [TranslocoPipe, IconComponent, AccountProfileComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './account-page.scss',
   template: `
@@ -76,13 +74,6 @@ import { AccountProfileComponent } from './account-profile.component';
           </article>
         </div>
       </div>
-
-      <!-- Development builds only: simulated network delay and failures. -->
-      @if (devPanel) {
-        <div class="dev-row">
-          <ng-container *ngComponentOutlet="devPanel; inputs: { reload: reload }" />
-        </div>
-      }
     </section>
   `,
 })
@@ -91,8 +82,6 @@ export class SettingsPage {
   protected readonly account = inject(AccountActions);
   protected readonly store = inject(AtlasStore);
   protected readonly names = LANGUAGE_NAMES;
-  protected readonly devPanel = inject(DEV_TOOLS)?.panel ?? null;
-  protected readonly reload = () => void this.store.reload();
 
   protected choose(lang: Language): void {
     void this.languages.use(lang, { remember: true });

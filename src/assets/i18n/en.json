@@ -1006,18 +1006,5 @@
     "message": "The address doesn't exist or has moved. Check the link or go back to the start.",
     "home": "Go to home",
     "signIn": "Go to sign in"
-  },
-  "dev": {
-    "badge": "Development",
-    "network": {
-      "title": "Simulated network",
-      "hint": "Delays every data request and can make them fail, to check loading and error states. Development builds only; saved in this browser.",
-      "latency": "Delay per request",
-      "presets": "Delay presets",
-      "off": "Off",
-      "failLoads": "Fail when loading data",
-      "failSaves": "Fail when saving changes",
-      "reload": "Reload data"
-    }
   }
 }
