@@ -38,15 +38,8 @@ export class AuthError extends Error {
   }
 }
 
-export const MIN_PASSWORD_LENGTH = 8;
-
-export function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
-}
-
-export function isValidEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizeEmail(email));
-}
+// Account rules shared with the API.
+export { isValidEmail, MIN_PASSWORD_LENGTH, normalizeEmail } from '@atlas/domain';
 
 /**
  * Authentication contract. Components and guards depend only on this class
