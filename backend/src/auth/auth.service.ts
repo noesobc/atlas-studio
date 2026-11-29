@@ -6,7 +6,7 @@ import { loadConfig } from '../config';
 import { Prisma, type User } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { passwordColumns, passwordOf, toUserDto } from '../users/dto/user.dto';
-import { AuthResponseDto } from './dto/auth-response.dto';
+import { AuthResponseDto, TokenDto } from './dto/auth-response.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import type { TokenPayload } from './jwt-auth.guard';
@@ -51,10 +51,15 @@ export class AuthService {
   }
 
   private async session(user: User, reactivated: boolean): Promise<AuthResponseDto> {
-    const accessToken = await this.jwt.signAsync({ sub: user.id } satisfies TokenPayload);
-    return { accessToken, tokenType: 'Bearer', expiresIn: this.expiresIn, user: toUserDto(user), reactivated };
+    return { ...(await this.issueToken(user)), user: toUserDto(user), reactivated };
+  }
+
+  /** A new access token for the user. */
+  async issueToken(user: User): Promise<TokenDto> {
+    const accessToken = await this.jwt.signAsync({ sub: user.id } satisfies Omit<TokenPayload, 'iat'>);
+    return { accessToken, tokenType: 'Bearer', expiresIn: this.expiresIn };
   }
 }
 
-const emailTaken = () => apiError(HttpStatus.CONFLICT, 'emailTaken', 'An account with this email already exists.');
-const invalidCredentials = () => apiError(HttpStatus.UNAUTHORIZED, 'invalidCredentials', 'Incorrect email or password.');
+const emailTaken = () => apiError(HttpStatus.CONFLICT, 'emailTaken');
+const invalidCredentials = () => apiError(HttpStatus.UNAUTHORIZED, 'invalidCredentials');

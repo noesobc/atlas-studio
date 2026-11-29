@@ -15,12 +15,14 @@
   - Phase 2 done: schema and initial migration (`backend/prisma/`, diagram in `docs/diagrams/er.md`). Cascades only along composition; every other reference is a NO ACTION foreign key.
   - Phase 3 done: JWT auth (register, login, me; global guard, @Public() opts out) and /users/me (profile, password, deactivate, delete, preferences). Errors carry a stable `code` matching the frontend's `auth.errors.*`.
   - e2e tests: `npm run test:e2e` in `backend/`, only against a `*_Test` database (AtlasStudio_Test).
-  - No trip endpoints yet.
+  - Phase 4 done: /api/trips, /scenarios, /plans and /expenses, mirroring the frontend repositories; ownership (404 otherwise), the booking rules of @atlas/domain (removeBookings=true to delete bookings, locked booked option, duplicate via POST …/duplicate without bookings), dependents deleted first inside one transaction. Changing the password ends older sessions (User.passwordChangedAt vs token iat).
+  - Clients must save what a record points at first (backend/README.md, "Write order for clients").
+  - The dev database may contain `sysdiagrams` (SSMS): never accept `prisma migrate dev`'s reset; use `migrate diff` + `migrate deploy`.
 - `packages/domain/` (`@atlas/domain`): shared entities and rules.
   - The frontend compiles `src/` (path alias in `frontend/tsconfig.json`); the backend uses `dist/` (CommonJS).
   - Texts and locale come in through `configureDomainI18n`; the frontend plugs in Transloco in `core/i18n/locale.ts`.
 
-## Backend (decided; phases 1 to 3 implemented)
+## Backend (decided; phases 1 to 4 implemented)
 
 - **Stack:** NestJS + Prisma + SQL Server, with Swagger (OpenAPI) to document and try the API. All TypeScript; reuse the rules and tests of `packages/domain/` on the server.
 - The repositories in `frontend/src/app/data/repositories.ts` will get HTTP implementations against that API.

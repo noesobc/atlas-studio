@@ -8,6 +8,8 @@
 //   Payment / Task. Every other reference is a foreign key with NoAction:
 //   SQL Server forbids more than one cascade path to a table, so the API removes
 //   referencing rows first (as the app already does, e.g. "… and booking record").
+// - Trip.activeScenarioId / primaryScenarioId and Preferences.currentTripId are
+//   plain ids without a foreign key (see their comments).
 // - Reservation and Payment belong to the Trip and point at a scenario and a
 //   target; nothing in a scenario points back at them.
 // - Value objects are columns, not tables: Money → <name>Amount + <name>Currency,
@@ -40,6 +42,8 @@ model User {
   createdAt          DateTime     @db.DateTime2
   /// Set while the account is deactivated.
   deactivatedAt      DateTime?    @db.DateTime2
+  /// Last password change; access tokens issued before it are rejected.
+  passwordChangedAt  DateTime?    @db.DateTime2
   passwordAlgorithm  String       @db.VarChar(20)
   passwordIterations Int
   /// base64
@@ -90,11 +94,10 @@ model Trip {
   status               String        @db.VarChar(12)
   /// Cover photo as a data URL.
   coverImage           String?       @db.NVarChar(Max)
-  /// Nullable only so the trip can be inserted before its scenarios.
-  activeScenarioId     String?       @db.VarChar(64)
-  activeScenario       Scenario?     @relation("ActiveScenario", fields: [activeScenarioId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  primaryScenarioId    String?       @db.VarChar(64)
-  primaryScenario      Scenario?     @relation("PrimaryScenario", fields: [primaryScenarioId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  /// Scenario shown and scenario marked as main. No foreign key: the app saves the
+  /// trip before a new scenario, and falls back to the first scenario if it is missing.
+  activeScenarioId     String        @db.VarChar(64)
+  primaryScenarioId    String        @db.VarChar(64)
   createdAt            DateTime      @db.DateTime2
   updatedAt            DateTime      @db.DateTime2
   scenarios            Scenario[]    @relation("TripScenarios")
@@ -120,8 +123,6 @@ model Scenario {
   items             ItineraryItem[]
   alternativeGroups AlternativeGroup[]
   reservations      Reservation[]
-  activeIn          Trip[]             @relation("ActiveScenario")
-  primaryIn         Trip[]             @relation("PrimaryScenario")
 
   @@index([tripId])
 }

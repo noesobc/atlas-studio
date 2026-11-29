@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiBearerAuth, ApiConflictResponse, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
-import { ApiErrorDto } from '../common/api-error';
+import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiErrorResponse } from '../common/api-error';
 import type { User } from '../generated/prisma/client';
 import { toUserDto, UserDto } from '../users/dto/user.dto';
 import { AuthService } from './auth.service';
@@ -19,8 +19,8 @@ export class AuthController {
   @Post('register')
   @ApiOperation({ summary: 'Creates an account and returns an access token' })
   @ApiCreatedResponse({ type: AuthResponseDto })
-  @ApiBadRequestResponse({ type: ApiErrorDto, description: '`nameRequired`, `invalidEmail`, `weakPassword` or `validation`.' })
-  @ApiConflictResponse({ type: ApiErrorDto, description: '`emailTaken`.' })
+  @ApiErrorResponse(HttpStatus.BAD_REQUEST, 'nameRequired', 'invalidEmail', 'weakPassword', 'validation')
+  @ApiErrorResponse(HttpStatus.CONFLICT, 'emailTaken')
   register(@Body() dto: RegisterDto): Promise<AuthResponseDto> {
     return this.auth.register(dto);
   }
@@ -30,7 +30,8 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Signs in (and reactivates a deactivated account)' })
   @ApiOkResponse({ type: AuthResponseDto })
-  @ApiUnauthorizedResponse({ type: ApiErrorDto, description: '`invalidCredentials`, the same for an unknown email and a wrong password.' })
+  @ApiErrorResponse(HttpStatus.BAD_REQUEST, 'validation')
+  @ApiErrorResponse(HttpStatus.UNAUTHORIZED, 'invalidCredentials')
   login(@Body() dto: LoginDto): Promise<AuthResponseDto> {
     return this.auth.login(dto);
   }
@@ -39,7 +40,7 @@ export class AuthController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'The signed-in user' })
   @ApiOkResponse({ type: UserDto })
-  @ApiUnauthorizedResponse({ type: ApiErrorDto, description: '`notSignedIn`: missing, invalid or expired token.' })
+  @ApiErrorResponse(HttpStatus.UNAUTHORIZED, 'notSignedIn')
   me(@CurrentUser() user: User): UserDto {
     return toUserDto(user);
   }

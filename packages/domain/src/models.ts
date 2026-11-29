@@ -218,8 +218,15 @@ export const CATEGORY_ORDER: ExpenseCategory[] = ['stay', 'transport', 'activity
 
 export const CATEGORY_LABELS = translatedLabels<ExpenseCategory>('shared.categories', CATEGORY_ORDER);
 
-export const ITEM_TYPE_LABELS = translatedLabels<ItemType>('shared.itemTypes', ['transport', 'activity', 'food', 'other']);
+/** Allowed values of each enumeration, for validation (e.g. in the API). */
+export const ITEM_TYPES: readonly ItemType[] = ['transport', 'activity', 'food', 'other'];
+export const TRANSPORT_MODES: readonly TransportMode[] = ['flight', 'train', 'bus', 'car', 'ferry', 'transfer', 'other'];
+export const TRIP_STATUSES: readonly TripStatus[] = ['planning', 'confirmed', 'finished'];
+export const ALTERNATIVE_KINDS: readonly AlternativeKind[] = ['transport', 'stay', 'activity'];
+export const RESERVATION_TARGET_TYPES: readonly ReservationTargetType[] = ['item', 'stay'];
 
-export const TRANSPORT_MODE_LABELS = translatedLabels<TransportMode>('shared.transportModes', ['flight', 'train', 'bus', 'car', 'ferry', 'transfer', 'other']);
+export const ITEM_TYPE_LABELS = translatedLabels<ItemType>('shared.itemTypes', ITEM_TYPES);
 
-export const STATUS_LABELS = translatedLabels<TripStatus>('shared.tripStatus', ['planning', 'confirmed', 'finished']);
+export const TRANSPORT_MODE_LABELS = translatedLabels<TransportMode>('shared.transportModes', TRANSPORT_MODES);
+
+export const STATUS_LABELS = translatedLabels<TripStatus>('shared.tripStatus', TRIP_STATUSES);

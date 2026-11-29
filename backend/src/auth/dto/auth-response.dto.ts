@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { UserDto } from '../../users/dto/user.dto';
 
-export class AuthResponseDto {
+export class TokenDto {
   @ApiProperty({ description: 'JWT to send as `Authorization: Bearer <token>`.' })
   accessToken!: string;
 
@@ -10,7 +10,9 @@ export class AuthResponseDto {
 
   @ApiProperty({ example: '7d', description: 'Token lifetime (JWT_EXPIRES_IN).' })
   expiresIn!: string;
+}
 
+export class AuthResponseDto extends TokenDto {
   @ApiProperty({ type: UserDto })
   user!: UserDto;
 

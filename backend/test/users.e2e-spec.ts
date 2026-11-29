@@ -8,12 +8,11 @@ const RATES = { EUR: 1, USD: 1.08, GBP: 0.85, JPY: 162, CHF: 0.95, DKK: 7.46, MX
 async function insertTrip(t: TestApp, id: string, ownerId: string): Promise<void> {
   const now = new Date();
   const day = new Date('2027-05-01T00:00:00Z');
-  await t.prisma.trip.create({ data: { id, ownerId, name: 'Lisbon', country: 'Portugal', startDate: day, endDate: day, travelers: 2, currency: 'EUR', budgetTarget: 1000, status: 'planning', createdAt: now, updatedAt: now } });
+  await t.prisma.trip.create({ data: { id, ownerId, name: 'Lisbon', country: 'Portugal', startDate: day, endDate: day, travelers: 2, currency: 'EUR', budgetTarget: 1000, status: 'planning', activeScenarioId: `${id}-s`, primaryScenarioId: `${id}-s`, createdAt: now, updatedAt: now } });
   await t.prisma.scenario.create({ data: { id: `${id}-s`, tripId: id, position: 0, name: 'Main', description: '', createdAt: now } });
   await t.prisma.itineraryItem.create({ data: { id: `${id}-i`, scenarioId: `${id}-s`, position: 0, type: 'activity', title: 'Tram 28', costAmount: 3, costCurrency: 'EUR', quantity: 2 } });
   await t.prisma.reservation.create({ data: { id: `${id}-r`, tripId: id, scenarioId: `${id}-s`, itineraryItemId: `${id}-i`, provider: 'Carris', amount: 6, currency: 'EUR', createdAt: now } });
   await t.prisma.payment.create({ data: { id: `${id}-p`, tripId: id, reservationId: `${id}-r`, concept: 'Tickets', amount: 6, currency: 'EUR' } });
-  await t.prisma.trip.update({ where: { id }, data: { activeScenarioId: `${id}-s`, primaryScenarioId: `${id}-s` } });
 }
 
 describe('users/me', () => {
@@ -55,9 +54,30 @@ describe('users/me', () => {
     assert.equal(wrong.body.code, 'wrongPassword');
     assert.equal((await t.request('PUT', '/users/me/password', { token, body: { currentPassword: password, newPassword: 'short' } })).body.code, 'weakPassword');
 
-    assert.equal((await t.request('PUT', '/users/me/password', { token, body: { currentPassword: password, newPassword: 'a new password' } })).status, 204);
+    const changed = await t.request('PUT', '/users/me/password', { token, body: { currentPassword: password, newPassword: 'a new password' } });
+    assert.equal(changed.status, 200);
+    assert.ok(changed.body.accessToken);
     assert.equal((await t.request('POST', '/auth/login', { body: { email, password } })).status, 401);
     assert.equal((await t.request('POST', '/auth/login', { body: { email, password: 'a new password' } })).status, 200);
+  });
+
+  it('ends the sessions opened before a password change, keeping the one that changed it', async () => {
+    const { token: here, email, password } = await register(t);
+    const elsewhere = (await t.request('POST', '/auth/login', { body: { email, password } })).body.accessToken as string;
+    // Token times have whole seconds: let one pass so both tokens are older than the change.
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+
+    const changed = await t.request('PUT', '/users/me/password', { token: here, body: { currentPassword: password, newPassword: 'a new password' } });
+    assert.equal(changed.status, 200);
+
+    for (const old of [here, elsewhere]) {
+      const res = await t.request('GET', '/users/me', { token: old });
+      assert.equal(res.status, 401);
+      assert.equal(res.body.code, 'notSignedIn');
+    }
+    assert.equal((await t.request('GET', '/users/me', { token: changed.body.accessToken })).status, 200);
+    const fresh = await t.request('POST', '/auth/login', { body: { email, password: 'a new password' } });
+    assert.equal((await t.request('GET', '/users/me', { token: fresh.body.accessToken })).status, 200);
   });
 
   it('keeps preferences, with defaults until they are saved', async () => {

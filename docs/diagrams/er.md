@@ -1,6 +1,6 @@
 # Atlas Studio: entity-relationship diagram
 
-SQL Server schema defined in [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma) (initial migration `20261129120755_init`), derived from the entities in `@atlas/domain` ([`packages/domain/src/models.ts`](../../packages/domain/src/models.ts)).
+SQL Server schema defined in [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma) (migrations in `backend/prisma/migrations/`), derived from the entities in `@atlas/domain` ([`packages/domain/src/models.ts`](../../packages/domain/src/models.ts)).
 
 - **Solid line:** composition, with cascade delete. Deleting the parent deletes its children.
 - **Dashed line:** reference, with a `NO ACTION` foreign key. The referenced row cannot be deleted while rows still use it.
@@ -14,7 +14,6 @@ erDiagram
   Trip ||--o{ Reservation : "contains"
   Trip ||--o{ Payment : "contains"
   Trip ||--o{ Task : "contains"
-  Trip |o..o| Scenario : "activeScenarioId / primaryScenarioId"
 
   Scenario ||--o{ Destination : "contains"
   Scenario ||--o{ Stay : "contains"
@@ -41,6 +40,7 @@ erDiagram
     nvarchar avatar "data URL, nullable"
     datetime2 createdAt
     datetime2 deactivatedAt "nullable"
+    datetime2 passwordChangedAt "older tokens are rejected, nullable"
     varchar passwordAlgorithm "PasswordHash"
     int passwordIterations "PasswordHash"
     varchar passwordSalt "PasswordHash"
@@ -65,8 +65,8 @@ erDiagram
     decimal budgetLimitStay "Budget: one budgetLimit* per category, nullable"
     varchar status "planning | confirmed | finished"
     nvarchar coverImage "nullable"
-    varchar activeScenarioId FK "nullable"
-    varchar primaryScenarioId FK "nullable"
+    varchar activeScenarioId "no FK"
+    varchar primaryScenarioId "no FK"
     datetime2 createdAt
     datetime2 updatedAt
   }
@@ -199,8 +199,9 @@ erDiagram
   - In the domain, the target is `targetType` + `targetId`. In the database it is two foreign keys (`itineraryItemId` and `stayId`) with a CHECK that requires exactly one of them. `AlternativeGroup` works the same way.
   - `Payment` only stores `reservationId`, as in the domain, and reaches the scenario and the plan through its booking.
 - **Why some references do not cascade.** SQL Server does not allow two cascade paths to the same table. For example, `Reservation` is already deleted from `Trip`, so it cannot also be deleted from `Scenario`. References are `NO ACTION`: the API deletes the dependent rows first, as the app already does with "… and booking record". Deleting a trip or an account removes everything at once.
-- **Pointers to a child.** `activeScenarioId`, `primaryScenarioId` and `selectedAlternativeId` are foreign keys that allow nulls only so the parent can be inserted before its children, because SQL Server has no deferred constraints.
-  - `currentTripId` and `sourceScenarioId` have no foreign key: if the trip or the original scenario is deleted, the value simply stops being used.
+- **Pointers to a child.** `selectedAlternativeId` is a foreign key that allows nulls only so a comparison can be inserted before its options, because SQL Server has no deferred constraints.
+  - `Trip.activeScenarioId` and `primaryScenarioId` have no foreign key: the app saves a trip before a new scenario it points at, and falls back to the first scenario if the pointer is missing. Deleting a scenario through the API moves them to the first remaining one.
+  - `currentTripId` and `sourceScenarioId` have no foreign key either: if the trip or the original scenario is deleted, the value simply stops being used.
 - **Value objects are columns, not tables:**
   - `Money` → `<name>Amount` + `<name>Currency`;
   - `GeoPoint` → `<name>Lat` / `<name>Lng`;

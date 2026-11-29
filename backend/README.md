@@ -3,10 +3,9 @@
 NestJS + Prisma + SQL Server, with Swagger (OpenAPI) to document and try the API.
 
 - Phase 1: structure and health check.
-- Phase 2: database schema and initial migration.
+- Phase 2: database schema.
 - Phase 3: authentication and accounts.
-
-There are no trip endpoints yet.
+- Phase 4: trips, scenarios, plans and expenses.
 
 ## Requirements
 
@@ -35,6 +34,8 @@ npm run start:dev           # http://localhost:3000/api, reloads on changes
 | `npm run prisma:migrate` | Development: creates a migration from the schema changes and applies it (`prisma migrate dev`, uses a temporary shadow database, so the login needs `dbcreator`) |
 | `npm run prisma:deploy` | Applies pending migrations without creating new ones (`prisma migrate deploy`) |
 
+`prisma migrate dev` stops with "drift detected" if the database has tables that are not in the migrations, such as `sysdiagrams`, which SSMS creates when you open *Database Diagrams*. It then offers to reset the database. Do not accept: generate the SQL with `prisma migrate diff` against an up-to-date database (the test one works), save it as a new migration and apply it with `prisma:deploy`.
+
 ## Configuration (`.env`)
 
 | Variable | Default | Meaning |
@@ -53,77 +54,131 @@ npm run start:dev           # http://localhost:3000/api, reloads on changes
 ## Authentication
 
 - **Getting a token.** `POST /api/auth/register` and `POST /api/auth/login` return a JWT (`accessToken`, HS256, signed with `JWT_SECRET`, lasting `JWT_EXPIRES_IN`). Send it as `Authorization: Bearer <token>`.
-- **The global guard.**
-  - Every route requires the token except register, login and health. Routes opt out with `@Public()`.
-  - The guard also checks that the account still exists and is active, so deleting or deactivating an account ends its sessions.
-- **Passwords.**
-  - Hashed on the server with PBKDF2-HMAC-SHA256 from `node:crypto`: 600,000 iterations, a random 16-byte salt and a 32-byte key.
-  - Stored in the `password*` columns of `User`, and compared in constant time (`timingSafeEqual`).
-  - The format is the same as the frontend's local accounts (shared constants in `@atlas/domain`).
+- **The global guard.** Every route requires the token except register, login and health; routes opt out with `@Public()`. A token is rejected when:
+  - its account was deleted or deactivated;
+  - it was issued before the last password change (`User.passwordChangedAt`, compared with the token's `iat`). `iat` has whole seconds, so a token issued in the same second as the change is still accepted.
+- **Changing the password** returns a new token, so the session that changed it carries on while the others end.
+- **Passwords.** Hashed on the server with PBKDF2-HMAC-SHA256 from `node:crypto`:
+  - 600,000 iterations, a random 16-byte salt and a 32-byte key;
+  - stored in the `password*` columns and compared in constant time;
+  - in the same format as the frontend's local accounts (shared constants in `@atlas/domain`).
 - **Sign-in errors.** A wrong password and an unknown email get the same `401 invalidCredentials`, and both take the time of a full hash.
-- **Deactivated accounts.** Signing in again reactivates a deactivated account (`reactivated: true` in the response).
+- **Deactivated accounts.** Signing in again reactivates a deactivated account (`reactivated: true`).
 - **In Swagger.** Sign in with `POST /api/auth/login`, copy `accessToken`, press **Authorize** and paste it. The token is kept across page reloads.
 
-### Errors
+## Errors
 
-Every error has the same shape: `{ statusCode, code, message, errors? }`. `code` is stable and matches the frontend's `auth.errors.<code>` keys:
+Every error has the same shape: `{ statusCode, code, message, errors? }`. `code` is stable; the account codes match the frontend's `auth.errors.<code>` keys. `validation` errors list every problem in `errors`. In Swagger, each error response shows one example per code it can carry.
 
 | Status | `code` |
 | --- | --- |
-| 400 | `nameRequired`, `invalidEmail`, `weakPassword`, `validation` (with every problem in `errors`) |
-| 401 | `invalidCredentials` (sign-in), `notSignedIn` (missing, invalid or expired token, or account deleted or deactivated) |
+| 400 | `nameRequired`, `invalidEmail`, `weakPassword`, `validation`, `referenceNotFound` (a plan, stay, destination, scenario, option or booking the body points at is not in the trip) |
+| 401 | `invalidCredentials` (sign-in), `notSignedIn` (missing, invalid or expired token; account deleted or deactivated; password changed since) |
 | 403 | `wrongPassword` (the current password asked again is wrong) |
-| 404 | `tripNotFound` |
-| 409 | `emailTaken` |
+| 404 | `tripNotFound` (also for another user's trip), `scenarioNotFound` |
+| 409 | `emailTaken`, `idConflict` (the id is used by another record), `bookingExists` (needs `removeBookings=true`), `optionLocked`, `lastScenario` |
 
 ## Endpoints
 
-| Method and path | Token | What it does |
-| --- | --- | --- |
-| `POST /api/auth/register` | no | Creates an account `{ name, email, password }` and returns `{ accessToken, tokenType, expiresIn, user, reactivated }` |
-| `POST /api/auth/login` | no | Signs in `{ email, password }`; same response |
-| `GET /api/auth/me` | yes | The signed-in user |
-| `GET /api/users/me` | yes | Your profile `{ id, email, name, avatar?, createdAt }` |
-| `PATCH /api/users/me` | yes | Edits `{ name?, email?, avatar? }`; `avatar: null` removes the photo |
-| `PUT /api/users/me/password` | yes | `{ currentPassword, newPassword }` |
-| `POST /api/users/me/deactivate` | yes | `{ password }`; the account is paused until the next sign-in |
-| `DELETE /api/users/me` | yes | `{ password }`; deletes the account, its preferences and its trips in cascade |
-| `GET /api/users/me/preferences` | yes | `{ currentTripId, rates, sidebarCollapsed }` (defaults until saved) |
-| `PUT /api/users/me/preferences` | yes | Saves them; `currentTripId` must be one of your trips, `rates` has one positive rate per currency or is `null` |
-| `GET /api/health` | no | `200 {"status":"ok","database":"up"}` or `503` when SQL Server does not answer |
+The trip resources mirror the frontend repositories in `frontend/src/app/data/repositories.ts`:
 
-- Swagger UI: `http://localhost:3000/api/docs` (OpenAPI JSON at `/api/docs-json`).
-- Request bodies are validated against their DTO classes (class-validator), and unknown fields are rejected.
-- JSON bodies can be up to 5 MB, because photos travel as data URLs.
+- a trip comes without its scenarios and expenses, which are separate resources;
+- a scenario comes without its plans.
+
+Every route except register, login and health needs a token.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| POST | `/api/auth/register` | Creates an account and returns an access token |
+| POST | `/api/auth/login` | Signs in (and reactivates a deactivated account) |
+| GET | `/api/auth/me` | The signed-in user |
+| GET | `/api/users/me` | Your profile |
+| PATCH | `/api/users/me` | Edits your name, email or photo (only the fields sent) |
+| DELETE | `/api/users/me` | Deletes your account and all your trips (asks for the password) |
+| PUT | `/api/users/me/password` | Changes your password (asks for the current one); tokens issued before stop working |
+| POST | `/api/users/me/deactivate` | Deactivates your account until you sign in again (asks for the password) |
+| GET | `/api/users/me/preferences` | Your preferences (defaults until you save them) |
+| PUT | `/api/users/me/preferences` | Saves your preferences |
+| GET | `/api/trips` | Your trips (with bookings and tasks; scenarios and expenses are separate resources) |
+| DELETE | `/api/trips` | Deletes all your trips (removeBookings=true if any has bookings) |
+| GET | `/api/trips/:tripId` | One of your trips |
+| PUT | `/api/trips/:tripId` | Creates or replaces a trip; its scenarios and expenses are kept |
+| DELETE | `/api/trips/:tripId` | Deletes a trip with everything in it (removeBookings=true if it has bookings) |
+| GET | `/api/trips/:tripId/scenarios` | Scenarios of a trip in display order (without plans) |
+| PUT | `/api/trips/:tripId/scenarios/:scenarioId` | Creates (appended) or replaces a scenario; its plans are kept |
+| DELETE | `/api/trips/:tripId/scenarios/:scenarioId` | Deletes a scenario with its route, stays, plans and comparisons (removeBookings=true if it has bookings) |
+| POST | `/api/trips/:tripId/scenarios/:scenarioId/duplicate` | Copies a scenario with new ids: route, stays, plans and comparisons, never bookings or payments |
+| GET | `/api/trips/:tripId/scenarios/:scenarioId/plans` | Plans of a scenario, in order |
+| PUT | `/api/trips/:tripId/scenarios/:scenarioId/plans/order` | Sets the order of the plans (every plan id, once) |
+| PUT | `/api/trips/:tripId/scenarios/:scenarioId/plans/:planId` | Creates (appended) or replaces a plan |
+| DELETE | `/api/trips/:tripId/scenarios/:scenarioId/plans/:planId` | Deletes a plan and its comparison (removeBookings=true if it is booked) |
+| GET | `/api/trips/:tripId/expenses` | Expenses (payments of the bookings) of a trip |
+| PUT | `/api/trips/:tripId/expenses/:expenseId` | Creates or replaces an expense of one of the trip bookings |
+| DELETE | `/api/trips/:tripId/expenses/:expenseId` | Deletes an expense |
+| GET | `/api/health` | Checks that the API is running and can reach the database |
+
+- **Validation and formats.**
+  - Bodies are validated against their DTO classes (class-validator), with the enumerations of `@atlas/domain` (currencies, statuses, plan and comparison kinds). Unknown fields are rejected.
+  - JSON bodies can be up to 5 MB, because photos travel as data URLs.
+  - Dates are `YYYY-MM-DD`, times `HH:mm` and timestamps ISO 8601.
+- **Ownership.**
+  - Each user reads and changes only their own trips. Another user's trip, or a trip that does not exist, answers `404 tripNotFound` for the trip and everything under it, and nothing changes.
+  - Ids are unique across the database: an id already used by someone else's record answers `409 idConflict`.
+- **Idempotent deletes.** Deleting a scenario, plan or expense that is already gone answers `204`.
+- **Transactions.** Every write runs in one transaction.
+  - References are `NO ACTION` foreign keys, so what depends on something is deleted first: payments, then bookings, then options, comparisons, stays, plans and destinations, then the scenario or trip.
+  - Plans of a removed destination lose their destination, as the app does (`removeDestination` in `@atlas/domain`).
+
+### Booking rules
+
+These are the rules of the app (`AtlasStore` and `@atlas/domain`), applied on the server:
+
+- **Bookings are only deleted with explicit confirmation.** Deleting a booked plan, removing a booked stay or a booked option from a scenario, or deleting a scenario or trip with bookings answers `409 bookingExists`. Repeating it with `?removeBookings=true` deletes those booking records with their payments, the equivalent of the app's "… and booking record".
+- **A booking left out of `PUT /api/trips/:tripId`** is deleted with its payments. Removing the booking record is itself the explicit action, as in the app.
+- **A booked option cannot change.** Changing the chosen option of a comparison whose plan or stay is booked answers `409 optionLocked`.
+- **Duplicating a scenario never copies bookings or payments.** `POST …/duplicate` uses `duplicateScenario` from `@atlas/domain`: new ids, with comparisons pointing at the copied plans and stays.
+- **Bookings point inside their trip.** Each booking points at a scenario of the trip, a plan or stay of that scenario and, if any, an option compared for it. There is at most one booking per plan or stay, and payments belong to a booking of the same trip.
+- **A trip keeps at least one scenario** (`409 lastScenario`). Deleting the active or main scenario moves the trip to the first remaining one.
+
+### Write order for clients
+
+A record can only point at what is already saved. The current `TripSync` order (trip, then its scenarios and plans, then expenses) works with this, with two exceptions:
+
+- **Bookings of a brand-new trip** need its scenarios and plans saved first. In the app that only happens when restoring the sample trips, which belongs to the demo account and stays local.
+- **Comparisons on plans of a new scenario** need those plans saved first. To duplicate a scenario, use `POST …/duplicate` instead of saving the copy piece by piece.
+
+`activeScenarioId` and `primaryScenarioId` have no foreign key, so a new trip can be saved before its first scenario.
 
 ## Database
 
 Twelve tables mapped from `@atlas/domain`: User, Preferences, Trip, Scenario, Destination, Stay, ItineraryItem, AlternativeGroup, Alternative, Reservation, Payment and Task. Diagram and design decisions: [docs/diagrams/er.md](../docs/diagrams/er.md).
 
-- Composition deletes in cascade, so deleting a trip or an account removes everything in it. Other references are `NO ACTION` foreign keys, because SQL Server forbids several cascade paths to one table.
+- Composition deletes in cascade. Other references are `NO ACTION` foreign keys, because SQL Server forbids several cascade paths to one table.
 - Reservation and Payment belong to the trip.
 - Value objects (Money, GeoPoint, Budget…) are columns.
 - Expense is derived and not stored.
-- `prisma/migrations/*_init/migration.sql` ends with two CHECK constraints added by hand: a comparison or booking targets exactly one plan or stay. When Prisma cannot express something, keep the hand-written SQL at the end of the migration.
+- `prisma/migrations/*_init/migration.sql` ends with two CHECK constraints added by hand: a comparison or booking targets exactly one plan or stay.
+- Migration `*_password_change_and_trip_pointers`:
+  - adds `User.passwordChangedAt`;
+  - drops the foreign keys of `Trip.activeScenarioId` and `primaryScenarioId`, now required columns.
 
 ## End-to-end tests
 
 `npm run test:e2e` runs `scripts/e2e.mjs`:
 
 1. **Picks the test database:** `DATABASE_URL_TEST`, or the `DATABASE_URL` database with `_Test` appended (`AtlasStudio_Test`). It refuses to run if the name does not end in `_Test`, so the development database is never touched.
-2. **Prepares it:** applies the migrations, creating the database the first time, then builds the tests (`tsconfig.e2e.json` → `dist-e2e/`).
-3. **Runs them** with Node's test runner (`node:test` + `fetch`), against the real app on a free port. Each test file starts by emptying the test database. The tests use their own JWT secret.
+2. **Prepares it:** applies the migrations, creating the database the first time, and builds the tests (`tsconfig.e2e.json` → `dist-e2e/`).
+3. **Runs them** with Node's test runner (`node:test` + `fetch`), against the real app on a free port. Each file starts by emptying the test database. The tests use their own JWT secret.
 
-`test/auth.e2e-spec.ts` covers:
+| File | Covers |
+| --- | --- |
+| `test/auth.e2e-spec.ts` | Registration, sign-in, reactivation, missing and invalid tokens |
+| `test/users.e2e-spec.ts` | Profile, password change (and the sessions it ends), preferences, deactivate and delete, isolation of accounts |
+| `test/trips.e2e-spec.ts` | Trips, scenarios, plans and expenses: create, read, replace, reorder, delete, validation and references |
+| `test/bookings.e2e-spec.ts` | The booking rules: confirmation to delete, locked option, duplicate without bookings, bookings inside the trip |
+| `test/isolation.e2e-spec.ts` | Another user gets 404 on every trip route and cannot reuse ids or point bookings at someone else's records |
 
-- registration: hashing, duplicate email, error codes;
-- sign-in: same error for an unknown email and a wrong password, reactivation;
-- tokens: missing, malformed, another secret, `alg: none`, expired, deleted user.
-
-`test/users.e2e-spec.ts` covers:
-
-- the profile, password changes, preferences and password confirmation;
-- isolation between users: each token reaches only its own data, and deleting an account removes its trips and nobody else's.
+`test/fixtures.ts` builds records shaped like the app's.
 
 ## Structure
 
@@ -139,19 +194,24 @@ backend/
     app.module.ts
     config.ts              environment settings, checked at startup
     env.ts                 loads .env with Node's built-in loader
-    common/                error shape (ApiErrorDto, codes) and the validation pipe
+    common/                error shape and codes (ApiErrorDto, ApiErrorResponse for Swagger) and the validation pipe
     auth/                  register, login, me; JWT guard (global), @Public(), @CurrentUser(), PBKDF2 hashing
     users/                 /users/me: profile, password, deactivate, delete, preferences
+    trips/                 trips, scenarios, plans and expenses: DTOs, row ↔ record mappers, ownership and booking rules
     prisma/                PrismaService (Prisma client with the mssql driver adapter), global module
     health/                GET /api/health
     generated/prisma/      generated Prisma client (ignored by git)
-  test/                    e2e tests
+  test/                    e2e tests and fixtures
 ```
 
 ## Shared domain
 
-The entities and business rules live in `packages/domain` (`@atlas/domain`), used by both the frontend and this API, so they are written and tested once.
+The entities and business rules live in `packages/domain` (`@atlas/domain`), used by both the frontend and this API.
 
-- **Account rules:** email normalization and format, the minimum password length and the PBKDF2 parameters come from there too.
-- **How the API uses it:** it imports the built package (`packages/domain/dist`, built by `npm run build` and `start:dev`).
+- **What the API takes from it:**
+  - the enumerations it validates with;
+  - the account rules;
+  - the PBKDF2 parameters;
+  - `duplicateScenario`.
+- **How:** it imports the built package (`packages/domain/dist`, built by `npm run build` and `start:dev`).
 - **Texts on the server:** they come out as their translation keys and formatting uses en-US, until the API plugs in its own translations with `configureDomainI18n`.

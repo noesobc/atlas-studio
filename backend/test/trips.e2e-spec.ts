@@ -1,0 +1,171 @@
+import assert from 'node:assert/strict';
+import { after, before, describe, it } from 'node:test';
+import { newId, planRecord, scenarioRecord, seedTrip, tripRecord } from './fixtures';
+import { register, startApp, TestApp } from './helpers';
+
+describe('trips and their resources', () => {
+  let t: TestApp;
+  before(async () => (t = await startApp()));
+  after(() => t.close());
+
+  describe('trips', () => {
+    it('creates, reads, replaces and deletes a trip', async () => {
+      const { token, user } = await register(t);
+      const id = newId('trp');
+      const trip = tripRecord(id, newId('scn'), { coverImage: 'https://images.example.com/lisbon.jpg' });
+
+      const created = await t.request('PUT', `/trips/${id}`, { token, body: trip });
+      assert.equal(created.status, 200);
+      assert.deepEqual(created.body, { ...trip, ownerId: user.id });
+      assert.deepEqual((await t.request('GET', '/trips', { token })).body, [created.body]);
+      assert.deepEqual((await t.request('GET', `/trips/${id}`, { token })).body, created.body);
+
+      const task = { id: newId('tsk'), title: 'Buy travel insurance', done: true };
+      const replaced = await t.request('PUT', `/trips/${id}`, { token, body: { ...trip, name: 'Lisbon', status: 'confirmed', tasks: [task], budget: { target: 2000, categoryLimits: {} } } });
+      assert.equal(replaced.status, 200);
+      assert.equal(replaced.body.name, 'Lisbon');
+      assert.deepEqual(replaced.body.tasks, [task]);
+      assert.deepEqual(replaced.body.budget, { target: 2000, categoryLimits: {} });
+
+      assert.equal((await t.request('DELETE', `/trips/${id}`, { token })).status, 204);
+      assert.equal((await t.request('GET', `/trips/${id}`, { token })).status, 404);
+      assert.deepEqual((await t.request('GET', '/trips', { token })).body, []);
+    });
+
+    it('validates the trip with the domain values and the same error format', async () => {
+      const { token } = await register(t);
+      const id = newId('trp');
+      const cases: [Record<string, unknown>, string][] = [
+        [{ currency: 'XYZ' }, 'validation'],
+        [{ status: 'cancelled' }, 'validation'],
+        [{ startDate: '2027-13-40' }, 'validation'],
+        [{ id: 'another-id' }, 'validation'],
+        [{ reservations: [{ id: 'r1' }] }, 'validation'],
+      ];
+      for (const [patch, code] of cases) {
+        const res = await t.request('PUT', `/trips/${id}`, { token, body: { ...tripRecord(id, 'scn_x'), ...patch } });
+        assert.equal(res.status, 400, JSON.stringify(patch));
+        assert.equal(res.body.code, code);
+        assert.ok(Array.isArray(res.body.errors));
+      }
+    });
+  });
+
+  describe('scenarios', () => {
+    it('round-trips a scenario and appends new ones', async () => {
+      const s = await seedTrip(t);
+      const list = await t.request('GET', `${s.base}/scenarios`, { token: s.token });
+      assert.deepEqual(list.body, [s.scenario]);
+
+      const second = scenarioRecord(newId('scn'), { destination: newId('dst'), stay: newId('sty'), group: newId('grp'), options: [newId('alt'), newId('alt')] }, { name: 'Comfort' });
+      assert.equal((await t.request('PUT', `${s.base}/scenarios/${second.id}`, { token: s.token, body: second })).status, 200);
+      const names = (await t.request('GET', `${s.base}/scenarios`, { token: s.token })).body.map((x: { name: string }) => x.name);
+      assert.deepEqual(names, ['Main', 'Comfort']);
+    });
+
+    it('clears the destination of plans when the destination is removed, as the app does', async () => {
+      const s = await seedTrip(t);
+      const route = { ...s.scenario, destinations: [{ id: newId('dst'), name: 'Sintra', lat: 38.8, lng: -9.39 }], stays: [], alternativeGroups: [] };
+      assert.equal((await t.request('PUT', s.scenarioPath, { token: s.token, body: route })).status, 200);
+      const [plan] = (await t.request('GET', `${s.scenarioPath}/plans`, { token: s.token })).body;
+      assert.equal(plan.destinationId, undefined);
+    });
+
+    it('refuses references that do not exist in the scenario', async () => {
+      const s = await seedTrip(t);
+      const badStay = { ...s.scenario, stays: [{ ...s.scenario.stays[0], destinationId: 'dst_nowhere' }] };
+      const res1 = await t.request('PUT', s.scenarioPath, { token: s.token, body: badStay });
+      assert.equal(res1.status, 400);
+      assert.equal(res1.body.code, 'referenceNotFound');
+
+      const optionId = newId('alt');
+      const onUnsavedPlan = {
+        id: newId('grp'),
+        kind: 'transport',
+        title: 'Flight',
+        targetId: 'itm_not_saved',
+        selectedAlternativeId: optionId,
+        alternatives: [{ ...s.scenario.alternativeGroups[0].alternatives[0], id: optionId }],
+      };
+      const res2 = await t.request('PUT', s.scenarioPath, { token: s.token, body: { ...s.scenario, alternativeGroups: [...s.scenario.alternativeGroups, onUnsavedPlan] } });
+      assert.equal(res2.status, 400);
+      assert.equal(res2.body.code, 'referenceNotFound');
+    });
+
+    it('keeps at least one scenario and moves the trip to another one when deleting', async () => {
+      const s = await seedTrip(t);
+      const last = await t.request('DELETE', s.scenarioPath, { token: s.token });
+      assert.equal(last.status, 409);
+      assert.equal(last.body.code, 'lastScenario');
+
+      const second = scenarioRecord(newId('scn'), { destination: newId('dst'), stay: newId('sty'), group: newId('grp'), options: [newId('alt'), newId('alt')] });
+      await t.request('PUT', `${s.base}/scenarios/${second.id}`, { token: s.token, body: second });
+      assert.equal((await t.request('DELETE', s.scenarioPath, { token: s.token })).status, 204);
+      const trip = (await t.request('GET', s.base, { token: s.token })).body;
+      assert.equal(trip.activeScenarioId, second.id);
+      assert.equal(trip.primaryScenarioId, second.id);
+      assert.equal((await t.request('DELETE', s.scenarioPath, { token: s.token })).status, 204, 'deleting again is a no-op');
+    });
+  });
+
+  describe('plans', () => {
+    it('creates, updates, reorders and deletes plans', async () => {
+      const s = await seedTrip(t);
+      const plans = `${s.scenarioPath}/plans`;
+      assert.deepEqual((await t.request('GET', plans, { token: s.token })).body, [s.plan]);
+
+      const dinner = planRecord(newId('itm'), { type: 'food', title: 'Dinner in Alfama', transportMode: undefined, origin: undefined, subtitle: undefined, startZone: undefined, endZone: undefined });
+      delete (dinner as Record<string, unknown>).transportMode;
+      delete (dinner as Record<string, unknown>).origin;
+      delete (dinner as Record<string, unknown>).subtitle;
+      delete (dinner as Record<string, unknown>).startZone;
+      delete (dinner as Record<string, unknown>).endZone;
+      assert.deepEqual((await t.request('PUT', `${plans}/${dinner.id}`, { token: s.token, body: dinner })).body, dinner);
+      const edited = await t.request('PUT', `${plans}/${s.plan.id}`, { token: s.token, body: { ...s.plan, quantity: 3 } });
+      assert.equal(edited.body.quantity, 3);
+
+      const reordered = await t.request('PUT', `${plans}/order`, { token: s.token, body: { planIds: [dinner.id, s.plan.id] } });
+      assert.deepEqual(reordered.body.map((p: { id: string }) => p.id), [dinner.id, s.plan.id]);
+      const badOrder = await t.request('PUT', `${plans}/order`, { token: s.token, body: { planIds: [dinner.id] } });
+      assert.equal(badOrder.status, 400);
+      assert.equal(badOrder.body.code, 'validation');
+
+      assert.equal((await t.request('DELETE', `${plans}/${dinner.id}`, { token: s.token })).status, 204);
+      assert.equal((await t.request('DELETE', `${plans}/${dinner.id}`, { token: s.token })).status, 204, 'deleting again is a no-op');
+      assert.deepEqual((await t.request('GET', plans, { token: s.token })).body.map((p: { id: string }) => p.id), [s.plan.id]);
+    });
+
+    it('refuses a destination of another scenario and an unknown scenario', async () => {
+      const s = await seedTrip(t);
+      const res = await t.request('PUT', `${s.scenarioPath}/plans/${newId('itm')}`, { token: s.token, body: planRecord('x', { destinationId: 'dst_elsewhere' }) });
+      assert.equal(res.status, 400); // body id differs from the URL
+      const id = newId('itm');
+      const wrongDestination = await t.request('PUT', `${s.scenarioPath}/plans/${id}`, { token: s.token, body: planRecord(id, { destinationId: 'dst_elsewhere' }) });
+      assert.equal(wrongDestination.body.code, 'referenceNotFound');
+      const noScenario = await t.request('GET', `${s.base}/scenarios/scn_missing/plans`, { token: s.token });
+      assert.equal(noScenario.status, 404);
+      assert.equal(noScenario.body.code, 'scenarioNotFound');
+    });
+  });
+
+  describe('expenses', () => {
+    it('saves payments of the trip bookings only', async () => {
+      const s = await seedTrip(t);
+      const reservation = { id: newId('res'), scenarioId: s.ids.scenario, targetType: 'item', targetId: s.ids.plan, provider: 'TAP', amount: { amount: 179, currency: 'EUR' }, createdAt: '2026-11-29T11:00:00.000Z' };
+      await t.request('PUT', s.base, { token: s.token, body: { ...s.trip, reservations: [reservation] } });
+
+      const later = { id: newId('pay'), reservationId: reservation.id, concept: 'Balance', amount: { amount: 79, currency: 'EUR' }, dueDate: '2027-09-15', dueLabel: 'Before departure' };
+      const sooner = { id: newId('pay'), reservationId: reservation.id, concept: 'Deposit', amount: { amount: 100, currency: 'EUR' }, dueDate: '2027-08-01', paidAt: '2026-11-29T12:00:00.000Z' };
+      for (const p of [later, sooner]) assert.deepEqual((await t.request('PUT', `${s.base}/expenses/${p.id}`, { token: s.token, body: p })).body, p);
+      assert.deepEqual((await t.request('GET', `${s.base}/expenses`, { token: s.token })).body, [sooner, later]);
+
+      const id = newId('pay');
+      const orphan = await t.request('PUT', `${s.base}/expenses/${id}`, { token: s.token, body: { ...later, id, reservationId: 'res_unknown' } });
+      assert.equal(orphan.status, 400);
+      assert.equal(orphan.body.code, 'referenceNotFound');
+
+      assert.equal((await t.request('DELETE', `${s.base}/expenses/${later.id}`, { token: s.token })).status, 204);
+      assert.deepEqual((await t.request('GET', `${s.base}/expenses`, { token: s.token })).body, [sooner]);
+    });
+  });
+});
