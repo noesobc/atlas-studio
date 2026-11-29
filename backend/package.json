@@ -5,6 +5,8 @@
   "description": "Atlas Studio API (NestJS + Prisma + SQL Server).",
   "scripts": {
     "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:deploy": "prisma migrate deploy",
     "build": "npm run build -w @atlas/domain && prisma generate && nest build",
     "start": "node dist/main.js",
     "start:dev": "npm run build -w @atlas/domain && prisma generate && nest start --watch"

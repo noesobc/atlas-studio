@@ -2,10 +2,10 @@
 
 - Workspace npm: `npm install` una sola vez en la raíz; los scripts de cada app se ejecutan dentro de su carpeta.
 - `frontend/`: app Angular (`npm start`, `npm test`).
-- `backend/`: API NestJS (`npm run start:dev`). Fase 1 hecha: estructura, Prisma, Swagger en /api/docs y GET /api/health; sin lógica de negocio.
+- `backend/`: API NestJS (`npm run start:dev`). Fase 1 hecha: estructura, Prisma, Swagger en /api/docs y GET /api/health. Fase 2 hecha: esquema y migración inicial (`backend/prisma/`, diagrama en `docs/diagrams/er.md`); cascada solo en composición, el resto FK NO ACTION. Aún sin endpoints de negocio.
 - `packages/domain/` (`@atlas/domain`): entidades y reglas compartidas. El frontend compila `src/` (alias en `frontend/tsconfig.json`); el backend usa `dist/` (CommonJS). Los textos y el idioma entran por `configureDomainI18n` (el frontend lo conecta a Transloco en `core/i18n/locale.ts`).
 
-## Backend (decidido; fase 1 implementada)
+## Backend (decidido; fases 1 y 2 implementadas)
 
 - **Stack:** NestJS + Prisma + SQL Server, con Swagger (OpenAPI) para documentar y probar la API. Todo en TypeScript; reutilizar las reglas y pruebas de `packages/domain/` en el servidor.
 - Los repositorios de `frontend/src/app/data/repositories.ts` se implementarán por HTTP contra esa API.
