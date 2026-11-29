@@ -1,42 +1,42 @@
-# Atlas Studio: diagrama entidad-relación
+# Atlas Studio: entity-relationship diagram
 
-Esquema de SQL Server definido en [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma) (migración inicial `20261129120755_init`), derivado de las entidades de `@atlas/domain` ([`packages/domain/src/models.ts`](../../packages/domain/src/models.ts)).
+SQL Server schema defined in [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma) (initial migration `20261129120755_init`), derived from the entities in `@atlas/domain` ([`packages/domain/src/models.ts`](../../packages/domain/src/models.ts)).
 
-- **Línea continua:** composición, con borrado en cascada. Borrar el padre borra los hijos.
-- **Línea discontinua:** referencia, con FK `NO ACTION`. No se puede borrar lo referenciado mientras haya filas que lo usen.
+- **Solid line:** composition, with cascade delete. Deleting the parent deletes its children.
+- **Dashed line:** reference, with a `NO ACTION` foreign key. The referenced row cannot be deleted while rows still use it.
 
 ```mermaid
 erDiagram
-  User ||--o{ Trip : "posee"
-  User ||--o| Preferences : "tiene"
+  User ||--o{ Trip : "owns"
+  User ||--o| Preferences : "has"
 
-  Trip ||--|{ Scenario : "contiene"
-  Trip ||--o{ Reservation : "contiene"
-  Trip ||--o{ Payment : "contiene"
-  Trip ||--o{ Task : "contiene"
+  Trip ||--|{ Scenario : "contains"
+  Trip ||--o{ Reservation : "contains"
+  Trip ||--o{ Payment : "contains"
+  Trip ||--o{ Task : "contains"
   Trip |o..o| Scenario : "activeScenarioId / primaryScenarioId"
 
-  Scenario ||--o{ Destination : "contiene"
-  Scenario ||--o{ Stay : "contiene"
-  Scenario ||--o{ ItineraryItem : "contiene"
-  Scenario ||--o{ AlternativeGroup : "contiene"
-  AlternativeGroup ||--|{ Alternative : "ofrece"
+  Scenario ||--o{ Destination : "contains"
+  Scenario ||--o{ Stay : "contains"
+  Scenario ||--o{ ItineraryItem : "contains"
+  Scenario ||--o{ AlternativeGroup : "contains"
+  AlternativeGroup ||--|{ Alternative : "offers"
 
-  Destination ||..o{ Stay : "se aloja en"
-  Destination |o..o{ ItineraryItem : "ocurre en"
-  ItineraryItem |o..o{ AlternativeGroup : "se decide en"
-  Stay |o..o{ AlternativeGroup : "se decide en"
-  AlternativeGroup }o..o| Alternative : "opción elegida"
+  Destination ||..o{ Stay : "hosts"
+  Destination |o..o{ ItineraryItem : "takes place in"
+  ItineraryItem |o..o{ AlternativeGroup : "decided in"
+  Stay |o..o{ AlternativeGroup : "decided in"
+  AlternativeGroup }o..o| Alternative : "chosen option"
 
-  Scenario ||..o{ Reservation : "se refiere a"
-  ItineraryItem |o..o{ Reservation : "reserva"
-  Stay |o..o{ Reservation : "reserva"
-  Alternative |o..o{ Reservation : "opción reservada"
-  Reservation ||..o{ Payment : "se paga con"
+  Scenario ||..o{ Reservation : "refers to"
+  ItineraryItem |o..o{ Reservation : "books"
+  Stay |o..o{ Reservation : "books"
+  Alternative |o..o{ Reservation : "booked option"
+  Reservation ||..o{ Payment : "paid with"
 
   User {
     varchar id PK
-    nvarchar email UK "normalizado"
+    nvarchar email UK "normalized"
     nvarchar name
     nvarchar avatar "data URL, nullable"
     datetime2 createdAt
@@ -48,7 +48,7 @@ erDiagram
   }
   Preferences {
     varchar userId PK, FK
-    varchar currentTripId "sin FK"
+    varchar currentTripId "no FK"
     bit sidebarCollapsed
     decimal rateEUR "ExchangeRates: rateEUR … rateMDL, nullable"
   }
@@ -62,7 +62,7 @@ erDiagram
     int travelers
     varchar currency "CurrencyCode"
     decimal budgetTarget "Budget"
-    decimal budgetLimitStay "Budget: budgetLimit* por categoría, nullable"
+    decimal budgetLimitStay "Budget: one budgetLimit* per category, nullable"
     varchar status "planning | confirmed | finished"
     nvarchar coverImage "nullable"
     varchar activeScenarioId FK "nullable"
@@ -76,13 +76,13 @@ erDiagram
     int position
     nvarchar name
     nvarchar description
-    varchar sourceScenarioId "sin FK, nullable"
+    varchar sourceScenarioId "no FK, nullable"
     datetime2 createdAt
   }
   Destination {
     varchar id PK
     varchar scenarioId FK
-    int position "orden de la ruta"
+    int position "route order"
     nvarchar name
     float lat
     float lng
@@ -136,8 +136,8 @@ erDiagram
     int position
     varchar kind "transport | stay | activity"
     nvarchar title
-    varchar itineraryItemId FK "CHECK: exactamente uno de los dos"
-    varchar stayId FK "CHECK: exactamente uno de los dos"
+    varchar itineraryItemId FK "CHECK: exactly one of the two"
+    varchar stayId FK "CHECK: exactly one of the two"
     varchar selectedAlternativeId FK "nullable"
     bit decided
   }
@@ -162,8 +162,8 @@ erDiagram
     varchar id PK
     varchar tripId FK
     varchar scenarioId FK
-    varchar itineraryItemId FK "CHECK: exactamente uno de los dos"
-    varchar stayId FK "CHECK: exactamente uno de los dos"
+    varchar itineraryItemId FK "CHECK: exactly one of the two"
+    varchar stayId FK "CHECK: exactly one of the two"
     varchar alternativeId FK "nullable"
     nvarchar provider
     nvarchar confirmationCode "nullable"
@@ -192,25 +192,25 @@ erDiagram
   }
 ```
 
-## Decisiones
+## Decisions
 
-- **Reservation y Payment cuelgan de Trip.**
-  - Apuntan a un escenario y a un plan o estancia, y nada dentro del escenario apunta a ellas. Por eso duplicar un escenario no duplica reservas ni pagos.
-  - En el dominio, el objetivo es `targetType` + `targetId`. En la base de datos son dos FK (`itineraryItemId` y `stayId`) con un CHECK que obliga a rellenar exactamente una. Lo mismo vale para `AlternativeGroup`.
-  - `Payment` solo guarda `reservationId`, como en el dominio, y llega al escenario y al plan a través de su reserva.
-- **Por qué hay referencias sin cascada.** SQL Server no admite dos caminos de cascada hacia la misma tabla. Por ejemplo, `Reservation` ya se borra desde `Trip`, así que no puede borrarse también desde `Scenario`. Las referencias son `NO ACTION`: el API borra antes lo que depende, como ya hace la app al eliminar "… y el registro de reserva". Al borrar un viaje o una cuenta, todo se elimina de una vez.
-- **Punteros a un hijo.** `activeScenarioId`, `primaryScenarioId` y `selectedAlternativeId` son FK que admiten nulos solo para poder insertar el padre antes que sus hijos, porque SQL Server no tiene restricciones diferidas.
-  - `currentTripId` y `sourceScenarioId` no tienen FK: si el viaje o el escenario original se borran, el valor simplemente deja de usarse.
-- **Objetos de valor como columnas, no como tablas:**
-  - `Money` → `<nombre>Amount` + `<nombre>Currency`;
-  - `GeoPoint` → `<nombre>Lat` / `<nombre>Lng`;
-  - `Place` → `<nombre>Name` / `Lat` / `Lng`;
-  - `Budget` → `budgetTarget` + `budgetLimit<Categoría>`;
+- **Reservation and Payment hang from Trip.**
+  - They point at a scenario and at a plan or stay, and nothing inside the scenario points back at them. That is why duplicating a scenario never duplicates bookings or payments.
+  - In the domain, the target is `targetType` + `targetId`. In the database it is two foreign keys (`itineraryItemId` and `stayId`) with a CHECK that requires exactly one of them. `AlternativeGroup` works the same way.
+  - `Payment` only stores `reservationId`, as in the domain, and reaches the scenario and the plan through its booking.
+- **Why some references do not cascade.** SQL Server does not allow two cascade paths to the same table. For example, `Reservation` is already deleted from `Trip`, so it cannot also be deleted from `Scenario`. References are `NO ACTION`: the API deletes the dependent rows first, as the app already does with "… and booking record". Deleting a trip or an account removes everything at once.
+- **Pointers to a child.** `activeScenarioId`, `primaryScenarioId` and `selectedAlternativeId` are foreign keys that allow nulls only so the parent can be inserted before its children, because SQL Server has no deferred constraints.
+  - `currentTripId` and `sourceScenarioId` have no foreign key: if the trip or the original scenario is deleted, the value simply stops being used.
+- **Value objects are columns, not tables:**
+  - `Money` → `<name>Amount` + `<name>Currency`;
+  - `GeoPoint` → `<name>Lat` / `<name>Lng`;
+  - `Place` → `<name>Name` / `Lat` / `Lng`;
+  - `Budget` → `budgetTarget` + `budgetLimit<Category>`;
   - `PasswordHash` → `password*`;
-  - `ExchangeRates` → `rate<Moneda>`.
-- **Tipos:**
-  - `ISODate` → `date`; `TimeOfDay` → `char(5)` (`HH:mm`); las marcas de tiempo → `datetime2`.
-  - Las enumeraciones (moneda, estado, tipos) son cadenas cortas que valida el API, porque Prisma no admite enums en SQL Server.
-- **El orden** de las listas del dominio (ruta, planes, opciones, tareas) se guarda en `position`.
-- **`Expense` no se guarda.** Es la línea de presupuesto (`BudgetLine`) calculada a partir de planes, estancias y reservas.
-- **`Task` es una tabla más.** No estaba en la lista pedida, pero `Trip.tasks` (la lista de tareas de Home) es un dato del viaje y sin tabla se perdería.
+  - `ExchangeRates` → `rate<Currency>`.
+- **Types:**
+  - `ISODate` → `date`; `TimeOfDay` → `char(5)` (`HH:mm`); timestamps → `datetime2`.
+  - Enumerations (currency, status, kinds) are short strings validated by the API, because Prisma does not support enums on SQL Server.
+- **The order** of the domain's lists (route, plans, options, tasks) is stored in `position`.
+- **`Expense` is not stored.** It is the budget line (`BudgetLine`) computed from plans, stays and bookings.
+- **`Task` is a table too.** `Trip.tasks` (the checklist on Home) is trip data and would be lost without one.

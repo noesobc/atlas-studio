@@ -1,28 +1,41 @@
 # Atlas Studio
 
-- Workspace npm: `npm install` una sola vez en la raíz; los scripts de cada app se ejecutan dentro de su carpeta.
-- `frontend/`: app Angular (`npm start`, `npm test`).
-- `backend/`: API NestJS (`npm run start:dev`). Fase 1 hecha: estructura, Prisma, Swagger en /api/docs y GET /api/health. Fase 2 hecha: esquema y migración inicial (`backend/prisma/`, diagrama en `docs/diagrams/er.md`); cascada solo en composición, el resto FK NO ACTION. Aún sin endpoints de negocio.
-- `packages/domain/` (`@atlas/domain`): entidades y reglas compartidas. El frontend compila `src/` (alias en `frontend/tsconfig.json`); el backend usa `dist/` (CommonJS). Los textos y el idioma entran por `configureDomainI18n` (el frontend lo conecta a Transloco en `core/i18n/locale.ts`).
+## Language
 
-## Backend (decidido; fases 1 y 2 implementadas)
+- Everything committed to Git is in English: files, documentation, diagrams, code comments and commit messages.
+- Exceptions: the app's translation files (`frontend/src/assets/i18n/es.json`, `ro.json`), tests that check those translations, and data that must match text already stored by users (e.g. the legacy sample names in `frontend/src/app/data/seed.ts`).
+- Talk to the user in Spanish.
 
-- **Stack:** NestJS + Prisma + SQL Server, con Swagger (OpenAPI) para documentar y probar la API. Todo en TypeScript; reutilizar las reglas y pruebas de `packages/domain/` en el servidor.
-- Los repositorios de `frontend/src/app/data/repositories.ts` se implementarán por HTTP contra esa API.
-- **Almacenamiento por cuenta:**
-  - Cuenta demo: sigue usando IndexedDB y el seed, solo en el build de desarrollo, como ahora.
-  - Resto de cuentas: todo se lee y se guarda en SQL Server vía la API; nada en IndexedDB.
-  - La implementación de los repositorios se elige al iniciar sesión según la cuenta, no fija en `frontend/src/app/app.config.ts`.
-- En producción no existe la cuenta demo, así que solo se usa la API.
+## Repository
 
-### Paso 1: elegir los repositorios por cuenta (frontend)
+- npm workspace: run `npm install` once in the root; each app's scripts run inside its own folder.
+- `frontend/`: Angular app (`npm start`, `npm test`).
+- `backend/`: NestJS API (`npm run start:dev`).
+  - Phase 1 done: structure, Prisma, Swagger at /api/docs and GET /api/health.
+  - Phase 2 done: schema and initial migration (`backend/prisma/`, diagram in `docs/diagrams/er.md`). Cascades only along composition; every other reference is a NO ACTION foreign key.
+  - No business endpoints yet.
+- `packages/domain/` (`@atlas/domain`): shared entities and rules.
+  - The frontend compiles `src/` (path alias in `frontend/tsconfig.json`); the backend uses `dist/` (CommonJS).
+  - Texts and locale come in through `configureDomainI18n`; the frontend plugs in Transloco in `core/i18n/locale.ts`.
 
-Hoy los repositorios se registran una sola vez en `provideIndexedDbRepositories()` y se guardan al crearse (`TripSync`, `AccountDangerDialog`, `LocalAuthService`), y `AuthService` está fijado a `LocalAuthService`. Antes de escribir el backend:
+## Backend (decided; phases 1 and 2 implemented)
 
-1. **Selector de repositorios:** un servicio guarda el juego activo (local o API) y lo cambia al iniciar o cerrar sesión. `TripSync` y el diálogo le piden el repositorio en cada llamada en vez de guardarlo al crearse. Las interfaces de `frontend/src/app/data/repositories.ts` no cambian.
-2. **Escrituras pendientes ligadas a su cuenta:** cada escritura de la cola de `TripSync` recuerda a qué almacenamiento iba, para que las fallidas no acaben en la cuenta siguiente tras cerrar sesión.
-3. **`AuthService` que reparte:** en desarrollo, `demo@atlas.studio` va a `LocalAuthService`; todo lo demás, a una implementación HTTP. La sesión guardada incluye de qué tipo es, para restaurarla con la implementación correcta.
-4. **IndexedDB solo en desarrollo:** el almacenamiento local se registra desde `frontend/src/environments/environment.development.ts`, como la demo, para que producción solo use la API y no lleve código de IndexedDB. `frontend/scripts/check-bundle-demo.mjs` lo comprueba con una marca más.
-5. **Borrado de cuenta en el servidor:** con la API, eliminar la cuenta borra sus viajes y preferencias en el servidor; el diálogo solo los borra en el navegador para la cuenta local.
+- **Stack:** NestJS + Prisma + SQL Server, with Swagger (OpenAPI) to document and try the API. All TypeScript; reuse the rules and tests of `packages/domain/` on the server.
+- The repositories in `frontend/src/app/data/repositories.ts` will get HTTP implementations against that API.
+- **Storage per account:**
+  - Demo account: keeps using IndexedDB and the seed, only in the development build, as now.
+  - Every other account: everything is read and saved in SQL Server through the API; nothing in IndexedDB.
+  - The repository implementation is chosen at sign-in depending on the account, not fixed in `frontend/src/app/app.config.ts`.
+- Production has no demo account, so only the API is used.
 
-Las pruebas siguen registrando el almacenamiento local, como ahora.
+### Step 1: choose the repositories per account (frontend)
+
+Today the repositories are registered once in `provideIndexedDbRepositories()` and kept when created (`TripSync`, `AccountDangerDialog`, `LocalAuthService`), and `AuthService` is fixed to `LocalAuthService`. Before writing the backend:
+
+1. **Repository selector:** a service holds the active set (local or API) and switches it at sign-in and sign-out. `TripSync` and the dialog ask it for the repository on every call instead of keeping one from creation. The interfaces in `frontend/src/app/data/repositories.ts` do not change.
+2. **Pending writes tied to their account:** each write in the `TripSync` queue remembers which storage it was meant for, so failed writes never end up in the next account after signing out.
+3. **`AuthService` that dispatches:** in development, `demo@atlas.studio` goes to `LocalAuthService`; everything else goes to an HTTP implementation. The saved session records its kind, so it is restored with the right implementation.
+4. **IndexedDB only in development:** local storage is registered from `frontend/src/environments/environment.development.ts`, like the demo, so production only uses the API and ships no IndexedDB code. `frontend/scripts/check-bundle-demo.mjs` checks it with one more marker.
+5. **Account deletion on the server:** with the API, deleting the account deletes its trips and preferences on the server; the dialog only deletes them in the browser for the local account.
+
+Tests keep registering local storage, as now.

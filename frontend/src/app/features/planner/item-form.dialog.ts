@@ -26,7 +26,7 @@ export interface ItemFormData {
 /**
  * Arrival must follow departure in real time: each time is local to its place,
  * so a dated item is compared through its zones (15:45 in San José → 10:30 next
- * day in Zúrich is fine). Without a date it falls back to plain clock order.
+ * day in Zurich is fine). Without a date it falls back to plain clock order.
  */
 type ZonePair = { start?: string; end?: string };
 

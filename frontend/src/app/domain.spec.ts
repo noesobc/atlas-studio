@@ -180,7 +180,7 @@ describe('scenarios', () => {
     });
 
     it('treats an explicit check-in as a fixed block when resolving conflicts', () => {
-      const scenario = withCheckIn('17:00'); // clashes with Paseo por Positano 17:00–19:00
+      const scenario = withCheckIn('17:00'); // clashes with Walk around Positano 17:00–19:00
       const busy = stayEvents(scenario, '2029-09-12')
         .filter((e) => e.explicit)
         .map((e): [number, number] => [timeToMinutes(e.time), timeToMinutes(e.time) + 30]);
@@ -228,7 +228,7 @@ describe('time zones', () => {
   });
 
   it('measures a flight across zones in real time and infers the arrival day', () => {
-    // 16 Sep 15:00 in San José (UTC-6) → 17 Sep 10:00 in Zúrich (UTC+2) = 11 h.
+    // 16 Sep 15:00 in San José (UTC-6) → 17 Sep 10:00 in Zurich (UTC+2) = 11 h.
     expect(inferArrivalDate('2027-09-16', '15:00', '10:00', 'America/Costa_Rica', 'Europe/Zurich')).toBe('2027-09-17');
     const flight = { date: '2027-09-16', endDate: '2027-09-17', startTime: '15:00', endTime: '10:00', startZone: 'America/Costa_Rica', endZone: 'Europe/Zurich' };
     expect(realMinutes(flight)).toBe(11 * 60);
@@ -296,7 +296,7 @@ describe('seed v4: English sample trips', () => {
   it('replaces stored Spanish samples, keeping their id, and leaves user trips alone', () => {
     const fresh = buildSeedTrips();
     const legacyAmalfi: Trip = { ...fresh[0], id: 'old-amalfi', name: 'Costa Amalfitana' };
-    const user: Trip = { ...fresh[1], id: 'mine', name: 'Mi viaje' };
+    const user: Trip = { ...fresh[1], id: 'mine', name: 'My trip' };
     const { trips, changed } = localizeSampleTrips([legacyAmalfi, user]);
     expect(trips[0]).toMatchObject({ id: 'old-amalfi', name: 'Amalfi Coast', country: 'Italy' });
     expect(trips[0].scenarios.map((s) => s.name)).toEqual(['Balanced', 'Comfort', 'Adventure']);

@@ -202,7 +202,7 @@ export interface Payment {
   concept: string;
   amount: Money;
   dueDate?: ISODate;
-  /** Free-text due condition, e.g. "En destino". */
+  /** Free-text due condition, e.g. "On arrival". */
   dueLabel?: string;
   paidAt?: string;
 }

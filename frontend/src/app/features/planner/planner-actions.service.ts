@@ -14,7 +14,7 @@ import { StayFormData, StayFormDialog } from './stay-form.dialog';
 /**
  * Opens planning dialogs and confirmations; shared by Studio, Calendar, Budget and Scenarios.
  * Anything that would drop a booking record asks with an explicitly labelled
- * "…y registro de reserva" button; the store refuses to do it otherwise. Atlas
+ * "… and booking record" button; the store refuses to do it otherwise. Atlas
  * never talks to providers, so the wording never promises a real cancellation.
  */
 @Injectable({ providedIn: 'root' })
