@@ -11,7 +11,7 @@ import * as db from '../../data/indexed-db';
 import { IndexedDbTripsRepository, IndexedDbUsersRepository } from '../../data/indexed-db.repositories';
 import { provideIndexedDbRepositories } from '../../data/provide-repositories';
 import { PreferencesRepository, TripsRepository } from '../../data/repositories';
-import type { Trip } from '../../domain/models';
+import type { Trip } from '@atlas/domain';
 import { TripSync } from '../../state/trip-sync';
 import { buildSeedTrips } from '../../data/seed';
 import { AtlasStore } from '../../state/atlas.store';

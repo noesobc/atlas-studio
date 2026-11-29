@@ -1,0 +1,14 @@
+{
+  "name": "atlas-studio",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "npm@12.0.1",
+  "workspaces": [
+    "packages/domain",
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "build:domain": "npm run build -w @atlas/domain"
+  }
+}

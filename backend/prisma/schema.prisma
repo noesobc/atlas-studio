@@ -1,0 +1,11 @@
+// Atlas Studio database (SQL Server). Models are added in the next phases.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "sqlserver"
+}

@@ -1,4 +1,4 @@
-import type { ID, ItineraryItem, Payment, Scenario, Trip } from '../domain/models';
+import type { ID, ItineraryItem, Payment, Scenario, Trip } from '@atlas/domain';
 import * as db from './indexed-db';
 import {
   AppSettings,

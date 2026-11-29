@@ -7,7 +7,7 @@
  * which is why duplicating a scenario never duplicates them.
  */
 
-import { translatedLabels } from '../core/i18n/locale';
+import { translatedLabels } from './i18n';
 
 export type ID = string;
 

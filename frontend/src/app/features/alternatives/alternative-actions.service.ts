@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { AlternativeGroup, ID } from '../../domain/models';
+import { AlternativeGroup, ID } from '@atlas/domain';
 import { DialogService } from '../../shared/dialog/dialog.service';
 import { AtlasStore } from '../../state/atlas.store';
 import { AlternativePanelComponent, AlternativePanelData } from './alternative-panel.component';

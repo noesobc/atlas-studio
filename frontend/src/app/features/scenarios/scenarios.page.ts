@@ -1,9 +1,7 @@
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { BudgetSummary } from '../../domain/budget';
-import { CATEGORY_LABELS, CATEGORY_ORDER, ExpenseCategory, ID, Scenario } from '../../domain/models';
-import { totalNights } from '../../domain/scenario';
+import { BudgetSummary, CATEGORY_LABELS, CATEGORY_ORDER, ExpenseCategory, ID, Scenario, totalNights } from '@atlas/domain';
 import { ClickOutsideDirective } from '../../shared/click-outside.directive';
 import { MenuDirective } from '../../shared/menu.directive';
 import { IconComponent } from '../../shared/icon.component';

@@ -7,7 +7,7 @@ Angular 22 (standalone components, Signals, Reactive Forms), Angular CDK (drag &
 ## Getting started
 
 ```bash
-npm install
+npm install                # once, in the repository root (npm workspaces)
 npm start                  # http://localhost:4200 (development build, with demo data)
 npm test                   # unit tests (Vitest)
 npm run build              # production build (no demo data)
@@ -69,9 +69,8 @@ Data access goes through **asynchronous repository interfaces** in `data/reposit
 ## Architecture
 
 ```
-src/app/
+src/app/          (entities and business rules: `@atlas/domain` in packages/domain, shared with the API)
   core/      cross-cutting services (auth, toasts, geocoding, layout preferences, image resizing) and i18n
-  domain/    entities and pure business logic (budget, scenarios, dates, money, time zones)
   data/      repository interfaces, their IndexedDB implementation, demo account and sample data (development only)
   state/     AtlasStore (single source of truth built on Signals) and TripSync (repository calls, write queue)
   map/       reusable Leaflet map component
@@ -87,7 +86,7 @@ src/assets/i18n/
 - Scenarios compare whole trips; Trip Studio compares the options of a single item. A trip can be planned end to end with one scenario and no alternatives: both are optional tools.
 - Components only read signals from `AtlasStore` and call its methods. Every change creates a new `Trip`, shown at once and saved in the background, so switching scenario, choosing an alternative or moving a plan in the calendar is reflected at once in the itinerary, map, calendar and budget.
 - Amounts keep their currency (`Money`). Totals are converted to the trip currency with exchange rates you can edit from Budgets.
-- **Time zones.** Every time is the local time of its place. Destinations and plans store their IANA zone (`Destination.timeZone`, `ItineraryItem.startZone` / `endZone`), derived offline from the coordinates with `@photostructure/tz-lookup`. A transport also stores its `origin`. Durations, arrival days and plan moves are computed with Luxon (`domain/timezones.ts`). Trips saved before zones existed are migrated when the app opens.
+- **Time zones.** Every time is the local time of its place. Destinations and plans store their IANA zone (`Destination.timeZone`, `ItineraryItem.startZone` / `endZone`), derived offline from the coordinates with `@photostructure/tz-lookup`. A transport also stores its `origin`. Durations, arrival days and plan moves are computed with Luxon (`packages/domain/src/timezones.ts`). Trips saved before zones existed are migrated when the app opens.
 - All routes render on the client (`RenderMode.Client`): the data lives in the browser and Leaflet needs the DOM.
 
 ## Internationalization

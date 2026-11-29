@@ -1,9 +1,6 @@
 import { t, translatedLabels } from '../../core/i18n/locale';
 import { plural } from '../../core/i18n/plural';
-import { findReservation, stayNights } from '../../domain/budget';
-import { Alternative, AlternativeGroup, Scenario, Trip } from '../../domain/models';
-import { convert, ExchangeRates } from '../../domain/money';
-import { compactRange, formatDate, formatTime } from '../../domain/dates';
+import { Alternative, AlternativeGroup, compactRange, convert, ExchangeRates, findReservation, formatDate, formatTime, Scenario, stayNights, Trip } from '@atlas/domain';
 import { IconName } from '../../shared/icon.component';
 import { itemIcon } from '../../shared/ui-helpers';
 

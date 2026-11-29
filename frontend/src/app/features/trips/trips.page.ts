@@ -1,6 +1,6 @@
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { TripStatus } from '../../domain/models';
+import { TripStatus } from '@atlas/domain';
 import { IconComponent } from '../../shared/icon.component';
 import { initialQueryParams, syncQueryParams } from '../../shared/query-state';
 import { LoadErrorComponent } from '../../shared/states/load-error.component';

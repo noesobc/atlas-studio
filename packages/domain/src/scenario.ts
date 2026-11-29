@@ -1,5 +1,4 @@
-import { activeLocale, t } from '../core/i18n/locale';
-import { plural } from '../core/i18n/plural';
+import { activeLocale, plural, t } from './i18n';
 import { addDays, diffDays, durationLabel, eachDay, formatTime, minutesToTime, timeToMinutes } from './dates';
 import { uid } from './ids';
 import { arrivalFor, distanceKm, formatMinutes, realMinutes, zoneShortName } from './timezones';

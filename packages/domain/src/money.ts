@@ -1,4 +1,4 @@
-import { activeLocale } from '../core/i18n/locale';
+import { activeLocale } from './i18n';
 import { CurrencyCode, Money } from './models';
 
 /** Supported currencies; their names are translated under `shared.currencies.<code>`. */

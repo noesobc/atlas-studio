@@ -1,5 +1,5 @@
 import type { DemoAccounts, DemoModule } from '../core/demo';
-import type { ID, Trip } from '../domain/models';
+import type { ID, Trip } from '@atlas/domain';
 import * as db from './indexed-db';
 import { IndexedDbPreferencesRepository } from './indexed-db.repositories';
 import type { AppSettings } from './repositories';

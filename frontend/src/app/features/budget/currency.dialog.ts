@@ -1,8 +1,7 @@
 import { TranslocoPipe } from '@jsverse/transloco';
 import { DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { CurrencyCode } from '../../domain/models';
-import { CURRENCIES } from '../../domain/money';
+import { CURRENCIES, CurrencyCode } from '@atlas/domain';
 import { DirtyAware } from '../../shared/dialog/close-guard';
 import { ModalComponent } from '../../shared/dialog/modal.component';
 import { IconComponent } from '../../shared/icon.component';

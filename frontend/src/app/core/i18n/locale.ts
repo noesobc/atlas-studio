@@ -1,5 +1,8 @@
 import { signal } from '@angular/core';
-import { translate } from '@jsverse/transloco';
+import { translate, translateObject } from '@jsverse/transloco';
+import { configureDomainI18n } from '@atlas/domain';
+
+export { t, translatedLabels } from '@atlas/domain';
 
 /**
  * Languages the app ships with and the locale used to format numbers, money,
@@ -36,19 +39,20 @@ export function setActiveLanguage(lang: Language): void {
   language.set(lang);
 }
 
-/** Translation for code outside templates (store, domain labels, toasts). */
-export function t(key: string, params?: Record<string, unknown>): string {
-  language(); // dependency: re-translate when the language changes
-  return translate<string>(key, params);
-}
-
 /**
- * A label map whose values are translated each time they are read, e.g.
- * `CATEGORY_LABELS.stay` → t('shared.categories.stay'). Keeps `LABELS[key]`
- * usable in templates and code while following the active language.
+ * The domain rules (labels, dates, money, counted messages) translate through
+ * Transloco and read the language signal, so computed values and templates
+ * refresh the moment the language changes.
  */
-export function translatedLabels<K extends string>(prefix: string, keys: readonly K[]): Readonly<Record<K, string>> {
-  const labels = {} as Record<K, string>;
-  for (const key of keys) Object.defineProperty(labels, key, { enumerable: true, get: () => t(`${prefix}.${key}`) });
-  return labels;
-}
+configureDomainI18n({
+  locale: activeLocale,
+  translate: (key, params) => {
+    language(); // dependency: re-translate when the language changes
+    return translate<string>(key, params);
+  },
+  translateObject: (key) => {
+    language();
+    const forms = translateObject<Record<string, string>>(key);
+    return Array.isArray(forms) ? forms[0] : forms;
+  },
+});

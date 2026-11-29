@@ -3,7 +3,7 @@ import { plural } from '../../core/i18n/plural';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, viewChild } from '@angular/core';
 import { LAYOUT_DEFAULTS, LayoutPrefsService } from '../../core/layout-prefs.service';
-import { STATUS_LABELS } from '../../domain/models';
+import { STATUS_LABELS } from '@atlas/domain';
 import { TripMapComponent } from '../../map/trip-map.component';
 import { IconComponent } from '../../shared/icon.component';
 import { RangePipe, PluralPipe } from '../../shared/pipes';

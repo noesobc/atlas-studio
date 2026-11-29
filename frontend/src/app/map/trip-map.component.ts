@@ -15,7 +15,7 @@ import {
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import type * as Leaflet from 'leaflet';
-import { GeoPoint } from '../domain/models';
+import { GeoPoint } from '@atlas/domain';
 
 export interface MapMarker extends GeoPoint {
   id: string;

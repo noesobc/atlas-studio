@@ -1,11 +1,13 @@
 # Atlas Studio
 
-- `frontend/`: app Angular (todos los comandos npm se ejecutan dentro de esta carpeta).
-- `backend/`: API, aún sin implementar (ver abajo).
+- Workspace npm: `npm install` una sola vez en la raíz; los scripts de cada app se ejecutan dentro de su carpeta.
+- `frontend/`: app Angular (`npm start`, `npm test`).
+- `backend/`: API NestJS (`npm run start:dev`). Fase 1 hecha: estructura, Prisma, Swagger en /api/docs y GET /api/health; sin lógica de negocio.
+- `packages/domain/` (`@atlas/domain`): entidades y reglas compartidas. El frontend compila `src/` (alias en `frontend/tsconfig.json`); el backend usa `dist/` (CommonJS). Los textos y el idioma entran por `configureDomainI18n` (el frontend lo conecta a Transloco en `core/i18n/locale.ts`).
 
-## Backend (decidido, pendiente de implementar)
+## Backend (decidido; fase 1 implementada)
 
-- **Stack:** NestJS + Prisma + SQL Server, con Swagger (OpenAPI) para documentar y probar la API. Todo en TypeScript; reutilizar las reglas y pruebas de `frontend/src/app/domain/` en el servidor.
+- **Stack:** NestJS + Prisma + SQL Server, con Swagger (OpenAPI) para documentar y probar la API. Todo en TypeScript; reutilizar las reglas y pruebas de `packages/domain/` en el servidor.
 - Los repositorios de `frontend/src/app/data/repositories.ts` se implementarán por HTTP contra esa API.
 - **Almacenamiento por cuenta:**
   - Cuenta demo: sigue usando IndexedDB y el seed, solo en el build de desarrollo, como ahora.

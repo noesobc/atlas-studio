@@ -1,5 +1,4 @@
-import { t, translatedLabels } from '../core/i18n/locale';
-import { plural } from '../core/i18n/plural';
+import { plural, t, translatedLabels } from './i18n';
 import { compactRange, diffDays, formatDate } from './dates';
 import { convert, ExchangeRates } from './money';
 import {

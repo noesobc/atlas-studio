@@ -3,7 +3,7 @@ import { plural } from '../../core/i18n/plural';
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { Trip } from '../../domain/models';
+import { Trip } from '@atlas/domain';
 import { DialogService } from '../../shared/dialog/dialog.service';
 import { AtlasStore } from '../../state/atlas.store';
 import { TripFormData, TripFormDialog } from './trip-form.dialog';

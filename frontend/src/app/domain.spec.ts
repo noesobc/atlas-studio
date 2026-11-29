@@ -1,15 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
-import en from '../../assets/i18n/en.json';
-import { buildSeedTrips, localizeSampleTrips } from '../data/seed';
-import { alternativeOptions, groupStatus } from '../features/alternatives/alternatives.logic';
-import { budgetLines, summarize } from './budget';
-import { Trip } from './models';
-import { DEFAULT_RATES, formatMoney } from './money';
-import { applyAlternative, duplicateScenario, findConflicts, itemTimeLabel, itemZoneLabel, moveItem, resolveConflicts, stayEvents, tripCountries } from './scenario';
-import { arrivalDayMismatch, arrivalFor, inferArrivalDate, migrateTripZones, realMinutes, withInferredArrival, zoneAt } from './timezones';
-import { plural } from '../core/i18n/plural';
-import { compactRange, formatDate, formatDuration, rangeLabel, timeToMinutes } from './dates';
+import { applyAlternative, arrivalDayMismatch, arrivalFor, budgetLines, compactRange, DEFAULT_RATES, duplicateScenario, findConflicts, formatDate, formatDuration, formatMoney, inferArrivalDate, itemTimeLabel, itemZoneLabel, migrateTripZones, moveItem, rangeLabel, realMinutes, resolveConflicts, stayEvents, summarize, timeToMinutes, Trip, tripCountries, withInferredArrival, zoneAt } from '@atlas/domain';
+import en from '../assets/i18n/en.json';
+import { buildSeedTrips, localizeSampleTrips } from './data/seed';
+import { alternativeOptions, groupStatus } from './features/alternatives/alternatives.logic';
+import { plural } from './core/i18n/plural';
 
 // Domain labels (plurals, durations, "All day"…) come from en.json through Transloco.
 beforeAll(() => {

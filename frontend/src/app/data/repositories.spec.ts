@@ -4,7 +4,7 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import en from '../../assets/i18n/en.json';
 import { AuthService } from '../core/auth/auth.service';
 import { LocalAuthService } from '../core/auth/local-auth.service';
-import type { ItineraryItem, Payment, Trip } from '../domain/models';
+import type { ItineraryItem, Payment, Trip } from '@atlas/domain';
 import { AtlasStore } from '../state/atlas.store';
 import { tripChanges, TripSync, WriteOp } from '../state/trip-sync';
 import { closeDb } from './indexed-db';

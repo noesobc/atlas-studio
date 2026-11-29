@@ -5,41 +5,7 @@ import { AuthService, normalizeEmail } from '../core/auth/auth.service';
 import { DEMO } from '../core/demo';
 import { AppSettings } from '../data/repositories';
 import { TripSync } from './trip-sync';
-import { budgetLines, BudgetSummary, pendingPayments, summarize } from '../domain/budget';
-import { addDays, diffDays, timeToMinutes, today } from '../domain/dates';
-import { migrateTripZones, withDestinationZone, withInferredArrival, withZones } from '../domain/timezones';
-import { uid } from '../domain/ids';
-import {
-  Alternative,
-  AlternativeGroup,
-  CurrencyCode,
-  Destination,
-  ID,
-  ISODate,
-  ItineraryItem,
-  Money,
-  Payment,
-  Reservation,
-  ReservationTargetType,
-  Scenario,
-  Stay,
-  Trip,
-  TripStatus,
-} from '../domain/models';
-import { convert, DEFAULT_RATES, ExchangeRates } from '../domain/money';
-import {
-  applyAlternative,
-  buildDays,
-  duplicateScenario,
-  emptyScenario,
-  findConflicts,
-  moveItem,
-  removeDestination,
-  resolveConflicts,
-  STAY_EVENT_MINUTES,
-  stayEvents,
-  shiftScenario,
-} from '../domain/scenario';
+import { addDays, Alternative, AlternativeGroup, applyAlternative, budgetLines, BudgetSummary, buildDays, convert, CurrencyCode, DEFAULT_RATES, Destination, diffDays, duplicateScenario, emptyScenario, ExchangeRates, findConflicts, ID, ISODate, ItineraryItem, migrateTripZones, Money, moveItem, Payment, pendingPayments, removeDestination, Reservation, ReservationTargetType, resolveConflicts, Scenario, shiftScenario, Stay, STAY_EVENT_MINUTES, stayEvents, summarize, timeToMinutes, today, Trip, TripStatus, uid, withDestinationZone, withInferredArrival, withZones } from '@atlas/domain';
 import { ToastService } from '../core/toast.service';
 
 export interface NewTripDraft {

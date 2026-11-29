@@ -3,7 +3,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { ToastService } from '../../core/toast.service';
-import { ID } from '../../domain/models';
+import { ID } from '@atlas/domain';
 import { DialogService } from '../../shared/dialog/dialog.service';
 import { ModalComponent } from '../../shared/dialog/modal.component';
 import { IconComponent } from '../../shared/icon.component';

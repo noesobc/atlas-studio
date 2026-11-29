@@ -11,7 +11,7 @@ import {
   tripRecord,
   TripsRepository,
 } from '../data/repositories';
-import type { ID, ItineraryItem, Payment, Trip } from '../domain/models';
+import type { ID, ItineraryItem, Payment, Trip } from '@atlas/domain';
 
 /** One call to a repository. */
 export type WriteOp =

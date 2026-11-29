@@ -1,6 +1,6 @@
 import tzlookup from '@photostructure/tz-lookup';
 import { DateTime } from 'luxon';
-import { activeLocale } from '../core/i18n/locale';
+import { activeLocale } from './i18n';
 import { formatDuration } from './dates';
 import { Destination, GeoPoint, ISODate, ItineraryItem, Place, Scenario, TimeOfDay, Trip } from './models';
 

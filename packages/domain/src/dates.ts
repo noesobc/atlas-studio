@@ -1,4 +1,4 @@
-import { activeLocale, t } from '../core/i18n/locale';
+import { activeLocale, t } from './i18n';
 import { ISODate, TimeOfDay } from './models';
 
 const DAY_MS = 86_400_000;

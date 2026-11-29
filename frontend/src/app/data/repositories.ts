@@ -1,7 +1,6 @@
 import type { User } from '../core/auth/auth.service';
 import type { PasswordHash } from '../core/auth/password';
-import type { ExchangeRates } from '../domain/money';
-import type { ID, ItineraryItem, Payment, Scenario, Trip } from '../domain/models';
+import type { ExchangeRates, ID, ItineraryItem, Payment, Scenario, Trip } from '@atlas/domain';
 
 /**
  * Data access contracts. Every call is asynchronous so that an HTTP backend can

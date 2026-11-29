@@ -1,6 +1,6 @@
 import { InjectionToken } from '@angular/core';
 import { environment } from '../../environments/environment';
-import type { ID, Trip } from '../domain/models';
+import type { ID, Trip } from '@atlas/domain';
 import type { RegisterData, User } from './auth/auth.service';
 
 /** Account operations the demo needs (provided by the local auth implementation). */

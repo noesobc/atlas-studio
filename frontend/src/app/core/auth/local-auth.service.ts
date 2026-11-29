@@ -1,6 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { UserRecord, UsersRepository } from '../../data/repositories';
-import { uid } from '../../domain/ids';
+import { uid } from '@atlas/domain';
 import { AuthError, AuthService, isValidEmail, LoginResult, MIN_PASSWORD_LENGTH, normalizeEmail, ProfilePatch, RegisterData, User } from './auth.service';
 import { hashPassword, verifyPassword } from './password';
 
