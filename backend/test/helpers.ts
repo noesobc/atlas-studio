@@ -8,22 +8,33 @@ import { PrismaService } from '../src/prisma/prisma.service';
 export interface Response<T = any> {
   status: number;
   body: T;
+  headers: Headers;
+}
+
+export interface RequestOptions {
+  token?: string;
+  body?: unknown;
+  headers?: Record<string, string>;
 }
 
 export interface TestApp {
   app: NestExpressApplication;
   prisma: PrismaService;
-  request<T = any>(method: string, path: string, options?: { token?: string; body?: unknown }): Promise<Response<T>>;
+  request<T = any>(method: string, path: string, options?: RequestOptions): Promise<Response<T>>;
   close(): Promise<void>;
 }
 
 /**
  * Starts the real app on a free port against the test database (scripts/e2e.mjs
  * sets DATABASE_URL) and empties it: deleting the users removes everything else.
+ *
+ * `env` overrides settings for this app and the rest of the file: each test
+ * file runs in its own process.
  */
-export async function startApp(): Promise<TestApp> {
+export async function startApp(env: Record<string, string> = {}): Promise<TestApp> {
   const database = /database=([^;]+)/i.exec(process.env.DATABASE_URL ?? '')?.[1] ?? '';
   if (!/_Test$/i.test(database)) throw new Error(`e2e tests only run against a *_Test database (got "${database}"). Use npm run test:e2e.`);
+  Object.assign(process.env, env);
 
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ['error'] });
   configureApp(app, loadConfig());
@@ -35,14 +46,19 @@ export async function startApp(): Promise<TestApp> {
   return {
     app,
     prisma,
-    async request(method, path, { token, body } = {}) {
+    async request(method, path, { token, body, headers } = {}) {
       const res = await fetch(base + path, {
         method,
-        headers: { ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+        headers: {
+          ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+          ...headers,
+        },
         body: body !== undefined ? JSON.stringify(body) : undefined,
       });
       const text = await res.text();
-      return { status: res.status, body: text ? JSON.parse(text) : undefined };
+      const json = text && res.headers.get('content-type')?.includes('json');
+      return { status: res.status, body: json ? JSON.parse(text) : text || undefined, headers: res.headers };
     },
     close: () => app.close(),
   };

@@ -109,7 +109,12 @@ npm start               # http://localhost:4200
 ## 7. Production build
 
 - `cd frontend && npm run build`: the app has no demo account and no local storage, and calls the API at `/api` on its own origin, so serve both behind the same host (for example a reverse proxy that forwards `/api` to the API).
-- `cd backend && npm run build && npm start`: set the same variables as in `.env` in the server's environment, with `CORS_ORIGIN` set to the app's origin, and run `npm run prisma:deploy` before each release that adds migrations.
+- `cd backend && npm run build && npm start`: set the same variables as in `.env` in the server's environment, and run `npm run prisma:deploy` before each release that adds migrations. In particular:
+  - `NODE_ENV=production`, which turns Swagger off;
+  - `CORS_ORIGIN` set to the app's origin;
+  - `TRUST_PROXY` set to the proxies in front (usually `1`), so the sign-in rate limit counts each client's IP and not the proxy's.
+
+  See [security.md](security.md).
 
 ## Troubleshooting
 
@@ -119,4 +124,5 @@ npm start               # http://localhost:4200
 | `Could not connect` / timeout on `localhost:1433` | TCP is disabled or on a dynamic port (step 2a.3), or the service was not restarted |
 | `CREATE DATABASE permission denied` | `atlas_app` lacks `dbcreator` (step 2a.4) |
 | `prisma migrate dev` reports drift and offers a reset | Usually `sysdiagrams`, created by SSMS's *Database Diagrams*. Do not accept: see "Getting started" in [backend/README.md](../backend/README.md) |
+| Signing in says "Too many attempts. Wait a minute and try again." | More than 5 attempts in a minute from your address (`429 tooManyAttempts`). Wait, or restart the API: the counters are in memory |
 | Signing in or registering says "Something went wrong. Try again." | The API is not running on port 3000, or `CORS_ORIGIN` does not include `http://localhost:4200` |

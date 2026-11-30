@@ -23,6 +23,9 @@ const env = {
   // Tokens signed in the tests never mix with the development ones.
   JWT_SECRET: 'e2e-only-secret-not-used-anywhere-else-0123456789',
   JWT_EXPIRES_IN: '15m',
+  // Every test signs up from 127.0.0.1; test/security.e2e-spec.ts sets the real limit for itself.
+  AUTH_RATE_LIMIT: '10000',
+  NODE_ENV: 'test',
   PRISMA_HIDE_UPDATE_MESSAGE: 'true',
 };
 

@@ -11,6 +11,11 @@
 - npm workspace: run `npm install` once in the root; each app's scripts run inside its own folder.
 - Setup from scratch (SQL Server login and TCP, `backend/.env`, migrations, both apps, tests): `docs/getting-started.md`. Keep it in step with the READMEs when setup changes.
 - Secrets live only in `backend/.env` (ignored by git); `backend/.env.example` lists every variable the code reads, with placeholders.
+- Security (`docs/security.md`):
+  - sign-in and registration are rate-limited per IP with `AuthThrottlerGuard` (`429 tooManyAttempts`, translated as `auth.errors.tooManyAttempts`); the e2e runner raises the limit, and `test/security.e2e-spec.ts` sets the real one via `startApp(env)`;
+  - Helmet on every response;
+  - Swagger is off with `NODE_ENV=production`;
+  - known limitation: the token lives in `localStorage`; the doc has the plan for httpOnly cookies.
 - `frontend/`: Angular app (`npm start`, `npm test`). Needs the API running for every account except the local demo.
 - `backend/`: NestJS API (`npm run start:dev`).
   - Phase 1 done: structure, Prisma, Swagger at /api/docs and GET /api/health.

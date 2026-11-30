@@ -1,12 +1,13 @@
 # Atlas Studio API
 
-NestJS + Prisma + SQL Server, with Swagger (OpenAPI) to document and try the API.
+NestJS + Prisma + SQL Server, with Swagger (OpenAPI) to document and try the API in development.
 
 - Phase 1: structure and health check.
 - Phase 2: database schema.
 - Phase 3: authentication and accounts.
 - Phase 4: trips, scenarios, plans and expenses.
 - Phase 5: the frontend uses this API for every account except the local demo.
+- Security hardening: rate limit on sign-in and registration, Helmet headers, Swagger only in development ([docs/security.md](../docs/security.md)).
 
 ## Requirements
 
@@ -48,6 +49,10 @@ npm run start:dev           # http://localhost:3000/api, reloads on changes
 | `JWT_EXPIRES_IN` | `7d` | Token lifetime: seconds, or a number with a unit (`15m`, `12h`, `7d`) |
 | `PORT` | `3000` | HTTP port |
 | `CORS_ORIGIN` | `http://localhost:4200` | Origins allowed to call the API (comma-separated) |
+| `NODE_ENV` | (none) | `production` turns Swagger off |
+| `AUTH_RATE_LIMIT` | `5` | Sign-in and registration attempts allowed per client IP within the window (each route counted apart) |
+| `AUTH_RATE_WINDOW` | `60` | Length of that window, in seconds |
+| `TRUST_PROXY` | (off) | Behind a reverse proxy, which proxies may set `X-Forwarded-For` (`1`, `loopback`, an address…), so the rate limit sees the client's IP. See [docs/security.md](../docs/security.md) |
 | `DATABASE_URL_TEST` | `DATABASE_URL` with `_Test` appended to the database | Database for the e2e tests |
 
 - `.env` is ignored by git; `.env.example` is the template.
@@ -67,7 +72,11 @@ npm run start:dev           # http://localhost:3000/api, reloads on changes
   - in the same format as the frontend's local accounts (shared constants in `@atlas/domain`).
 - **Sign-in errors.** A wrong password and an unknown email get the same `401 invalidCredentials`, and both take the time of a full hash.
 - **Deactivated accounts.** Signing in again reactivates a deactivated account (`reactivated: true`).
-- **In Swagger.** Sign in with `POST /api/auth/login`, copy `accessToken`, press **Authorize** and paste it. The token is kept across page reloads.
+- **Rate limit.** Sign-in and registration allow 5 attempts per minute per client IP (`AUTH_RATE_LIMIT`, `AUTH_RATE_WINDOW`), each route counted apart. Past it they answer `429 tooManyAttempts` with `Retry-After`.
+- **In Swagger** (development only; not served with `NODE_ENV=production`). Sign in with `POST /api/auth/login`, copy `accessToken`, press **Authorize** and paste it. The token is kept across page reloads.
+- **Security headers.** Helmet on every response, with a CSP that loads nothing on API responses and Helmet's default one for Swagger UI.
+
+Security measures, the known limitation of the token in `localStorage` and how to move to httpOnly cookies: [docs/security.md](../docs/security.md).
 
 ## Errors
 
@@ -80,6 +89,7 @@ Every error has the same shape: `{ statusCode, code, message, errors? }`. `code`
 | 403 | `wrongPassword` (the current password asked again is wrong) |
 | 404 | `tripNotFound` (also for another user's trip), `scenarioNotFound` |
 | 409 | `emailTaken`, `idConflict` (the id is used by another record), `bookingExists` (needs `removeBookings=true`), `optionLocked`, `lastScenario` |
+| 429 | `tooManyAttempts` (sign-in or registration past the rate limit; see `Retry-After`) |
 
 ## Endpoints
 
@@ -181,6 +191,9 @@ Twelve tables mapped from `@atlas/domain`: User, Preferences, Trip, Scenario, De
 | `test/trips.e2e-spec.ts` | Trips, scenarios, plans and expenses: create, read, replace, reorder, delete, validation and references |
 | `test/bookings.e2e-spec.ts` | The booking rules: confirmation to delete, locked option, duplicate without bookings, bookings inside the trip |
 | `test/isolation.e2e-spec.ts` | Another user gets 404 on every trip route and cannot reuse ids or point bookings at someone else's records |
+| `test/security.e2e-spec.ts` | Rate limit (429 after 5 attempts, per route and per address, other routes unlimited), Helmet headers, CORS, Swagger in development and not in production |
+
+The runner raises `AUTH_RATE_LIMIT` for every file, since they all sign up from 127.0.0.1. `security.e2e-spec.ts` sets the real limit for itself, through `startApp(env)`.
 
 `test/fixtures.ts` builds records shaped like the app's.
 
@@ -194,7 +207,7 @@ backend/
   scripts/e2e.mjs          e2e runner (test database, migrations, node --test)
   src/
     main.ts                bootstrap
-    app.setup.ts           /api prefix, CORS, body size, validation, Swagger (shared with the tests)
+    app.setup.ts           /api prefix, trust proxy, Helmet, CORS, body size, validation, Swagger outside production (shared with the tests)
     app.module.ts
     config.ts              environment settings, checked at startup
     env.ts                 loads .env with Node's built-in loader

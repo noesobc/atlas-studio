@@ -952,6 +952,7 @@
       "passwordsDiffer": "Las contraseñas no coinciden.",
       "nameRequired": "Escribe tu nombre.",
       "notSignedIn": "Tu sesión ha terminado. Vuelve a iniciar sesión.",
+      "tooManyAttempts": "Demasiados intentos. Espera un minuto y vuelve a intentarlo.",
       "unavailable": "Algo ha fallado. Inténtalo de nuevo."
     }
   },

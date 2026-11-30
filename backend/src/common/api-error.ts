@@ -22,6 +22,7 @@ export const ERROR_MESSAGES = {
   bookingExists: 'This change would delete booking records; repeat it with removeBookings=true to confirm.',
   optionLocked: 'The chosen option of a booked plan or stay cannot be changed.',
   lastScenario: 'A trip needs at least one scenario.',
+  tooManyAttempts: 'Too many attempts from this address. Wait a minute and try again (see Retry-After).',
 } as const;
 
 export type ApiErrorCode = keyof typeof ERROR_MESSAGES;

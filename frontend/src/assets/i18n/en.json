@@ -952,6 +952,7 @@
       "passwordsDiffer": "The passwords don't match.",
       "nameRequired": "Enter your name.",
       "notSignedIn": "Your session has ended. Sign in again.",
+      "tooManyAttempts": "Too many attempts. Wait a minute and try again.",
       "unavailable": "Something went wrong. Try again."
     }
   },

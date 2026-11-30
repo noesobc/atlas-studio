@@ -952,6 +952,7 @@
       "passwordsDiffer": "Parolele nu coincid.",
       "nameRequired": "Introdu numele tău.",
       "notSignedIn": "Sesiunea s-a încheiat. Autentifică-te din nou.",
+      "tooManyAttempts": "Prea multe încercări. Așteaptă un minut și încearcă din nou.",
       "unavailable": "Ceva n-a mers bine. Încearcă din nou."
     }
   },

@@ -7,7 +7,7 @@ A visual travel planner: organize trips, compare itineraries and manage budgets.
 | [`frontend/`](frontend/) | Angular 22 app (see [frontend/README.md](frontend/README.md)) |
 | [`backend/`](backend/) | API: NestJS + Prisma + SQL Server (see [backend/README.md](backend/README.md)) |
 | [`packages/domain/`](packages/domain/) | `@atlas/domain`: entities and business rules shared by both |
-| [`docs/`](docs/) | Setup guide and diagrams |
+| [`docs/`](docs/) | Setup guide, security notes and diagrams |
 
 ## Quick start
 
@@ -21,7 +21,7 @@ npm install                        # in the repository root
 cd backend
 cp .env.example .env               # set the atlas_app password and a JWT_SECRET
 npm run prisma:deploy              # creates the database and its tables
-npm run start:dev                  # http://localhost:3000/api (Swagger at /api/docs)
+npm run start:dev                  # http://localhost:3000/api (Swagger at /api/docs, development only)
 
 cd ../frontend
 npm start                          # http://localhost:4200
@@ -43,4 +43,5 @@ cd backend && npm run test:e2e     # end-to-end tests against AtlasStudio_Test
 | [docs/getting-started.md](docs/getting-started.md) | Setup from scratch: SQL Server, API, frontend, tests, production build, troubleshooting |
 | [backend/README.md](backend/README.md) | Configuration, authentication, errors, endpoints, booking rules, database, e2e tests |
 | [frontend/README.md](frontend/README.md) | Accounts, data layer, architecture, internationalization |
+| [docs/security.md](docs/security.md) | Security measures (rate limit, Helmet, Swagger only in development), known limitations and the plan for httpOnly cookies |
 | [docs/diagrams/er.md](docs/diagrams/er.md) | Entity-relationship diagram of the database and its design decisions |

@@ -13,7 +13,7 @@ interface SessionResponse extends TokenResponse {
   reactivated: boolean;
 }
 
-const KNOWN_CODES = new Set<AuthErrorCode>(['emailTaken', 'invalidCredentials', 'wrongPassword', 'weakPassword', 'invalidEmail', 'nameRequired', 'notSignedIn']);
+const KNOWN_CODES = new Set<AuthErrorCode>(['emailTaken', 'invalidCredentials', 'wrongPassword', 'weakPassword', 'invalidEmail', 'nameRequired', 'notSignedIn', 'tooManyAttempts']);
 
 /** The API's error code as an AuthError, so the screens show the texts they already have (auth.errors.<code>). */
 export function toAuthError(error: unknown): AuthError {
