@@ -1,17 +1,19 @@
 import { t } from '../../core/i18n/locale';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { ChangeDetectionStrategy, Component, computed, inject, Signal, signal } from '@angular/core';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, Signal, signal } from '@angular/core';
+import { AbstractControl, FormArray, FormBuilder, FormGroup, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { GeoResult } from '../../core/geocoding.service';
 import { addDays, arrivalDayMismatch, CURRENCIES, CurrencyCode, formatDate, formatMinutes, formatMoney, ID, inferArrivalDate, ISODate, ITEM_TYPE_LABELS, ItemType, ItineraryItem, Place, realMinutes, TRANSPORT_MODE_LABELS, TransportMode, zoneAt, zoneShortName } from '@atlas/domain';
+import { DialogService } from '../../shared/dialog/dialog.service';
 import { DirtyAware } from '../../shared/dialog/close-guard';
 import { ModalComponent } from '../../shared/dialog/modal.component';
 import { IconComponent } from '../../shared/icon.component';
-import { DayPipe } from '../../shared/pipes';
+import { DayPipe, MoneyPipe, PluralPipe } from '../../shared/pipes';
 import { PlaceSearchComponent } from '../../shared/place-search.component';
 import { itemIcon } from '../../shared/ui-helpers';
-import { AtlasStore } from '../../state/atlas.store';
+import { AtlasStore, BookingInput } from '../../state/atlas.store';
+import { BookingData, BookingDialog } from './booking.dialog';
 
 export interface ItemFormData {
   item?: ItineraryItem;
@@ -44,9 +46,13 @@ function timeOrder(zones: () => ZonePair) {
   };
 }
 
+type PaymentGroup = FormGroup<{ concept: FormControl<string>; amount: FormControl<number>; dueDate: FormControl<string>; paid: FormControl<boolean> }>;
+
+const cents = (n: number) => Math.round(n * 100) / 100;
+
 @Component({
   selector: 'app-item-form-dialog',
-  imports: [TranslocoPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent, DayPipe],
+  imports: [TranslocoPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent, DayPipe, MoneyPipe, PluralPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './planner-forms.scss',
   template: `
@@ -56,8 +62,8 @@ function timeOrder(zones: () => ZonePair) {
       [eyebrow]="(data.item ? 'shared.itemForm.eyebrow.edit' : data.drawer ? 'shared.itemForm.eyebrow.newExpense' : 'shared.itemForm.eyebrow.newPlan') | transloco"
       [heading]="data.item ? data.item.title : ((data.drawer ? 'budget.addExpense' : 'studio.agenda.addToItinerary') | transloco)"
     >
-      <form [formGroup]="form" (ngSubmit)="save()">
-        <div class="segmented" role="radiogroup" [attr.aria-label]="'shared.itemForm.type' | transloco">
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <div class="segmented four" role="radiogroup" [attr.aria-label]="'shared.itemForm.type' | transloco">
           @for (t of types; track t) {
             <button type="button" role="radio" [attr.aria-checked]="form.controls.type.value === t" [class.active]="form.controls.type.value === t" (click)="form.controls.type.setValue(t)">
               <app-icon [name]="iconFor(t)" /> {{ typeLabels[t] }}
@@ -65,15 +71,15 @@ function timeOrder(zones: () => ZonePair) {
           }
         </div>
 
-        <div class="form-row wide-first">
+        <div class="form-row title-row">
           <label class="field">
             <span>{{ 'shared.fields.title' | transloco }} <span class="req" aria-hidden="true">*</span></span>
-            <input formControlName="title" name="title" required autocomplete="off" [placeholder]="'shared.itemForm.titlePlaceholder' | transloco" />
-            @if (form.controls.title.touched && form.controls.title.invalid) {
+            <input formControlName="title" name="title" required autocomplete="off" [placeholder]="example().title | transloco" [attr.aria-invalid]="showError(form.controls.title)" />
+            @if (showError(form.controls.title)) {
               <span class="field-error">{{ 'shared.itemForm.titleRequired' | transloco }}</span>
             }
           </label>
-          @if (form.controls.type.value === 'transport') {
+          @if (isTransport()) {
             <label class="field">
               {{ 'shared.itemForm.mode' | transloco }}
               <select formControlName="transportMode" name="transportMode">
@@ -96,8 +102,8 @@ function timeOrder(zones: () => ZonePair) {
         </div>
 
         <label class="field">
-          {{ 'studio.details.detail' | transloco }} <small>{{ 'shared.itemForm.detailHint' | transloco }}</small>
-          <input formControlName="subtitle" name="subtitle" autocomplete="off" />
+          {{ 'studio.details.detail' | transloco }}
+          <input formControlName="subtitle" name="subtitle" autocomplete="off" [placeholder]="example().detail | transloco" />
         </label>
 
         <div class="form-row three">
@@ -111,19 +117,21 @@ function timeOrder(zones: () => ZonePair) {
             </select>
           </label>
           <label class="field">{{ (isTransport() ? 'shared.fields.departure' : 'shared.fields.start') | transloco }}<input type="time" formControlName="startTime" name="startTime" autocomplete="off" /></label>
-          <label class="field" [class.invalid]="form.errors?.['timeOrder']">{{ (isTransport() ? 'shared.fields.arrival' : 'shared.fields.end') | transloco }}<input type="time" formControlName="endTime" name="endTime" autocomplete="off" /></label>
+          <label class="field" [class.invalid]="showTimeError()">{{ (isTransport() ? 'shared.fields.arrival' : 'shared.fields.end') | transloco }}<input type="time" formControlName="endTime" name="endTime" autocomplete="off" [attr.aria-invalid]="showTimeError()" /></label>
         </div>
         @if (isTransport()) {
           <div class="form-row">
             <div class="field">
               {{ 'shared.itemForm.origin' | transloco }}
-              <app-place-search [label]="'shared.itemForm.origin' | transloco" [initial]="origin()?.name ?? ''" [placeholder]="'shared.itemForm.originPlaceholder' | transloco" (picked)="pickOrigin($event)" />
-              @if (origin(); as o) {
-                <small class="location-chip">
-                  <app-icon name="pin" /> {{ o.name }}
-                  <button type="button" (click)="setOrigin(null)" [attr.aria-label]="'shared.itemForm.removeOrigin' | transloco"><app-icon name="close" /></button>
-                </small>
-              } @else {
+              <app-place-search
+                [label]="'shared.itemForm.origin' | transloco"
+                [value]="origin()?.name ?? null"
+                [clearLabel]="'shared.itemForm.removeOrigin' | transloco"
+                [placeholder]="'shared.itemForm.originPlaceholder' | transloco"
+                (picked)="pickOrigin($event)"
+                (cleared)="setOrigin(null)"
+              />
+              @if (!origin()) {
                 <small>{{ 'shared.itemForm.noOrigin' | transloco }}</small>
               }
             </div>
@@ -160,7 +168,7 @@ function timeOrder(zones: () => ZonePair) {
             <button type="button" class="link-button" (click)="useInferredArrival()">{{ 'shared.arrivalCheck.use' | transloco: { date: (m.expected | day: 'medium') } }}</button>
           </p>
         }
-        @if (form.errors?.['timeOrder']) {
+        @if (showTimeError()) {
           <p class="field-error inline-error">
             {{ (isTransport() ? 'shared.itemForm.arrivalBeforeDeparture' : 'shared.itemForm.endBeforeStart') | transloco }}
             @if (values().date) {
@@ -171,12 +179,16 @@ function timeOrder(zones: () => ZonePair) {
 
         <div class="field">
           {{ (isTransport() ? 'shared.itemForm.arrivalPlace' : 'shared.itemForm.mapLocation') | transloco }}
-          <app-place-search [label]="(isTransport() ? 'shared.itemForm.arrivalPlace' : 'shared.itemForm.mapLocation') | transloco" [initial]="location()?.name ?? ''" [placeholder]="'shared.itemForm.locationPlaceholder' | transloco" (picked)="pickPlace($event)" />
+          <app-place-search
+            [label]="(isTransport() ? 'shared.itemForm.arrivalPlace' : 'shared.itemForm.mapLocation') | transloco"
+            [value]="location()?.name ?? null"
+            [clearLabel]="'shared.itemForm.removeLocation' | transloco"
+            [placeholder]="'shared.itemForm.locationPlaceholder' | transloco"
+            (picked)="pickPlace($event)"
+            (cleared)="setLocation(null)"
+          />
           @if (location(); as l) {
-            <small class="location-chip">
-              <app-icon name="pin" /> {{ l.name }} · {{ l.lat.toFixed(4) }}, {{ l.lng.toFixed(4) }}
-              <button type="button" (click)="setLocation(null)" [attr.aria-label]="'shared.itemForm.removeLocation' | transloco"><app-icon name="close" /></button>
-            </small>
+            <small class="coords">{{ l.lat.toFixed(4) }}, {{ l.lng.toFixed(4) }}</small>
           } @else {
             <small>{{ 'shared.itemForm.noLocation' | transloco }}</small>
           }
@@ -197,12 +209,96 @@ function timeOrder(zones: () => ZonePair) {
 
         <label class="field">{{ 'shared.fields.notes' | transloco }}<textarea formControlName="notes" name="notes" autocomplete="off" rows="2"></textarea></label>
 
-        @if (bookingNote) {
-          <p class="notice"><app-icon name="ticket" /> {{ bookingNote }}</p>
-        }
         <div class="drawer-total">
           <span>{{ 'shared.itemForm.total' | transloco }}</span><strong>{{ total() }}</strong>
         </div>
+
+        @if (data.item) {
+          <div class="booking-summary">
+            <span class="tile"><app-icon name="ticket" /></span>
+            <div>
+              @if (booking(); as b) {
+                <strong>{{ 'shared.itemForm.booking.bookedWith' | transloco: { provider: b.reservation.provider, amount: (b.reservation.amount.amount | money: b.reservation.amount.currency : true) } }}</strong>
+                <small>
+                  @if (b.pending) {
+                    {{ b.pending | plural: 'pendingPayment' }}
+                  } @else if (b.payments) {
+                    {{ 'shared.itemForm.booking.allPaid' | transloco }}
+                  } @else {
+                    {{ 'shared.itemForm.booking.noPaymentsRecorded' | transloco }}
+                  }
+                </small>
+              } @else {
+                <strong>{{ 'shared.itemForm.booking.notBooked' | transloco }}</strong>
+              }
+            </div>
+            <button type="button" class="secondary-button" (click)="openBooking()">
+              {{ (booking() ? 'studio.agenda.bookingAndPayments' : 'budget.expenses.confirmBooking') | transloco }}
+            </button>
+          </div>
+          @if (booking()) {
+            <p class="notice"><app-icon name="info" /> {{ 'shared.itemForm.booking.priceNote' | transloco }}</p>
+          }
+        } @else {
+          <div class="booking-section" [formGroup]="bookingForm">
+            <label class="switch-field">
+              <input type="checkbox" role="switch" formControlName="booked" name="booked" />
+              <span>
+                <strong>{{ 'shared.itemForm.booking.toggle' | transloco }}</strong>
+                <small>{{ 'shared.itemForm.booking.toggleHint' | transloco }}</small>
+              </span>
+            </label>
+
+            @if (bookingValues().booked) {
+              <div class="form-row">
+                <label class="field">
+                  <span>{{ 'studio.alternatives.form.provider' | transloco }} <span class="req" aria-hidden="true">*</span></span>
+                  <input formControlName="provider" name="provider" required autocomplete="off" [placeholder]="'shared.booking.providerPlaceholder' | transloco" [attr.aria-invalid]="showError(bookingForm.controls.provider)" />
+                  @if (showError(bookingForm.controls.provider)) {
+                    <span class="field-error">{{ 'shared.itemForm.booking.providerRequired' | transloco }}</span>
+                  }
+                </label>
+                <label class="field">{{ 'shared.booking.code' | transloco }}<input formControlName="code" name="code" autocomplete="off" /></label>
+              </div>
+              <label class="field">
+                <span>{{ 'shared.booking.confirmedAmount' | transloco }} ({{ values().currency }}) <span class="req" aria-hidden="true">*</span></span>
+                <input type="number" min="0" step="0.01" formControlName="amount" name="bookingAmount" required autocomplete="off" inputmode="decimal" />
+                <small>{{ 'shared.itemForm.booking.amountHint' | transloco }}</small>
+              </label>
+
+              <div class="subhead">
+                <span>{{ 'shared.itemForm.booking.payments' | transloco }}</span>
+                <button type="button" class="link-button" (click)="addPayment()"><app-icon name="plus" /> {{ 'shared.booking.addPayment' | transloco }}</button>
+              </div>
+              <div class="payment-edit-list" formArrayName="payments">
+                @for (p of payments.controls; track p; let i = $index) {
+                  <fieldset class="payment-edit" [formGroupName]="i">
+                    <legend class="sr-only">{{ 'shared.itemForm.booking.payments' | transloco }} {{ i + 1 }}</legend>
+                    <label class="field concept">
+                      <span>{{ 'shared.booking.concept' | transloco }} <span class="req" aria-hidden="true">*</span></span>
+                      <input formControlName="concept" [name]="'concept-' + i" required autocomplete="off" />
+                    </label>
+                    <label class="field">
+                      <span>{{ 'shared.booking.amount' | transloco }} <span class="req" aria-hidden="true">*</span></span>
+                      <input type="number" min="0.01" step="0.01" formControlName="amount" [name]="'paymentAmount-' + i" required autocomplete="off" inputmode="decimal" />
+                    </label>
+                    <label class="field">{{ 'shared.booking.dueDate' | transloco }}<input type="date" formControlName="dueDate" [name]="'dueDate-' + i" autocomplete="off" /></label>
+                    <label class="paid-check"><input type="checkbox" formControlName="paid" [name]="'paid-' + i" /> {{ 'shared.itemForm.booking.paid' | transloco }}</label>
+                    <button type="button" class="icon-button plain" (click)="removePayment(i)" [attr.aria-label]="'shared.booking.deletePayment' | transloco"><app-icon name="trash" /></button>
+                  </fieldset>
+                } @empty {
+                  <p class="notice"><app-icon name="info" /> {{ 'shared.itemForm.booking.noPayments' | transloco }}</p>
+                }
+              </div>
+              @if (showPaymentError()) {
+                <p class="field-error inline-error" role="alert">{{ 'shared.itemForm.booking.paymentInvalid' | transloco }}</p>
+              }
+              @if (paymentsExceed(); as e) {
+                <p class="field-error inline-error" role="alert">{{ 'shared.itemForm.booking.paymentsExceed' | transloco: e }}</p>
+              }
+            }
+          </div>
+        }
 
         <div class="form-actions">
           <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
@@ -213,24 +309,17 @@ function timeOrder(zones: () => ZonePair) {
   `,
 })
 export class ItemFormDialog implements DirtyAware {
-  /** Booked elements: price edits only change the estimate, never the confirmed amount. */
-  protected get bookingNote(): string {
-    const id = this.data.item?.id;
-    const booking = id ? this.store.reservationFor(id) : undefined;
-    return booking
-      ? t('shared.itemForm.bookingNote', { provider: booking.provider, amount: formatMoney(booking.amount.amount, booking.amount.currency) })
-      : '';
-  }
-
   /** Used by DialogService to confirm before discarding unsaved input. */
   isDirty(): boolean {
-    return this.form.dirty || this.location() !== (this.data.item?.location ?? null) || this.origin() !== (this.data.item?.origin ?? null);
+    return this.form.dirty || this.bookingForm.dirty || this.location() !== (this.data.item?.location ?? null) || this.origin() !== (this.data.item?.origin ?? null);
   }
 
   protected readonly store = inject(AtlasStore);
   protected readonly ref = inject<DialogRef<ID>>(DialogRef);
   protected readonly data = inject<ItemFormData>(DIALOG_DATA);
   private readonly fb = inject(FormBuilder);
+  private readonly dialogs = inject(DialogService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly scenario = this.store.activeScenario;
   protected readonly types: ItemType[] = ['activity', 'transport', 'food', 'other'];
@@ -242,6 +331,8 @@ export class ItemFormDialog implements DirtyAware {
   private readonly trip = this.store.currentTrip()!;
   protected readonly location = signal<Place | null>(this.data.item?.location ?? null);
   protected readonly origin = signal<Place | null>(this.data.item?.origin ?? null);
+  /** The user tried to save: every error shows, not only those of fields already left. */
+  protected readonly submitted = signal(false);
   /** The user picked the arrival day by hand: stop inferring it. */
   private endDateManual = ((i) => !!i?.endDate && !!i.date && !!i.startTime && !!i.endTime && inferArrivalDate(i.date, i.startTime, i.endTime, i.startZone, i.endZone) !== i.endDate)(this.data.item);
   private inferring = false;
@@ -265,7 +356,25 @@ export class ItemFormDialog implements DirtyAware {
     { validators: timeOrder((): ZonePair => this.zones?.() ?? {}) },
   );
 
-  private readonly values = signal(this.form.getRawValue());
+  /** "Already booked?" on a new plan: the booking and its payments, saved with it. */
+  protected readonly bookingForm = this.fb.nonNullable.group({
+    booked: [false],
+    provider: ['', Validators.required],
+    code: [''],
+    amount: [0, [Validators.required, Validators.min(0)]],
+    payments: this.fb.array<PaymentGroup>([]),
+  });
+  protected readonly payments = this.bookingForm.controls.payments;
+
+  protected readonly values = signal(this.form.getRawValue());
+  protected readonly bookingValues = signal(this.bookingForm.getRawValue());
+
+  /** Examples for the title and the detail, by type (and by mode for transport). */
+  protected readonly example = computed(() => {
+    const v = this.values();
+    const base = v.type === 'transport' ? `shared.itemForm.examples.transport.${v.transportMode}` : `shared.itemForm.examples.${v.type}`;
+    return { title: `${base}.title`, detail: `${base}.detail` };
+  });
 
   /** IANA zones of departure and arrival, derived from the places like the store does. */
   protected readonly zones: Signal<ZonePair> = computed((): ZonePair => {
@@ -290,13 +399,45 @@ export class ItemFormDialog implements DirtyAware {
     // Different zones with the same offset (Madrid → Rome) add nothing.
     return from === to ? label : `${label} · ${from} → ${to}`;
   });
-  protected readonly total = computed(() => {
+  private readonly totalAmount = computed(() => {
     const v = this.values();
-    return formatMoney((Number(v.amount) || 0) * (Number(v.quantity) || 1), v.currency, { decimals: true });
+    return cents((Number(v.amount) || 0) * (Number(v.quantity) || 1));
   });
+  protected readonly total = computed(() => formatMoney(this.totalAmount(), this.values().currency, { decimals: true }));
+
+  /** The booking of the plan being edited, with how many payments are still due. */
+  protected readonly booking = computed(() => {
+    const id = this.data.item?.id;
+    const reservation = id ? this.store.reservationFor(id) : undefined;
+    if (!reservation) return null;
+    const payments = this.store.currentTrip()!.payments.filter((p) => p.reservationId === reservation.id);
+    return { reservation, payments: payments.length, pending: payments.filter((p) => !p.paidAt).length };
+  });
+
+  /** Payments that add up to more than what was booked. */
+  protected readonly paymentsExceed = computed(() => {
+    const b = this.bookingValues();
+    if (!b.booked) return null;
+    const paid = cents(b.payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0));
+    const amount = Number(b.amount) || 0;
+    if (paid <= amount) return null;
+    const currency = this.values().currency;
+    return { paid: formatMoney(paid, currency, { decimals: true }), amount: formatMoney(amount, currency, { decimals: true }) };
+  });
+
+  /** Methods, not computed signals: "touched" changes on blur, which no signal tracks. */
+  protected showPaymentError(): boolean {
+    return this.payments.controls.some((p) => p.invalid && (this.submitted() || p.touched));
+  }
 
   constructor() {
     this.form.valueChanges.subscribe(() => this.values.set(this.form.getRawValue()));
+    this.bookingForm.valueChanges.subscribe(() => this.bookingValues.set(this.bookingForm.getRawValue()));
+    // The confirmed amount follows price × quantity until the user changes it.
+    this.form.valueChanges.subscribe(() => {
+      if (!this.bookingForm.controls.amount.dirty) this.bookingForm.controls.amount.setValue(this.totalAmount());
+    });
+    this.bookingForm.controls.amount.setValue(this.totalAmount());
     // An arrival day only makes sense after the departure day.
     this.form.controls.date.valueChanges.subscribe((date) => {
       const end = this.form.controls.endDate.value;
@@ -308,6 +449,16 @@ export class ItemFormDialog implements DirtyAware {
     for (const c of ['date', 'startTime', 'endTime', 'destinationId', 'type'] as const) {
       this.form.controls[c].valueChanges.subscribe(() => queueMicrotask(() => this.inferArrival()));
     }
+  }
+
+  /** Errors show once the field was left, or after trying to save; never just for opening the form. */
+  protected showError(control: AbstractControl): boolean {
+    return control.invalid && (control.touched || this.submitted());
+  }
+
+  /** The end (or arrival) time is the one that is wrong: its error waits until that field is left. */
+  protected showTimeError(): boolean {
+    return !!this.form.errors?.['timeOrder'] && (this.form.controls.endTime.touched || this.submitted());
   }
 
   /** Sets the arrival day from the zones (15:45 GMT-6 → 10:30 CEST lands the next day) unless the user chose one. */
@@ -384,27 +535,78 @@ export class ItemFormDialog implements DirtyAware {
     if (!this.form.controls.title.value) this.form.controls.title.setValue(r.name);
   }
 
+  /** A new payment for what is not covered yet. */
+  protected addPayment(): void {
+    const b = this.bookingForm.getRawValue();
+    const covered = b.payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+    this.payments.push(
+      this.fb.nonNullable.group({
+        concept: [t('shared.booking.payment'), Validators.required],
+        amount: [cents(Math.max(0, (Number(b.amount) || 0) - covered)), [Validators.required, Validators.min(0.01)]],
+        dueDate: [''],
+        paid: [false],
+      }),
+    );
+    this.payments.markAsDirty();
+  }
+
+  protected removePayment(index: number): void {
+    this.payments.removeAt(index);
+    this.payments.markAsDirty();
+  }
+
+  /** The existing booking dialog, for the saved plan (with its comparison, the chosen option). */
+  protected openBooking(): void {
+    const id = this.data.item?.id;
+    if (id) this.dialogs.open<void, BookingData>(BookingDialog, { targetType: 'item', targetId: id });
+  }
+
   protected save(): void {
+    this.submitted.set(true);
     this.form.markAllAsTouched();
-    if (this.form.invalid) return;
+    const booked = !this.data.item && this.bookingForm.controls.booked.value;
+    if (booked) this.bookingForm.markAllAsTouched();
+    if (this.form.invalid || (booked && (this.bookingForm.invalid || this.paymentsExceed()))) {
+      // Leave the user on the first field to fix.
+      queueMicrotask(() => this.host.nativeElement.querySelector<HTMLElement>('input.ng-invalid, select.ng-invalid')?.focus());
+      return;
+    }
     const v = this.form.getRawValue();
-    const id = this.store.saveItem({
-      id: this.data.item?.id,
-      type: v.type,
-      transportMode: v.type === 'transport' ? v.transportMode : undefined,
-      title: v.title.trim(),
-      subtitle: v.subtitle.trim() || undefined,
-      date: v.date || undefined,
-      startTime: v.startTime || undefined,
-      endTime: v.endTime || undefined,
-      endDate: v.date && v.endDate && v.endDate > v.date ? v.endDate : undefined,
-      destinationId: v.destinationId || undefined,
-      location: this.location() ?? undefined,
-      origin: v.type === 'transport' ? (this.origin() ?? undefined) : undefined,
-      cost: { amount: Number(v.amount) || 0, currency: v.currency },
-      quantity: Math.max(1, Number(v.quantity) || 1),
-      notes: v.notes.trim() || undefined,
-    });
+    const id = this.store.saveItem(
+      {
+        id: this.data.item?.id,
+        type: v.type,
+        transportMode: v.type === 'transport' ? v.transportMode : undefined,
+        title: v.title.trim(),
+        subtitle: v.subtitle.trim() || undefined,
+        date: v.date || undefined,
+        startTime: v.startTime || undefined,
+        endTime: v.endTime || undefined,
+        endDate: v.date && v.endDate && v.endDate > v.date ? v.endDate : undefined,
+        destinationId: v.destinationId || undefined,
+        location: this.location() ?? undefined,
+        origin: v.type === 'transport' ? (this.origin() ?? undefined) : undefined,
+        cost: { amount: Number(v.amount) || 0, currency: v.currency },
+        quantity: Math.max(1, Number(v.quantity) || 1),
+        notes: v.notes.trim() || undefined,
+      },
+      booked ? this.bookingInput(v.currency) : undefined,
+    );
     this.ref.close(id);
+  }
+
+  private bookingInput(currency: CurrencyCode): BookingInput {
+    const b = this.bookingForm.getRawValue();
+    return {
+      provider: b.provider.trim(),
+      confirmationCode: b.code.trim() || undefined,
+      amount: { amount: cents(Number(b.amount) || 0), currency },
+      payments: b.payments.map((p) => ({
+        concept: p.concept.trim(),
+        amount: { amount: cents(Number(p.amount) || 0), currency },
+        dueDate: p.dueDate || undefined,
+        paid: p.paid,
+      })),
+    };
   }
 }

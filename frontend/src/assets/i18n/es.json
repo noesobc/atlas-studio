@@ -166,6 +166,11 @@
         "one": "+{{count}} más",
         "few": "+{{count}} más",
         "other": "+{{count}} más"
+      },
+      "pendingPayment": {
+        "one": "{{count}} pago pendiente",
+        "few": "{{count}} pagos pendientes",
+        "other": "{{count}} pagos pendientes"
       }
     },
     "actions": {
@@ -179,7 +184,8 @@
       "add": "Añadir",
       "saveChanges": "Guardar cambios",
       "back": "Atrás",
-      "confirm": "Confirmar"
+      "confirm": "Confirmar",
+      "clear": "Borrar"
     },
     "fields": {
       "departure": "Salida",
@@ -252,12 +258,10 @@
         "newPlan": "NUEVO PLAN"
       },
       "type": "Tipo",
-      "titlePlaceholder": "Ej. Visita a Villa Rufolo",
       "titleRequired": "El título es obligatorio",
       "mode": "Medio",
       "destination": "Destino",
       "noDestination": "Sin destino",
-      "detailHint": "p. ej. número de vuelo, punto de encuentro",
       "origin": "Origen",
       "originPlaceholder": "Aeropuerto, estación o ciudad de salida…",
       "removeOrigin": "Quitar origen",
@@ -280,7 +284,67 @@
       "quantity": "Cantidad / personas",
       "total": "Total",
       "bookingNote": "Reservado con {{provider}} por {{amount}}. Si cambias el precio, el presupuesto seguirá contando el importe confirmado hasta que modifiques la reserva.",
-      "realDuration": "Duración real {{duration}}"
+      "realDuration": "Duración real {{duration}}",
+      "examples": {
+        "activity": {
+          "title": "Ej. Visita a Villa Rufolo",
+          "detail": "Ej. Visita guiada, punto de encuentro en la entrada"
+        },
+        "food": {
+          "title": "Ej. Cena en Da Vincenzo",
+          "detail": "Ej. Mesa para 4, pedir terraza"
+        },
+        "other": {
+          "title": "Ej. Seguro de viaje",
+          "detail": "Ej. Número de póliza, qué cubre"
+        },
+        "transport": {
+          "flight": {
+            "title": "Ej. Vuelo Lisboa → Zúrich",
+            "detail": "Ej. Número de vuelo, terminal"
+          },
+          "train": {
+            "title": "Ej. Tren Zúrich → Estrasburgo",
+            "detail": "Ej. Número de tren, andén"
+          },
+          "bus": {
+            "title": "Ej. Autobús Nápoles → Amalfi",
+            "detail": "Ej. Línea, parada"
+          },
+          "car": {
+            "title": "Ej. Coche de alquiler en Lisboa",
+            "detail": "Ej. Empresa de alquiler, punto de recogida"
+          },
+          "ferry": {
+            "title": "Ej. Ferri Positano → Capri",
+            "detail": "Ej. Muelle, hora de embarque"
+          },
+          "transfer": {
+            "title": "Ej. Traslado al hotel",
+            "detail": "Ej. Teléfono del conductor, punto de encuentro"
+          },
+          "other": {
+            "title": "Ej. Taxi al aeropuerto",
+            "detail": "Ej. Punto de recogida"
+          }
+        }
+      },
+      "booking": {
+        "toggle": "¿Ya está reservado?",
+        "toggleHint": "Añade ahora el proveedor, el importe confirmado y los pagos.",
+        "amountHint": "Precio × cantidad. Cámbialo si el importe confirmado es otro.",
+        "payments": "Pagos",
+        "noPayments": "Aún no hay pagos. Añade los ya hechos o los pendientes.",
+        "paid": "Pagado",
+        "providerRequired": "Indica el proveedor",
+        "paymentInvalid": "Cada pago necesita un concepto y un importe mayor que 0.",
+        "paymentsExceed": "Los pagos suman {{paid}}, más que el importe reservado ({{amount}}).",
+        "notBooked": "Aún sin reservar",
+        "bookedWith": "Reservado con {{provider}} · {{amount}}",
+        "allPaid": "Todos los pagos hechos",
+        "noPaymentsRecorded": "Sin pagos registrados",
+        "priceNote": "Si cambias el precio, el presupuesto seguirá contando el importe confirmado hasta que modifiques la reserva."
+      }
     },
     "stayForm": {
       "eyebrow": {
@@ -881,7 +945,9 @@
       "pending": "{{amount}} pendientes",
       "markPaid": "Marcar como pagado",
       "allClear": "Todo al día",
-      "allClearMessage": "No hay pagos pendientes en este escenario."
+      "allClearMessage": "No hay pagos pendientes en este escenario.",
+      "noneYet": "Aún no hay pagos",
+      "emptyHint": "Los pagos se añaden al marcar un gasto como reservado: usa «Confirmar reserva» en un gasto o activa «¿Ya está reservado?» al añadirlo."
     },
     "expenses": {
       "kicker": "Detalle",

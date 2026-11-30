@@ -363,6 +363,9 @@
 // ---------- Forms ----------
 .field {
   display: grid;
+  // Label, control and hint stay at the top: a taller neighbour in the same
+  // row (one with a hint or an error) must not push this control down.
+  align-content: start;
   gap: 7px;
   font-size: 11px;
   font-weight: 600;
@@ -420,10 +423,12 @@
   font-weight: 500;
 }
 
+/** Fields side by side, top-aligned so labels and controls share a line whatever is below them. */
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+  align-items: start;
 
   &.wide-first {
     grid-template-columns: 2fr 1fr;
@@ -674,7 +679,16 @@ body.is-resizing {
   .form-row,
   .form-row.wide-first {
     grid-template-columns: 1fr;
-    gap: 0;
+  }
+  // Stacked fields keep their own bottom margin; side-by-side ones (three per row
+  // become two) keep a gap between columns.
+  .form-row {
+    row-gap: 0;
+    column-gap: 12px;
+  }
+  // Three per row become one wide field and a pair (Day, then Start | End), never a pair and a stray one.
+  .form-row.three > :first-child {
+    grid-column: 1 / -1;
   }
 }
 
