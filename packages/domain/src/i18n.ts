@@ -69,6 +69,7 @@ export type PluralKey =
   | 'option'
   | 'expense'
   | 'payment'
+  | 'pendingPayment'
   | 'booking'
   | 'confirmedBooking'
   | 'bookingRecord'

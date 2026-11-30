@@ -83,6 +83,7 @@ Data access goes through **asynchronous repository interfaces** in `data/reposit
   - **Queue.** Writes run one at a time, in order, and each keeps the storage of the account it was made for, so a write still waiting never lands in another account's storage. If one fails, it and the later ones wait, and nothing is lost or applied out of order.
   - **Errors.** The app shows "Some changes couldn't be saved yet" with **Retry**, or the API's reason when the app already has a text for it (a locked option, the last scenario, an ended session).
   - **Duplicating a scenario** goes through the queue to the repository: the API copies it in one request (`POST …/duplicate`), never with bookings or payments.
+  - **A plan created already booked** ("Already booked?" in the plan form) is one store action, `saveItem(item, booking)`: the plan, its booking and the booking's payments change the trip at once, and `tripChanges` writes them as trip, plan, trip with the booking, then each payment. Saved plans show their booking state and open the booking dialog instead.
 - **Loading** the user's data waits for pending writes, so reading never overtakes saving.
 - **Bookings are only deleted with an explicit choice**, in the store as in the API.
   - Deleting a trip with bookings asks first, then sends `removeBookings=true`.

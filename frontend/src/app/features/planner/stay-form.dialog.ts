@@ -48,7 +48,7 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
         </label>
         <div class="form-row">
           <label class="field"><span>{{ 'shared.stayForm.checkInDate' | transloco }} <span class="req" aria-hidden="true">*</span></span><input type="date" formControlName="checkIn" name="checkIn" required autocomplete="off" [min]="trip.startDate" [max]="trip.endDate" /></label>
-          <label class="field" [class.invalid]="form.errors?.['stayDates']"><span>{{ 'shared.stayForm.checkOutDate' | transloco }} <span class="req" aria-hidden="true">*</span></span><input type="date" formControlName="checkOut" name="checkOut" required autocomplete="off" [min]="trip.startDate" [max]="trip.endDate" /></label>
+          <label class="field" [class.invalid]="showDateError()"><span>{{ 'shared.stayForm.checkOutDate' | transloco }} <span class="req" aria-hidden="true">*</span></span><input type="date" formControlName="checkOut" name="checkOut" required autocomplete="off" [min]="trip.startDate" [max]="trip.endDate" /></label>
         </div>
         <div class="form-row">
           <label class="field">
@@ -60,7 +60,7 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
             <input type="time" formControlName="checkOutTime" name="checkOutTime" autocomplete="off" />
           </label>
         </div>
-        @if (form.errors?.['stayDates']) {
+        @if (showDateError()) {
           <p class="field-error inline-error">{{ 'shared.stayForm.dateOrder' | transloco }}</p>
         }
         <div class="form-row wide-first">
@@ -145,8 +145,17 @@ export class StayFormDialog implements DirtyAware {
   protected readonly nights = computed(() => Math.max(0, diffDays(this.values().checkIn, this.values().checkOut)));
   protected readonly total = computed(() => formatMoney(this.nights() * (Number(this.values().rate) || 0), this.values().currency, { decimals: true }));
 
+  /** The user tried to save: every error shows, not only those of fields already left. */
+  private readonly submitted = signal(false);
+
   constructor() {
     this.form.valueChanges.subscribe(() => this.values.set(this.form.getRawValue()));
+  }
+
+  /** Dates out of order: shown once a date field was left or after trying to save, never just for opening the form. */
+  protected showDateError(): boolean {
+    const c = this.form.controls;
+    return !!this.form.errors?.['stayDates'] && (c.checkIn.touched || c.checkOut.touched || this.submitted());
   }
 
   protected pick(r: GeoResult): void {
@@ -155,6 +164,7 @@ export class StayFormDialog implements DirtyAware {
   }
 
   protected save(): void {
+    this.submitted.set(true);
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
     const v = this.form.getRawValue();

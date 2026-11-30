@@ -9,7 +9,7 @@ import * as db from '../data/indexed-db';
 import { provideIndexedDbRepositories } from '../data/provide-repositories';
 import { buildSeedTrips } from '../data/seed';
 import { AtlasStore } from './atlas.store';
-import { TripSync } from './trip-sync';
+import { TripSync, tripChanges } from './trip-sync';
 
 // Registering hashes the password with PBKDF2 (600,000 iterations).
 vi.setConfig({ testTimeout: 60_000 });
@@ -51,6 +51,53 @@ describe('store booking rules', () => {
     await TestBed.inject(TripSync).whenIdle();
     expect(store.tripById(trip.id)).toBeUndefined();
     expect(await db.get(db.STORES.trips, trip.id)).toBeUndefined();
+  });
+
+  it('creates a plan already booked, with its payments, in one change written in order', async () => {
+    store.selectTrip(trip.id);
+    const before = store.currentTrip()!;
+    const id = store.saveItem(
+      { type: 'activity', title: 'Boat tour', cost: { amount: 50, currency: 'EUR' }, quantity: 2 },
+      {
+        provider: 'Boats SA',
+        confirmationCode: 'B-42',
+        amount: { amount: 100, currency: 'EUR' },
+        payments: [
+          { concept: 'Deposit', amount: { amount: 40, currency: 'EUR' }, paid: true },
+          { concept: 'Balance', amount: { amount: 60, currency: 'EUR' }, dueDate: '2027-01-15', paid: false },
+        ],
+      },
+    );
+    const after = store.currentTrip()!;
+
+    const booking = after.reservations.find((r) => r.targetId === id)!;
+    expect(store.activeScenario()!.items.some((i) => i.id === id)).toBe(true);
+    expect(booking).toMatchObject({ targetType: 'item', scenarioId: after.activeScenarioId, provider: 'Boats SA', confirmationCode: 'B-42', amount: { amount: 100, currency: 'EUR' } });
+    expect(booking.alternativeId).toBeUndefined();
+    const payments = after.payments.filter((p) => p.reservationId === booking.id);
+    expect(payments.map((p) => [p.concept, p.amount.amount, p.dueDate, !!p.paidAt])).toEqual([
+      ['Deposit', 40, undefined, true],
+      ['Balance', 60, '2027-01-15', false],
+    ]);
+    expect(store.pending().some((p) => p.payment.id === payments[1].id)).toBe(true);
+
+    // The trip without the new booking, the plan, the trip with it, then its payments.
+    expect(tripChanges(before, after).map((op) => op.type)).toEqual(['saveTrip', 'savePlan', 'saveTrip', 'saveExpense', 'saveExpense']);
+    await TestBed.inject(TripSync).whenIdle();
+    const stored = (await db.get<Trip>(db.STORES.trips, trip.id))!;
+    expect(stored.reservations.some((r) => r.id === booking.id)).toBe(true);
+    expect(stored.payments.filter((p) => p.reservationId === booking.id)).toHaveLength(2);
+  });
+
+  it('books a compared plan with its chosen option', () => {
+    const booking = trip.reservations.find((r) => r.alternativeId)!;
+    store.selectTrip(trip.id);
+    store.setActiveScenario(booking.scenarioId);
+    const group = store.activeScenario()!.alternativeGroups.find((g) => g.targetId === booking.targetId)!;
+    store.removeReservation(booking.id);
+
+    store.reserve({ targetType: booking.targetType, targetId: booking.targetId, provider: 'Other agency', amount: booking.amount, payments: [] });
+    expect(store.reservationFor(booking.targetId)?.alternativeId).toBe(group.selectedAlternativeId);
   });
 
   it('removes a comparison with a booked option only after the user confirmed it, with the booking record', () => {

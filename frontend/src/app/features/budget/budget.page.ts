@@ -58,6 +58,14 @@ export class BudgetPage {
   protected readonly trip = this.store.currentTrip;
   protected readonly summary = this.store.summary;
 
+  /** Some booking of this scenario has payments (all of them paid, when none is pending). */
+  protected readonly hasPayments = computed(() => {
+    const trip = this.trip();
+    if (!trip) return false;
+    const bookings = new Set(trip.reservations.filter((r) => r.scenarioId === trip.activeScenarioId).map((r) => r.id));
+    return trip.payments.some((p) => bookings.has(p.reservationId));
+  });
+
   protected readonly days = computed(() => {
     const t = this.trip()!;
     return diffDays(t.startDate, t.endDate) + 1;

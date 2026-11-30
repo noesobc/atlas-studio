@@ -166,6 +166,11 @@
         "one": "+{{count}} more",
         "few": "+{{count}} more",
         "other": "+{{count}} more"
+      },
+      "pendingPayment": {
+        "one": "{{count}} payment pending",
+        "few": "{{count}} payments pending",
+        "other": "{{count}} payments pending"
       }
     },
     "actions": {
@@ -179,7 +184,8 @@
       "add": "Add",
       "saveChanges": "Save changes",
       "back": "Back",
-      "confirm": "Confirm"
+      "confirm": "Confirm",
+      "clear": "Clear"
     },
     "fields": {
       "departure": "Departure",
@@ -252,12 +258,10 @@
         "newPlan": "NEW PLAN"
       },
       "type": "Type",
-      "titlePlaceholder": "e.g. Visit Villa Rufolo",
       "titleRequired": "A title is required",
       "mode": "Mode",
       "destination": "Destination",
       "noDestination": "No destination",
-      "detailHint": "e.g. flight number, meeting point",
       "origin": "Origin",
       "originPlaceholder": "Departure airport, station or city…",
       "removeOrigin": "Remove origin",
@@ -280,7 +284,67 @@
       "quantity": "Quantity / people",
       "total": "Total",
       "bookingNote": "Booked with {{provider}} for {{amount}}. If you change the price, the budget keeps counting the confirmed amount until you edit the booking.",
-      "realDuration": "Actual duration {{duration}}"
+      "realDuration": "Actual duration {{duration}}",
+      "examples": {
+        "activity": {
+          "title": "e.g. Visit Villa Rufolo",
+          "detail": "e.g. Guided tour, meeting point at the gate"
+        },
+        "food": {
+          "title": "e.g. Dinner at Da Vincenzo",
+          "detail": "e.g. Table for 4, ask for the terrace"
+        },
+        "other": {
+          "title": "e.g. Travel insurance",
+          "detail": "e.g. Policy number, what it covers"
+        },
+        "transport": {
+          "flight": {
+            "title": "e.g. Flight Lisbon → Zurich",
+            "detail": "e.g. Flight number, terminal"
+          },
+          "train": {
+            "title": "e.g. Train Zurich → Strasbourg",
+            "detail": "e.g. Train number, platform"
+          },
+          "bus": {
+            "title": "e.g. Bus Naples → Amalfi",
+            "detail": "e.g. Line, bus stop"
+          },
+          "car": {
+            "title": "e.g. Car rental in Lisbon",
+            "detail": "e.g. Rental company, pick-up point"
+          },
+          "ferry": {
+            "title": "e.g. Ferry Positano → Capri",
+            "detail": "e.g. Pier, boarding time"
+          },
+          "transfer": {
+            "title": "e.g. Transfer to the hotel",
+            "detail": "e.g. Driver’s phone, meeting point"
+          },
+          "other": {
+            "title": "e.g. Taxi to the airport",
+            "detail": "e.g. Pick-up point"
+          }
+        }
+      },
+      "booking": {
+        "toggle": "Already booked?",
+        "toggleHint": "Add the provider, the confirmed amount and the payments now.",
+        "amountHint": "Price × quantity. Change it if the confirmed amount is different.",
+        "payments": "Payments",
+        "noPayments": "No payments yet. Add the ones already made or still due.",
+        "paid": "Paid",
+        "providerRequired": "Enter the provider",
+        "paymentInvalid": "Each payment needs a concept and an amount above 0.",
+        "paymentsExceed": "The payments add up to {{paid}}, more than the booked amount ({{amount}}).",
+        "notBooked": "Not booked yet",
+        "bookedWith": "Booked with {{provider}} · {{amount}}",
+        "allPaid": "All payments made",
+        "noPaymentsRecorded": "No payments recorded",
+        "priceNote": "If you change the price, the budget keeps counting the confirmed amount until you edit the booking."
+      }
     },
     "stayForm": {
       "eyebrow": {
@@ -881,7 +945,9 @@
       "pending": "{{amount}} pending",
       "markPaid": "Mark as paid",
       "allClear": "All caught up",
-      "allClearMessage": "No pending payments in this scenario."
+      "allClearMessage": "No pending payments in this scenario.",
+      "noneYet": "No payments yet",
+      "emptyHint": "Payments are added when you mark an expense as booked: use “Confirm booking” on an expense, or turn on “Already booked?” when you add one."
     },
     "expenses": {
       "kicker": "Details",

@@ -166,6 +166,11 @@
         "one": "+{{count}} în plus",
         "few": "+{{count}} în plus",
         "other": "+{{count}} în plus"
+      },
+      "pendingPayment": {
+        "one": "{{count}} plată de făcut",
+        "few": "{{count}} plăți de făcut",
+        "other": "{{count}} de plăți de făcut"
       }
     },
     "actions": {
@@ -179,7 +184,8 @@
       "add": "Adaugă",
       "saveChanges": "Salvează modificările",
       "back": "Înapoi",
-      "confirm": "Confirmă"
+      "confirm": "Confirmă",
+      "clear": "Golește"
     },
     "fields": {
       "departure": "Plecare",
@@ -252,12 +258,10 @@
         "newPlan": "PLAN NOU"
       },
       "type": "Tip",
-      "titlePlaceholder": "Ex. Vizită la Villa Rufolo",
       "titleRequired": "Titlul este obligatoriu",
       "mode": "Mijloc de transport",
       "destination": "Destinație",
       "noDestination": "Fără destinație",
-      "detailHint": "ex. număr de zbor, punct de întâlnire",
       "origin": "Plecare din",
       "originPlaceholder": "Aeroport, gară sau oraș de plecare…",
       "removeOrigin": "Elimină locul de plecare",
@@ -280,7 +284,67 @@
       "quantity": "Cantitate / persoane",
       "total": "Total",
       "bookingNote": "Rezervat la {{provider}} pentru {{amount}}. Dacă schimbi prețul, bugetul va număra în continuare suma confirmată până când modifici rezervarea.",
-      "realDuration": "Durată reală {{duration}}"
+      "realDuration": "Durată reală {{duration}}",
+      "examples": {
+        "activity": {
+          "title": "Ex. Vizită la Villa Rufolo",
+          "detail": "Ex. Tur ghidat, punct de întâlnire la intrare"
+        },
+        "food": {
+          "title": "Ex. Cină la Da Vincenzo",
+          "detail": "Ex. Masă pentru 4, cere terasa"
+        },
+        "other": {
+          "title": "Ex. Asigurare de călătorie",
+          "detail": "Ex. Numărul poliței, ce acoperă"
+        },
+        "transport": {
+          "flight": {
+            "title": "Ex. Zbor Lisabona → Zürich",
+            "detail": "Ex. Numărul zborului, terminalul"
+          },
+          "train": {
+            "title": "Ex. Tren Zürich → Strasbourg",
+            "detail": "Ex. Numărul trenului, peronul"
+          },
+          "bus": {
+            "title": "Ex. Autobuz Napoli → Amalfi",
+            "detail": "Ex. Linia, stația"
+          },
+          "car": {
+            "title": "Ex. Mașină închiriată în Lisabona",
+            "detail": "Ex. Firma de închirieri, locul de preluare"
+          },
+          "ferry": {
+            "title": "Ex. Feribot Positano → Capri",
+            "detail": "Ex. Debarcaderul, ora îmbarcării"
+          },
+          "transfer": {
+            "title": "Ex. Transfer la hotel",
+            "detail": "Ex. Telefonul șoferului, punctul de întâlnire"
+          },
+          "other": {
+            "title": "Ex. Taxi la aeroport",
+            "detail": "Ex. Locul de preluare"
+          }
+        }
+      },
+      "booking": {
+        "toggle": "E deja rezervat?",
+        "toggleHint": "Adaugă acum furnizorul, suma confirmată și plățile.",
+        "amountHint": "Preț × cantitate. Modific-o dacă suma confirmată e alta.",
+        "payments": "Plăți",
+        "noPayments": "Încă nu există plăți. Adaugă-le pe cele făcute sau de făcut.",
+        "paid": "Plătit",
+        "providerRequired": "Introdu furnizorul",
+        "paymentInvalid": "Fiecare plată are nevoie de o descriere și o sumă mai mare de 0.",
+        "paymentsExceed": "Plățile însumează {{paid}}, mai mult decât suma rezervată ({{amount}}).",
+        "notBooked": "Încă nerezervat",
+        "bookedWith": "Rezervat la {{provider}} · {{amount}}",
+        "allPaid": "Toate plățile sunt făcute",
+        "noPaymentsRecorded": "Nicio plată înregistrată",
+        "priceNote": "Dacă schimbi prețul, bugetul va număra în continuare suma confirmată până când modifici rezervarea."
+      }
     },
     "stayForm": {
       "eyebrow": {
@@ -881,7 +945,9 @@
       "pending": "{{amount}} de plătit",
       "markPaid": "Marchează ca plătit",
       "allClear": "Totul e la zi",
-      "allClearMessage": "Nu există plăți în așteptare în acest scenariu."
+      "allClearMessage": "Nu există plăți în așteptare în acest scenariu.",
+      "noneYet": "Încă nu există plăți",
+      "emptyHint": "Plățile se adaugă când marchezi o cheltuială ca rezervată: folosește „Confirmă rezervarea” la o cheltuială sau activează „E deja rezervat?” când o adaugi."
     },
     "expenses": {
       "kicker": "Detalii",

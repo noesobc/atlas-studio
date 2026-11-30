@@ -378,6 +378,11 @@
 .empty-state.small {
   margin-top: 14px;
   padding: 18px;
+
+  .empty-hint {
+    max-width: 340px;
+    line-height: 1.5;
+  }
 }
 
 .expenses-section {

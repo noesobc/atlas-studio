@@ -1,5 +1,5 @@
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { GeocodingService, GeoResult } from '../core/geocoding.service';
 import { IconComponent } from './icon.component';
 
@@ -15,6 +15,10 @@ let nextListId = 0;
     .place-input { position: relative; }
     .place-input .icon { position: absolute; left: 12px; top: 13px; width: 15px; height: 15px; color: var(--muted); }
     .place-input input { padding-left: 34px !important; }
+    .place-input.clearable input { padding-right: 38px !important; }
+    .clear { position: absolute; right: 5px; top: 5px; width: 32px; height: 32px; border-radius: 7px; display: grid; place-items: center; color: var(--muted); }
+    .clear:hover { background: var(--ivory); color: var(--ink); }
+    .clear .icon { position: static; width: 13px; height: 13px; }
     .suggestions { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); background: white; border: 1px solid var(--line);
       border-radius: 10px; padding: 4px; box-shadow: 0 14px 30px #17324d24; max-height: 240px; overflow: auto; }
     .suggestions button { width: 100%; text-align: left; padding: 8px 10px; border-radius: 7px; display: block; }
@@ -24,7 +28,7 @@ let nextListId = 0;
     .state { padding: 9px 10px; font-size: 11px; color: var(--muted); font-weight: 400; }
   `,
   template: `
-    <div class="place-input">
+    <div class="place-input" [class.clearable]="!!value()">
       <app-icon name="pin" />
       <input
         type="text"
@@ -47,6 +51,9 @@ let nextListId = 0;
         [attr.aria-expanded]="open()"
         aria-autocomplete="list"
       />
+      @if (value()) {
+        <button type="button" class="clear" (click)="clearValue()" [attr.aria-label]="clearLabel() || ('shared.actions.clear' | transloco)"><app-icon name="close" /></button>
+      }
     </div>
     @if (open()) {
       <div class="suggestions" role="listbox" [id]="listId" [attr.aria-label]="label() || placeholder() || ('shared.placeSearch.placeholder' | transloco)" [attr.aria-busy]="loading()">
@@ -85,6 +92,15 @@ export class PlaceSearchComponent {
   /** Marks the field as required for assistive tech (the form shows the asterisk). */
   readonly required = input(false);
   readonly picked = output<GeoResult>();
+  /**
+   * Controlled mode: the name of the place currently chosen (null for none).
+   * The field shows it, a × button clears it (`cleared`), and text typed without
+   * picking a suggestion goes back to it on leaving the field.
+   */
+  readonly value = input<string | null | undefined>(undefined);
+  /** Accessible name of the × button. */
+  readonly clearLabel = input('');
+  readonly cleared = output<void>();
 
   protected readonly text = signal('');
   protected readonly results = signal<GeoResult[]>([]);
@@ -97,6 +113,10 @@ export class PlaceSearchComponent {
   private abort?: AbortController;
 
   constructor() {
+    effect(() => {
+      const value = this.value();
+      if (value !== undefined) untracked(() => this.text.set(value ?? ''));
+    });
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.timer);
       this.abort?.abort();
@@ -162,7 +182,20 @@ export class PlaceSearchComponent {
   }
 
   protected closeSoon(): void {
-    setTimeout(() => this.open.set(false), 150);
+    setTimeout(() => {
+      this.open.set(false);
+      const value = this.value();
+      if (!value) return;
+      // Emptied by hand: no place. Edited without picking: keep the chosen one.
+      if (!this.text().trim()) this.cleared.emit();
+      else if (this.text() !== value) this.text.set(value);
+    }, 150);
+  }
+
+  protected clearValue(): void {
+    this.clear();
+    this.open.set(false);
+    this.cleared.emit();
   }
 
   clear(): void {

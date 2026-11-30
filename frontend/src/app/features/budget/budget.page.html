@@ -195,8 +195,13 @@
           </div>
         } @empty {
           <div class="empty-state small">
-            <strong>{{ 'budget.payments.allClear' | transloco }}</strong>
-            {{ 'budget.payments.allClearMessage' | transloco }}
+            @if (hasPayments()) {
+              <strong>{{ 'budget.payments.allClear' | transloco }}</strong>
+              {{ 'budget.payments.allClearMessage' | transloco }}
+            } @else {
+              <strong>{{ 'budget.payments.noneYet' | transloco }}</strong>
+            }
+            <span class="empty-hint">{{ 'budget.payments.emptyHint' | transloco }}</span>
           </div>
         }
       </section>

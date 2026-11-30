@@ -30,6 +30,16 @@ export type TripInfoPatch = Partial<Pick<Trip, 'name' | 'country' | 'startDate' 
 /** Loading the signed-in user's trips: in progress, done, or failed (the screens show a retry). */
 export type LoadStatus = 'loading' | 'ready' | 'error';
 
+/** A booking to record, with the payments already made or still due. */
+export interface BookingInput {
+  provider: string;
+  confirmationCode?: string;
+  amount: Money;
+  /** The compared option booked; defaults to the chosen one. */
+  alternativeId?: ID;
+  payments: { concept: string; amount: Money; dueDate?: ISODate; dueLabel?: string; paid: boolean }[];
+}
+
 /**
  * Single source of truth. Components read signals and call intent methods;
  * every mutation produces a new Trip object, shown at once and sent to the
@@ -507,13 +517,24 @@ export class AtlasStore {
 
   // ------------------------------------------------------------------ itinerary
 
-  saveItem(item: Omit<ItineraryItem, 'id'> & { id?: ID }): ID {
+  /**
+   * Creates or edits a plan of the active scenario. With `booking`, the plan,
+   * its booking and the booking's payments are one change of the trip, so
+   * TripSync sends them in that order (each after what it points at).
+   */
+  saveItem(item: Omit<ItineraryItem, 'id'> & { id?: ID }, booking?: BookingInput): ID {
     const id = item.id ?? uid('itm');
-    // Zones always follow the places, so durations stay right after any edit.
-    this.mutateScenario((s) => {
-      if (item.id) return { ...s, items: s.items.map((x) => (x.id === item.id ? withZones({ ...x, ...item } as ItineraryItem, s) : x)) };
-      return { ...s, items: [...s.items, withZones({ ...item, id } as ItineraryItem, s)] };
+    this.mutateCurrent((trip) => {
+      // Zones always follow the places, so durations stay right after any edit.
+      const scenarios = trip.scenarios.map((s) => {
+        if (s.id !== trip.activeScenarioId) return s;
+        if (item.id) return { ...s, items: s.items.map((x) => (x.id === item.id ? withZones({ ...x, ...item } as ItineraryItem, s) : x)) };
+        return { ...s, items: [...s.items, withZones({ ...item, id } as ItineraryItem, s)] };
+      });
+      const withItem = { ...trip, scenarios };
+      return booking ? this.withReservation(withItem, { ...booking, targetType: 'item', targetId: id }) : withItem;
     });
+    if (booking) this.toast.show(t('shared.store.bookingConfirmed'));
     return id;
   }
 
@@ -703,40 +724,40 @@ export class AtlasStore {
 
   // ------------------------------------------------------------------ reservations & payments
 
-  reserve(input: {
-    targetType: ReservationTargetType;
-    targetId: ID;
-    provider: string;
-    confirmationCode?: string;
-    amount: Money;
-    alternativeId?: ID;
-    payments: { concept: string; amount: Money; dueDate?: ISODate; dueLabel?: string; paid: boolean }[];
-  }): void {
-    this.mutateCurrent((trip) => {
-      const reservation: Reservation = {
-        id: uid('res'),
-        scenarioId: trip.activeScenarioId,
-        targetType: input.targetType,
-        targetId: input.targetId,
-        alternativeId: input.alternativeId,
-        provider: input.provider,
-        confirmationCode: input.confirmationCode,
-        amount: input.amount,
-        createdAt: new Date().toISOString(),
-      };
-      const payments: Payment[] = input.payments.map((p) => ({
-        id: uid('pay'),
-        reservationId: reservation.id,
-        concept: p.concept,
-        amount: p.amount,
-        dueDate: p.dueDate,
-        dueLabel: p.dueLabel,
-        paidAt: p.paid ? new Date().toISOString() : undefined,
-      }));
-      const clean = this.withoutTarget(trip, input.targetId);
-      return { ...clean, reservations: [...clean.reservations, reservation], payments: [...clean.payments, ...payments] };
-    });
+  reserve(input: BookingInput & { targetType: ReservationTargetType; targetId: ID }): void {
+    this.mutateCurrent((trip) => this.withReservation(trip, input));
     this.toast.show(t('shared.store.bookingConfirmed'));
+  }
+
+  /**
+   * Adds a booking of a target in the active scenario, with its payments,
+   * replacing the one it had. A compared target is booked with its chosen
+   * option unless another one is given.
+   */
+  private withReservation(trip: Trip, input: BookingInput & { targetType: ReservationTargetType; targetId: ID }): Trip {
+    const scenario = trip.scenarios.find((s) => s.id === trip.activeScenarioId);
+    const reservation: Reservation = {
+      id: uid('res'),
+      scenarioId: trip.activeScenarioId,
+      targetType: input.targetType,
+      targetId: input.targetId,
+      alternativeId: input.alternativeId ?? scenario?.alternativeGroups.find((g) => g.targetId === input.targetId)?.selectedAlternativeId,
+      provider: input.provider,
+      confirmationCode: input.confirmationCode,
+      amount: input.amount,
+      createdAt: new Date().toISOString(),
+    };
+    const payments: Payment[] = input.payments.map((p) => ({
+      id: uid('pay'),
+      reservationId: reservation.id,
+      concept: p.concept,
+      amount: p.amount,
+      dueDate: p.dueDate,
+      dueLabel: p.dueLabel,
+      paidAt: p.paid ? new Date().toISOString() : undefined,
+    }));
+    const clean = this.withoutTarget(trip, input.targetId);
+    return { ...clean, reservations: [...clean.reservations, reservation], payments: [...clean.payments, ...payments] };
   }
 
   removeReservation(reservationId: ID): void {

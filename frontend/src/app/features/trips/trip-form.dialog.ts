@@ -67,11 +67,11 @@ function dateOrder(group: AbstractControl): ValidationErrors | null {
           </div>
           <div class="form-row">
             <label class="field"><span>{{ 'trips.form.startDate' | transloco }} <span class="req" aria-hidden="true">*</span></span><input type="date" formControlName="startDate" name="startDate" required autocomplete="off" /></label>
-            <label class="field" [class.invalid]="form.errors?.['dateOrder']">
+            <label class="field" [class.invalid]="showDateError()">
               <span>{{ 'trips.form.endDate' | transloco }} <span class="req" aria-hidden="true">*</span></span><input type="date" formControlName="endDate" name="endDate" required autocomplete="off" />
             </label>
           </div>
-          @if (form.errors?.['dateOrder']) {
+          @if (showDateError()) {
             <p class="field-error form-error">{{ 'trips.form.dateOrder' | transloco }}</p>
           }
           <div class="form-row wide-first">
@@ -255,6 +255,12 @@ export class TripFormDialog implements DirtyAware {
       else if (gap) names.push(c.name);
     }
     return names;
+  }
+
+  /** Dates out of order: shown once a date field was left (or on continuing, which touches every field). */
+  protected showDateError(): boolean {
+    const c = this.form.controls;
+    return !!this.form.errors?.['dateOrder'] && (c.startDate.touched || c.endDate.touched);
   }
 
   protected plannedNights(): number {
