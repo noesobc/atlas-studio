@@ -1,5 +1,4 @@
-import { minutesToTime, timeToMinutes } from '../../domain/dates';
-import { ID, ItineraryItem } from '../../domain/models';
+import { ID, ItineraryItem, minutesToTime, timeToMinutes } from '@atlas/domain';
 
 export interface PositionedEvent {
   item: ItineraryItem;

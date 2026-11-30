@@ -1,7 +1,7 @@
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { STATUS_LABELS, Trip } from '../../domain/models';
+import { STATUS_LABELS, Trip } from '@atlas/domain';
 import { IconComponent } from '../../shared/icon.component';
 import { MoneyPipe, RangePipe, PluralPipe } from '../../shared/pipes';
 import { TripMapComponent } from '../../map/trip-map.component';

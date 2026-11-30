@@ -3,27 +3,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { CdkScrollable } from '@angular/cdk/scrolling';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { budgetLines, LINE_STATUS_LABELS } from '../../domain/budget';
-import {
-  addDays,
-  addMonths,
-  diffDays,
-  formatDate,
-  formatHour,
-  formatTime,
-  isBetween,
-  monthLabel,
-  sentenceDayLabel,
-  minutesToTime,
-  rangeLabel,
-  shortDayLabel,
-  startOfMonth,
-  startOfWeek,
-  timeToMinutes,
-  today,
-} from '../../domain/dates';
-import { ID, ISODate, ItineraryItem } from '../../domain/models';
-import { endsOnLaterDay, itemTimeLabel, itemZoneLabel, StayEvent, stayEventAsItem, stayEvents, tripCountries } from '../../domain/scenario';
+import { addDays, addMonths, budgetLines, diffDays, endsOnLaterDay, formatDate, formatHour, formatTime, ID, isBetween, ISODate, itemTimeLabel, itemZoneLabel, ItineraryItem, LINE_STATUS_LABELS, minutesToTime, monthLabel, rangeLabel, sentenceDayLabel, shortDayLabel, startOfMonth, startOfWeek, StayEvent, stayEventAsItem, stayEvents, timeToMinutes, today, tripCountries } from '@atlas/domain';
 import { ToastService } from '../../core/toast.service';
 import { MapMarker, TripMapComponent } from '../../map/trip-map.component';
 import { IconComponent } from '../../shared/icon.component';

@@ -1,45 +1,12 @@
 import { t } from '../core/i18n/locale';
 import { isPlatformBrowser } from '@angular/common';
 import { computed, effect, inject, Injectable, PLATFORM_ID, signal, untracked } from '@angular/core';
+import { apiErrorCode } from '../core/api/api';
 import { AuthService, normalizeEmail } from '../core/auth/auth.service';
 import { DEMO } from '../core/demo';
 import { AppSettings } from '../data/repositories';
 import { TripSync } from './trip-sync';
-import { budgetLines, BudgetSummary, pendingPayments, summarize } from '../domain/budget';
-import { addDays, diffDays, timeToMinutes, today } from '../domain/dates';
-import { migrateTripZones, withDestinationZone, withInferredArrival, withZones } from '../domain/timezones';
-import { uid } from '../domain/ids';
-import {
-  Alternative,
-  AlternativeGroup,
-  CurrencyCode,
-  Destination,
-  ID,
-  ISODate,
-  ItineraryItem,
-  Money,
-  Payment,
-  Reservation,
-  ReservationTargetType,
-  Scenario,
-  Stay,
-  Trip,
-  TripStatus,
-} from '../domain/models';
-import { convert, DEFAULT_RATES, ExchangeRates } from '../domain/money';
-import {
-  applyAlternative,
-  buildDays,
-  duplicateScenario,
-  emptyScenario,
-  findConflicts,
-  moveItem,
-  removeDestination,
-  resolveConflicts,
-  STAY_EVENT_MINUTES,
-  stayEvents,
-  shiftScenario,
-} from '../domain/scenario';
+import { addDays, Alternative, AlternativeGroup, applyAlternative, budgetLines, BudgetSummary, buildDays, convert, CurrencyCode, DEFAULT_RATES, Destination, diffDays, emptyScenario, ExchangeRates, findConflicts, ID, ISODate, ItineraryItem, migrateTripZones, Money, moveItem, Payment, pendingPayments, removeDestination, Reservation, ReservationTargetType, resolveConflicts, Scenario, shiftScenario, Stay, STAY_EVENT_MINUTES, stayEvents, summarize, timeToMinutes, today, Trip, TripStatus, uid, withDestinationZone, withInferredArrival, withZones } from '@atlas/domain';
 import { ToastService } from '../core/toast.service';
 
 export interface NewTripDraft {
@@ -96,6 +63,8 @@ export class AtlasStore {
   readonly loaded = computed(() => this._status() === 'ready');
   /** Some changes could not be saved yet (see retrySave). */
   readonly saveFailed = this.sync.failed;
+  /** Text for that error: the API's reason when the app already has words for it. */
+  readonly saveFailedKey = computed(() => SAVE_ERROR_KEYS[apiErrorCode(this.sync.lastError()) ?? ''] ?? 'shared.store.saveFailed');
   readonly rates = this._rates.asReadonly();
 
   readonly trips = computed(() =>
@@ -366,9 +335,14 @@ export class AtlasStore {
     });
   }
 
-  deleteTrip(tripId: ID): void {
+  /**
+   * Deletes a trip with everything in it. If it holds bookings, the caller must
+   * pass `removeReservations` (an explicit user choice) or nothing happens.
+   */
+  deleteTrip(tripId: ID, opts: { removeReservations?: boolean } = {}): boolean {
     const trip = this.tripById(tripId);
-    if (!trip) return; // not one of the signed-in user's trips
+    if (!trip) return false; // not one of the signed-in user's trips
+    if (trip.reservations.length && !opts.removeReservations) return false;
     this._trips.update((t) => t.filter((x) => x.id !== tripId));
     this.persist(trip, null);
     if (this._currentTripId() === tripId) {
@@ -376,6 +350,7 @@ export class AtlasStore {
       this.saveSettings();
     }
     this.toast.show(t('shared.store.tripDeleted', { name: trip.name }));
+    return true;
   }
 
   /** Puts back a snapshot taken before a change (powers "Undo" toasts). */
@@ -426,13 +401,22 @@ export class AtlasStore {
     this.toast.show(t('shared.store.scenarioCreated', { name }));
   }
 
-  duplicateScenario(scenarioId: ID, name?: string): void {
-    this.mutateCurrent((trip) => {
-      const source = trip.scenarios.find((s) => s.id === scenarioId);
-      if (!source) return trip;
-      const copy = duplicateScenario(source, name?.trim() || t('shared.scenarioForm.copyName', { name: source.name }));
-      return { ...trip, scenarios: [...trip.scenarios, copy], activeScenarioId: copy.id };
-    });
+  /**
+   * Copies a scenario (duplicateScenario from @atlas/domain: new ids, never
+   * bookings or payments). The repository stores the copy (with the API, in one
+   * request: POST …/duplicate) after the writes already waiting; then it is
+   * added to the trip and becomes the active scenario.
+   */
+  async duplicateScenario(scenarioId: ID, name?: string): Promise<void> {
+    const trip = this.currentTrip();
+    const source = trip?.scenarios.find((s) => s.id === scenarioId);
+    if (!trip || !source) return;
+    const copy = await this.sync.duplicateScenario(trip.id, scenarioId, name?.trim() || t('shared.scenarioForm.copyName', { name: source.name }));
+    const before = this.tripById(trip.id);
+    if (!before) return; // signed out or deleted meanwhile
+    const after: Trip = { ...before, scenarios: [...before.scenarios, copy], activeScenarioId: copy.id, updatedAt: new Date().toISOString() };
+    this._trips.update((trips) => trips.map((x) => (x.id === after.id ? after : x)));
+    if (this.userId && after.ownerId === this.userId) this.sync.saveTrip(before, after, copy.id);
     this.toast.show(t('shared.store.scenarioDuplicated'));
   }
 
@@ -696,8 +680,25 @@ export class AtlasStore {
     }));
   }
 
-  removeAlternativeGroup(groupId: ID): void {
-    this.mutateScenario((s) => ({ ...s, alternativeGroups: s.alternativeGroups.filter((g) => g.id !== groupId) }));
+  /**
+   * Removes a comparison. If a booking points at one of its options, the caller
+   * must pass `removeReservations` (an explicit user choice, as the API asks)
+   * and the booking record goes with its payments; otherwise nothing happens.
+   */
+  removeAlternativeGroup(groupId: ID, opts: { removeReservations?: boolean } = {}): boolean {
+    const trip = this.currentTrip();
+    const group = this.activeScenario()?.alternativeGroups.find((g) => g.id === groupId);
+    if (!trip || !group) return false;
+    const options = new Set(group.alternatives.map((a) => a.id));
+    const booked = new Set(trip.reservations.filter((r) => r.scenarioId === trip.activeScenarioId && r.alternativeId && options.has(r.alternativeId)).map((r) => r.id));
+    if (booked.size && !opts.removeReservations) return false;
+    this.mutateCurrent((t) => ({
+      ...t,
+      reservations: t.reservations.filter((r) => !booked.has(r.id)),
+      payments: t.payments.filter((p) => !booked.has(p.reservationId)),
+      scenarios: t.scenarios.map((s) => (s.id === t.activeScenarioId ? { ...s, alternativeGroups: s.alternativeGroups.filter((g) => g.id !== groupId) } : s)),
+    }));
+    return true;
   }
 
   // ------------------------------------------------------------------ reservations & payments
@@ -815,6 +816,13 @@ export class AtlasStore {
     this.toast.show(t('shared.store.demoRestored'));
   }
 }
+
+/** API error codes (backend/README.md) that already have a text in the app. */
+const SAVE_ERROR_KEYS: Record<string, string> = {
+  optionLocked: 'shared.store.optionLocked',
+  lastScenario: 'shared.store.needsScenario',
+  notSignedIn: 'auth.errors.notSignedIn',
+};
 
 function addDaysClamped(date: ISODate, days: number, max: ISODate): ISODate {
   const iso = addDays(date, days);

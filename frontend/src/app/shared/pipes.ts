@@ -1,8 +1,6 @@
 import { Pipe, PipeTransform } from '@angular/core';
 import { plural, PluralKey } from '../core/i18n/plural';
-import { compactRange, formatDate, formatPercent, formatTime, longDayLabel, rangeLabel, sentenceDayLabel, shortDayLabel } from '../domain/dates';
-import { CurrencyCode, ISODate } from '../domain/models';
-import { formatMoney } from '../domain/money';
+import { compactRange, CurrencyCode, formatDate, formatMoney, formatPercent, formatTime, ISODate, longDayLabel, rangeLabel, sentenceDayLabel, shortDayLabel } from '@atlas/domain';
 
 /**
  * Formatting pipes follow the active language (core/i18n/locale.ts), so they are

@@ -1,6 +1,5 @@
-import { ExpenseCategory, GeoPoint, ItineraryItem, Trip } from '../domain/models';
+import { ExpenseCategory, GeoPoint, ItineraryItem, Trip, visitedDestinations } from '@atlas/domain';
 import type { MapMarker } from '../map/trip-map.component';
-import { visitedDestinations } from '../domain/scenario';
 import { IconName } from './icon.component';
 
 export function itemIcon(item: Pick<ItineraryItem, 'type' | 'transportMode'>): IconName {

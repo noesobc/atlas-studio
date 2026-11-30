@@ -2,8 +2,7 @@ import { t } from '../../core/i18n/locale';
 import { plural } from '../../core/i18n/plural';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { CATEGORY_LABELS, Destination, ID, ItineraryItem, Reservation, Scenario, Stay } from '../../domain/models';
-import { convert, formatMoney } from '../../domain/money';
+import { CATEGORY_LABELS, convert, Destination, formatMoney, ID, ItineraryItem, Reservation, Scenario, Stay } from '@atlas/domain';
 import { DialogService } from '../../shared/dialog/dialog.service';
 import { AtlasStore } from '../../state/atlas.store';
 import { BookingData, BookingDialog } from './booking.dialog';
@@ -15,7 +14,7 @@ import { StayFormData, StayFormDialog } from './stay-form.dialog';
 /**
  * Opens planning dialogs and confirmations; shared by Studio, Calendar, Budget and Scenarios.
  * Anything that would drop a booking record asks with an explicitly labelled
- * "…y registro de reserva" button; the store refuses to do it otherwise. Atlas
+ * "… and booking record" button; the store refuses to do it otherwise. Atlas
  * never talks to providers, so the wording never promises a real cancellation.
  */
 @Injectable({ providedIn: 'root' })

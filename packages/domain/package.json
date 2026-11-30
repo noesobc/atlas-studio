@@ -1,0 +1,18 @@
+{
+  "name": "@atlas/domain",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Atlas Studio entities and business rules, shared by the frontend and the API.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@photostructure/tz-lookup": "^11.7.0",
+    "luxon": "^3.7.2"
+  },
+  "devDependencies": {
+    "@types/luxon": "^3.7.1"
+  }
+}

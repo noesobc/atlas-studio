@@ -1,26 +1,46 @@
 # Atlas Studio
 
-- `frontend/`: app Angular (todos los comandos npm se ejecutan dentro de esta carpeta).
-- `backend/`: API, aún sin implementar (ver abajo).
+## Language
 
-## Backend (decidido, pendiente de implementar)
+- Everything committed to Git is in English: files, documentation, diagrams, code comments and commit messages.
+- Exceptions: the app's translation files (`frontend/src/assets/i18n/es.json`, `ro.json`), tests that check those translations, and data that must match text already stored by users (e.g. the legacy sample names in `frontend/src/app/data/seed.ts`).
+- Talk to the user in Spanish.
 
-- **Stack:** NestJS + Prisma + SQL Server, con Swagger (OpenAPI) para documentar y probar la API. Todo en TypeScript; reutilizar las reglas y pruebas de `frontend/src/app/domain/` en el servidor.
-- Los repositorios de `frontend/src/app/data/repositories.ts` se implementarán por HTTP contra esa API.
-- **Almacenamiento por cuenta:**
-  - Cuenta demo: sigue usando IndexedDB y el seed, solo en el build de desarrollo, como ahora.
-  - Resto de cuentas: todo se lee y se guarda en SQL Server vía la API; nada en IndexedDB.
-  - La implementación de los repositorios se elige al iniciar sesión según la cuenta, no fija en `frontend/src/app/app.config.ts`.
-- En producción no existe la cuenta demo, así que solo se usa la API.
+## Repository
 
-### Paso 1: elegir los repositorios por cuenta (frontend)
+- npm workspace: run `npm install` once in the root; each app's scripts run inside its own folder.
+- Setup from scratch (SQL Server login and TCP, `backend/.env`, migrations, both apps, tests): `docs/getting-started.md`. Keep it in step with the READMEs when setup changes.
+- Secrets live only in `backend/.env` (ignored by git); `backend/.env.example` lists every variable the code reads, with placeholders.
+- `frontend/`: Angular app (`npm start`, `npm test`). Needs the API running for every account except the local demo.
+- `backend/`: NestJS API (`npm run start:dev`).
+  - Phase 1 done: structure, Prisma, Swagger at /api/docs and GET /api/health.
+  - Phase 2 done: schema and initial migration (`backend/prisma/`, diagram in `docs/diagrams/er.md`). Cascades only along composition; every other reference is a NO ACTION foreign key.
+  - Phase 3 done: JWT auth (register, login, me; global guard, @Public() opts out) and /users/me (profile, password, deactivate, delete, preferences). Errors carry a stable `code` matching the frontend's `auth.errors.*`.
+  - e2e tests: `npm run test:e2e` in `backend/`, only against a `*_Test` database (AtlasStudio_Test).
+  - Phase 4 done: /api/trips, /scenarios, /plans and /expenses, mirroring the frontend repositories; ownership (404 otherwise), the booking rules of @atlas/domain (removeBookings=true to delete bookings, locked booked option, duplicate via POST …/duplicate without bookings), dependents deleted first inside one transaction. Changing the password ends older sessions (User.passwordChangedAt vs token iat).
+  - Records can only point at what is already saved; the frontend's `TripSync` orders its writes for that (backend/README.md, "Write order for clients").
+  - The dev database may contain `sysdiagrams` (SSMS): never accept `prisma migrate dev`'s reset; use `migrate diff` + `migrate deploy`.
+- `packages/domain/` (`@atlas/domain`): shared entities and rules.
+  - The frontend compiles `src/` (path alias in `frontend/tsconfig.json`); the backend uses `dist/` (CommonJS).
+  - Texts and locale come in through `configureDomainI18n`; the frontend plugs in Transloco in `core/i18n/locale.ts`.
 
-Hoy los repositorios se registran una sola vez en `provideIndexedDbRepositories()` y se guardan al crearse (`TripSync`, `AccountDangerDialog`, `LocalAuthService`), y `AuthService` está fijado a `LocalAuthService`. Antes de escribir el backend:
+## Backend (decided; phases 1 to 5 implemented)
 
-1. **Selector de repositorios:** un servicio guarda el juego activo (local o API) y lo cambia al iniciar o cerrar sesión. `TripSync` y el diálogo le piden el repositorio en cada llamada en vez de guardarlo al crearse. Las interfaces de `frontend/src/app/data/repositories.ts` no cambian.
-2. **Escrituras pendientes ligadas a su cuenta:** cada escritura de la cola de `TripSync` recuerda a qué almacenamiento iba, para que las fallidas no acaben en la cuenta siguiente tras cerrar sesión.
-3. **`AuthService` que reparte:** en desarrollo, `demo@atlas.studio` va a `LocalAuthService`; todo lo demás, a una implementación HTTP. La sesión guardada incluye de qué tipo es, para restaurarla con la implementación correcta.
-4. **IndexedDB solo en desarrollo:** el almacenamiento local se registra desde `frontend/src/environments/environment.development.ts`, como la demo, para que producción solo use la API y no lleve código de IndexedDB. `frontend/scripts/check-bundle-demo.mjs` lo comprueba con una marca más.
-5. **Borrado de cuenta en el servidor:** con la API, eliminar la cuenta borra sus viajes y preferencias en el servidor; el diálogo solo los borra en el navegador para la cuenta local.
+- **Stack:** NestJS + Prisma + SQL Server, with Swagger (OpenAPI) to document and try the API. All TypeScript; reuse the rules and tests of `packages/domain/` on the server.
+- **Storage per account:**
+  - Demo account: IndexedDB and the seed, only in the development build.
+  - Every other account: everything is read and saved in SQL Server through the API; nothing in IndexedDB.
+  - The repository implementation is chosen at sign-in depending on the account.
+- Production has no demo account and no local storage, so only the API is used (`/api` on the same origin).
 
-Las pruebas siguen registrando el almacenamiento local, como ahora.
+### Phase 5 (done): the frontend on the API
+
+- **Repository selector:** `RepositorySelector` (`frontend/src/app/data/repository-selector.ts`) returns the set of the signed-in account (`AuthService.storage`): `API_REPOSITORIES` (`data/http.repositories.ts`) or `LOCAL_REPOSITORIES` (IndexedDB). `TripSync` and the account dialog ask it on every call.
+- **Pending writes tied to their account:** each write in the `TripSync` queue keeps the repository set it was made for.
+- **`AccountAuthService`** dispatches: in development, `demo@atlas.studio` goes to `LocalAuthService` (`LOCAL_AUTH`); everything else to `HttpAuthService`. The saved session records its kind (`atlas.session.storage`). The token lives in `TokenStore`; `apiInterceptor` sends it and signs out on `401 notSignedIn`.
+- **IndexedDB only in development:** `environment.development.ts` imports `data/local.ts` (IndexedDB repositories and local accounts) like the demo; `frontend/scripts/check-bundle-demo.mjs` checks production has none of it.
+- **Account deletion:** the API deletes trips and preferences; the dialog only deletes them in the browser for the local account.
+- **Write order:** `tripChanges` writes records after what they point at (bookings of new targets in a second trip save, comparisons of new plans in a second scenario save). Duplicating a scenario goes through the queue to `ScenariosRepository.duplicate` (`POST …/duplicate` on the API).
+- **Booking confirmations** match the API: deleting a trip with bookings sends `removeBookings=true` only after the dialog; removing a comparison with a booked option needs `removeReservations`.
+
+Unit tests register local storage (`provideIndexedDbRepositories()`) and `LocalAuthService`; `data/api.spec.ts` covers the HTTP side with `HttpTestingController`.

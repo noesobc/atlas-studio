@@ -1,22 +1,4 @@
-import { uid } from '../domain/ids';
-import { migrateTripZones } from '../domain/timezones';
-import {
-  Alternative,
-  AlternativeGroup,
-  CurrencyCode,
-  Destination,
-  ISODate,
-  ItemType,
-  ItineraryItem,
-  Payment,
-  Place,
-  Reservation,
-  Scenario,
-  Stay,
-  Task,
-  TransportMode,
-  Trip,
-} from '../domain/models';
+import { Alternative, AlternativeGroup, CurrencyCode, Destination, ISODate, ItemType, ItineraryItem, migrateTripZones, Payment, Place, Reservation, Scenario, Stay, Task, TransportMode, Trip, uid } from '@atlas/domain';
 
 /** Sample data loaded on first run so every module has something to show. */
 

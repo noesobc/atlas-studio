@@ -4,7 +4,7 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import en from '../../assets/i18n/en.json';
 import { AuthService } from '../core/auth/auth.service';
 import { LocalAuthService } from '../core/auth/local-auth.service';
-import type { ItineraryItem, Payment, Trip } from '../domain/models';
+import type { ItineraryItem, Payment, Trip } from '@atlas/domain';
 import { AtlasStore } from '../state/atlas.store';
 import { tripChanges, TripSync, WriteOp } from '../state/trip-sync';
 import { closeDb } from './indexed-db';
@@ -117,11 +117,44 @@ describe('tripChanges', () => {
 
   it('creates everything for a new trip and deletes the whole trip at once', () => {
     const create = tripChanges(null, trip);
-    expect(create[0]).toEqual({ type: 'saveTrip', trip: tripRecord(trip) });
-    expect(create.filter((o) => o.type === 'saveScenario')).toHaveLength(trip.scenarios.length);
+    expect(trip.reservations.length).toBeGreaterThan(0);
+    // The trip goes first without bookings (their plans and stays are not stored yet), and again at the end with them.
+    expect(create[0]).toEqual({ type: 'saveTrip', trip: { ...tripRecord(trip), reservations: [] } });
+    const lastTripSave = create.map((o) => o.type).lastIndexOf('saveTrip');
+    expect(create[lastTripSave]).toEqual({ type: 'saveTrip', trip: tripRecord(trip) });
+    expect(create.findIndex((o) => o.type === 'saveExpense')).toBeGreaterThan(lastTripSave);
     expect(create.filter((o) => o.type === 'savePlan')).toHaveLength(trip.scenarios.reduce((n, s) => n + s.items.length, 0));
     expect(create.filter((o) => o.type === 'saveExpense')).toHaveLength(trip.payments.length);
-    expect(tripChanges(trip, null)).toEqual([{ type: 'deleteTrip', tripId: trip.id }]);
+    expect(tripChanges(trip, null)).toEqual([{ type: 'deleteTrip', tripId: trip.id, removeBookings: true }]);
+    expect(tripChanges({ ...trip, reservations: [] }, null)).toEqual([{ type: 'deleteTrip', tripId: trip.id, removeBookings: false }]);
+  });
+
+  it('writes every record after what it points at', () => {
+    const create = tripChanges(null, trip);
+    const saved = new Set<string>();
+    for (const op of create) {
+      if (op.type === 'saveTrip') {
+        for (const r of op.trip.reservations) expect(saved.has(r.targetId), `booking ${r.id} before ${r.targetId}`).toBe(true);
+      } else if (op.type === 'saveScenario') {
+        for (const s of op.scenario.stays) saved.add(s.id);
+        for (const g of op.scenario.alternativeGroups) {
+          if (g.kind !== 'stay') expect(saved.has(g.targetId), `comparison ${g.id} before plan ${g.targetId}`).toBe(true);
+          for (const a of g.alternatives) saved.add(a.id);
+        }
+      } else if (op.type === 'savePlan') {
+        saved.add(op.plan.id);
+      }
+    }
+    // Each scenario with comparisons of plans is sent twice: before its plans without them, after with them.
+    const scenarioSaves = create.filter((o) => o.type === 'saveScenario');
+    const withPlanComparisons = trip.scenarios.filter((s) => s.alternativeGroups.some((g) => g.kind !== 'stay')).length;
+    expect(scenarioSaves).toHaveLength(trip.scenarios.length + withPlanComparisons);
+  });
+
+  it('leaves out a scenario the repository already stored (a duplicate)', () => {
+    const copy = { ...scenario, id: 'copy' };
+    const after = { ...trip, updatedAt: 'later', activeScenarioId: 'copy', scenarios: [...trip.scenarios, copy] };
+    expect(types(tripChanges(trip, after, 'copy'))).toEqual(['saveTrip']);
   });
 
   it('sends only the plan that changed', () => {
@@ -172,7 +205,7 @@ describe('TripSync write queue', () => {
     };
     configure([{ provide: TripsRepository, useValue: flaky }]);
     const sync = TestBed.inject(TripSync);
-    const trip: Trip = { ...sample(), scenarios: [], payments: [] };
+    const trip: Trip = { ...sample(), scenarios: [], payments: [], reservations: [] };
 
     sync.saveTrip(null, trip);
     sync.saveTrip(trip, { ...trip, name: 'Second' });

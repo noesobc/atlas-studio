@@ -4,10 +4,7 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject, Signal, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { GeoResult } from '../../core/geocoding.service';
-import { addDays, formatDate } from '../../domain/dates';
-import { CurrencyCode, ID, ISODate, ITEM_TYPE_LABELS, ItemType, ItineraryItem, Place, TRANSPORT_MODE_LABELS, TransportMode } from '../../domain/models';
-import { CURRENCIES, formatMoney } from '../../domain/money';
-import { arrivalDayMismatch, formatMinutes, inferArrivalDate, realMinutes, zoneAt, zoneShortName } from '../../domain/timezones';
+import { addDays, arrivalDayMismatch, CURRENCIES, CurrencyCode, formatDate, formatMinutes, formatMoney, ID, inferArrivalDate, ISODate, ITEM_TYPE_LABELS, ItemType, ItineraryItem, Place, realMinutes, TRANSPORT_MODE_LABELS, TransportMode, zoneAt, zoneShortName } from '@atlas/domain';
 import { DirtyAware } from '../../shared/dialog/close-guard';
 import { ModalComponent } from '../../shared/dialog/modal.component';
 import { IconComponent } from '../../shared/icon.component';
@@ -29,7 +26,7 @@ export interface ItemFormData {
 /**
  * Arrival must follow departure in real time: each time is local to its place,
  * so a dated item is compared through its zones (15:45 in San José → 10:30 next
- * day in Zúrich is fine). Without a date it falls back to plain clock order.
+ * day in Zurich is fine). Without a date it falls back to plain clock order.
  */
 type ZonePair = { start?: string; end?: string };
 

@@ -12,6 +12,10 @@ export function initialQueryParams(): (name: string) => string | null {
 /**
  * Mirrors view state into the URL so it survives reloads and can be shared.
  * `null`/`undefined` values are dropped to keep URLs short. Call in an injection context.
+ *
+ * It never navigates while another navigation is under way (e.g. to the sign-in
+ * screen after signing out), which it would cancel, nor when the URL already
+ * has those values.
  */
 export function syncQueryParams(source: () => Record<string, QueryValue>): void {
   const router = inject(Router);
@@ -19,6 +23,11 @@ export function syncQueryParams(source: () => Record<string, QueryValue>): void 
   effect(() => {
     const raw = source();
     const queryParams = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, v === '' || v === undefined ? null : v]));
-    untracked(() => void router.navigate([], { relativeTo: route, queryParams, queryParamsHandling: 'merge', replaceUrl: true }));
+    untracked(() => {
+      if (router.currentNavigation()) return;
+      const current = route.snapshot.queryParamMap;
+      if (Object.entries(queryParams).every(([k, v]) => current.get(k) === (v === null ? null : String(v)))) return;
+      void router.navigate([], { relativeTo: route, queryParams, queryParamsHandling: 'merge', replaceUrl: true });
+    });
   });
 }

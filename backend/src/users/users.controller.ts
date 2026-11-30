@@ -1,0 +1,77 @@
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Patch, Post, Put } from '@nestjs/common';
+import { ApiBearerAuth, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { CurrentUser } from '../auth/current-user.decorator';
+import { TokenDto } from '../auth/dto/auth-response.dto';
+import { ApiErrorResponse } from '../common/api-error';
+import type { User } from '../generated/prisma/client';
+import { ChangePasswordDto, PasswordConfirmationDto, UpdateProfileDto } from './dto/account.dto';
+import { PreferencesDto } from './dto/preferences.dto';
+import { toUserDto, UserDto } from './dto/user.dto';
+import { UsersService } from './users.service';
+
+@ApiTags('users')
+@ApiBearerAuth()
+@ApiErrorResponse(HttpStatus.UNAUTHORIZED, 'notSignedIn')
+@Controller('users/me')
+export class UsersController {
+  constructor(private readonly users: UsersService) {}
+
+  @Get()
+  @ApiOperation({ summary: 'Your profile' })
+  @ApiOkResponse({ type: UserDto })
+  profile(@CurrentUser() user: User): UserDto {
+    return toUserDto(user);
+  }
+
+  @Patch()
+  @ApiOperation({ summary: 'Edits your name, email or photo (only the fields sent)' })
+  @ApiOkResponse({ type: UserDto })
+  @ApiErrorResponse(HttpStatus.BAD_REQUEST, 'nameRequired', 'invalidEmail', 'validation')
+  @ApiErrorResponse(HttpStatus.CONFLICT, 'emailTaken')
+  updateProfile(@CurrentUser() user: User, @Body() dto: UpdateProfileDto): Promise<UserDto> {
+    return this.users.updateProfile(user, dto);
+  }
+
+  @Put('password')
+  @ApiOperation({ summary: 'Changes your password (asks for the current one); tokens issued before stop working' })
+  @ApiOkResponse({ type: TokenDto, description: 'A new access token to keep this session.' })
+  @ApiErrorResponse(HttpStatus.BAD_REQUEST, 'weakPassword', 'validation')
+  @ApiErrorResponse(HttpStatus.FORBIDDEN, 'wrongPassword')
+  changePassword(@CurrentUser() user: User, @Body() dto: ChangePasswordDto): Promise<TokenDto> {
+    return this.users.changePassword(user, dto);
+  }
+
+  @Post('deactivate')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Deactivates your account until you sign in again (asks for the password)' })
+  @ApiNoContentResponse({ description: 'Deactivated; the token stops working.' })
+  @ApiErrorResponse(HttpStatus.FORBIDDEN, 'wrongPassword')
+  deactivate(@CurrentUser() user: User, @Body() dto: PasswordConfirmationDto): Promise<void> {
+    return this.users.deactivate(user, dto.password);
+  }
+
+  @Delete()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Deletes your account and all your trips (asks for the password)' })
+  @ApiNoContentResponse({ description: 'Deleted, with your preferences and trips.' })
+  @ApiErrorResponse(HttpStatus.FORBIDDEN, 'wrongPassword')
+  delete(@CurrentUser() user: User, @Body() dto: PasswordConfirmationDto): Promise<void> {
+    return this.users.delete(user, dto.password);
+  }
+
+  @Get('preferences')
+  @ApiOperation({ summary: 'Your preferences (defaults until you save them)' })
+  @ApiOkResponse({ type: PreferencesDto })
+  preferences(@CurrentUser() user: User): Promise<PreferencesDto> {
+    return this.users.preferences(user);
+  }
+
+  @Put('preferences')
+  @ApiOperation({ summary: 'Saves your preferences' })
+  @ApiOkResponse({ type: PreferencesDto })
+  @ApiErrorResponse(HttpStatus.BAD_REQUEST, 'validation')
+  @ApiErrorResponse(HttpStatus.NOT_FOUND, 'tripNotFound')
+  savePreferences(@CurrentUser() user: User, @Body() dto: PreferencesDto): Promise<PreferencesDto> {
+    return this.users.savePreferences(user, dto);
+  }
+}

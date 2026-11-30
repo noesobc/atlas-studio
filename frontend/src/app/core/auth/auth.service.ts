@@ -38,24 +38,21 @@ export class AuthError extends Error {
   }
 }
 
-export const MIN_PASSWORD_LENGTH = 8;
-
-export function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
-}
-
-export function isValidEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizeEmail(email));
-}
+// Account rules shared with the API.
+export { isValidEmail, MIN_PASSWORD_LENGTH, normalizeEmail } from '@atlas/domain';
 
 /**
  * Authentication contract. Components and guards depend only on this class
- * (it is the DI token): the local IndexedDB implementation can be swapped for
- * one backed by HTTP calls in app.config.ts without touching them.
+ * (it is the DI token). The app provides AccountAuthService, which sends the
+ * demo account to LocalAuthService (development builds) and every other
+ * account to HttpAuthService (the API).
  */
 export abstract class AuthService {
   /** The signed-in user, or null. */
   abstract readonly user: Signal<User | null>;
+
+  /** Where the signed-in user's data lives (null when signed out). */
+  abstract readonly storage: Signal<'local' | 'api' | null>;
 
   /** Restores the session (called once before the first navigation). */
   abstract init(): Promise<void>;

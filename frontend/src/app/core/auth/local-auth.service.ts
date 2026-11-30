@@ -1,16 +1,16 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { UserRecord, UsersRepository } from '../../data/repositories';
-import { uid } from '../../domain/ids';
+import { uid } from '@atlas/domain';
 import { AuthError, AuthService, isValidEmail, LoginResult, MIN_PASSWORD_LENGTH, normalizeEmail, ProfilePatch, RegisterData, User } from './auth.service';
 import { hashPassword, verifyPassword } from './password';
 
 const SESSION_KEY = 'atlas.session';
 
 /**
- * Accounts checked in the browser until there is a backend: passwords are
+ * Accounts checked in the browser, for the demo account of development builds
+ * (AccountAuthService sends every other account to the API): passwords are
  * hashed here and accounts are read and written through UsersRepository. The
- * session is the signed-in user id in localStorage. (With a backend, an HTTP
- * AuthService replaces this class and the server does the checks.)
+ * session is the signed-in user id in localStorage.
  */
 @Injectable()
 export class LocalAuthService extends AuthService {
@@ -20,6 +20,7 @@ export class LocalAuthService extends AuthService {
 
   private readonly _user = signal<User | null>(null);
   readonly user = this._user.asReadonly();
+  readonly storage = computed(() => (this._user() ? ('local' as const) : null));
 
   async init(): Promise<void> {
     const id = this.readSession();

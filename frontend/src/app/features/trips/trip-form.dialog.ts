@@ -5,9 +5,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { GeoResult } from '../../core/geocoding.service';
 import { compressCoverImage, CoverImageError, ImageError } from '../../core/image';
-import { addDays, diffDays, today } from '../../domain/dates';
-import { CurrencyCode, Trip, TripStatus } from '../../domain/models';
-import { CURRENCIES } from '../../domain/money';
+import { addDays, CURRENCIES, CurrencyCode, diffDays, today, Trip, TripStatus } from '@atlas/domain';
 import { DirtyAware } from '../../shared/dialog/close-guard';
 import { ModalComponent } from '../../shared/dialog/modal.component';
 import { IconComponent } from '../../shared/icon.component';

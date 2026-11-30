@@ -1,9 +1,6 @@
 import { t } from '../../core/i18n/locale';
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
-import { stayNights } from '../../domain/budget';
-import { formatTime, today } from '../../domain/dates';
-import { GeoPoint, ID, ItineraryItem, Stay } from '../../domain/models';
-import { endsOnLaterDay, itemsForDate, stayEvents } from '../../domain/scenario';
+import { endsOnLaterDay, formatTime, GeoPoint, ID, itemsForDate, ItineraryItem, Stay, stayEvents, stayNights, today } from '@atlas/domain';
 import { MapMarker } from '../../map/trip-map.component';
 import { AtlasStore } from '../../state/atlas.store';
 

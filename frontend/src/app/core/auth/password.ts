@@ -1,21 +1,11 @@
 /**
  * Password hashing with PBKDF2-HMAC-SHA256 (Web Crypto). Only the derived key,
- * its random salt and the parameters are stored, never the password.
+ * its random salt and the parameters are stored, never the password. The
+ * format and parameters are shared with the API (@atlas/domain).
  */
+import { PasswordHash, PBKDF2_ITERATIONS, PBKDF2_KEY_BYTES, PBKDF2_SALT_BYTES } from '@atlas/domain';
 
-export interface PasswordHash {
-  algorithm: 'PBKDF2-SHA256';
-  iterations: number;
-  /** base64 */
-  salt: string;
-  /** base64, 32 bytes */
-  hash: string;
-}
-
-/** OWASP's recommendation for PBKDF2-HMAC-SHA256. */
-export const PBKDF2_ITERATIONS = 600_000;
-const SALT_BYTES = 16;
-const KEY_BITS = 256;
+export { type PasswordHash, PBKDF2_ITERATIONS } from '@atlas/domain';
 
 function toBase64(bytes: Uint8Array): string {
   let s = '';
@@ -29,12 +19,12 @@ function fromBase64(b64: string): Uint8Array {
 
 async function derive(password: string, salt: Uint8Array, iterations: number): Promise<Uint8Array> {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: salt as BufferSource, iterations }, key, KEY_BITS);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: salt as BufferSource, iterations }, key, PBKDF2_KEY_BYTES * 8);
   return new Uint8Array(bits);
 }
 
 export async function hashPassword(password: string, iterations = PBKDF2_ITERATIONS): Promise<PasswordHash> {
-  const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
+  const salt = crypto.getRandomValues(new Uint8Array(PBKDF2_SALT_BYTES));
   const hash = await derive(password, salt, iterations);
   return { algorithm: 'PBKDF2-SHA256', iterations, salt: toBase64(salt), hash: toBase64(hash) };
 }

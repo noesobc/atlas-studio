@@ -1,9 +1,7 @@
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { BudgetLine, LINE_STATUS_LABELS, LineStatus } from '../../domain/budget';
-import { diffDays } from '../../domain/dates';
-import { CATEGORY_LABELS, CATEGORY_ORDER, ExpenseCategory } from '../../domain/models';
+import { BudgetLine, CATEGORY_LABELS, CATEGORY_ORDER, diffDays, ExpenseCategory, LINE_STATUS_LABELS, LineStatus } from '@atlas/domain';
 import { DialogService } from '../../shared/dialog/dialog.service';
 import { CurrencyDialog } from './currency.dialog';
 import { ClickOutsideDirective } from '../../shared/click-outside.directive';

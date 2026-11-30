@@ -1,0 +1,218 @@
+import { plural, t, translatedLabels } from './i18n';
+import { compactRange, diffDays, formatDate } from './dates';
+import { convert, ExchangeRates } from './money';
+import {
+  CATEGORY_ORDER,
+  ExpenseCategory,
+  ID,
+  ISODate,
+  ItineraryItem,
+  Money,
+  Payment,
+  Reservation,
+  Scenario,
+  Stay,
+  Trip,
+} from './models';
+
+export type LineStatus = 'estimated' | 'reserved' | 'paid';
+
+export const LINE_STATUS_LABELS = translatedLabels<LineStatus>('shared.lineStatus', ['estimated', 'reserved', 'paid']);
+
+/** A single cost line of a scenario: one stay or one itinerary item. */
+export interface BudgetLine {
+  targetType: 'item' | 'stay';
+  targetId: ID;
+  title: string;
+  category: ExpenseCategory;
+  date?: ISODate;
+  dateLabel: string;
+  unit: Money;
+  quantity: number;
+  quantityLabel: string;
+  /** What the line costs: the confirmed amount once booked, otherwise the estimate (own currency). */
+  total: Money;
+  /** `total` converted to the trip currency. */
+  totalBase: number;
+  /** Plan estimate (unit × quantity) in the trip currency; differs from totalBase only when booked. */
+  estimateBase: number;
+  status: LineStatus;
+  reservation?: Reservation;
+  /** Paid amount (trip currency). */
+  paidBase: number;
+}
+
+export interface BudgetSummary {
+  target: number;
+  total: number;
+  byCategory: Record<ExpenseCategory, number>;
+  /** Sum of reservations for this scenario. */
+  confirmed: number;
+  /** Paid towards this scenario's reservations. */
+  paid: number;
+  /** Confirmed but not yet paid. */
+  pendingConfirmed: number;
+  /** Estimated cost of lines with no reservation. */
+  unconfirmed: number;
+  available: number;
+  perPerson: number;
+  usage: number;
+}
+
+export function stayNights(stay: Pick<Stay, 'checkIn' | 'checkOut'>): number {
+  return Math.max(0, diffDays(stay.checkIn, stay.checkOut));
+}
+
+export function stayTotal(stay: Stay): Money {
+  return { amount: stay.nightlyRate.amount * stayNights(stay), currency: stay.nightlyRate.currency };
+}
+
+export function itemTotal(item: ItineraryItem): Money {
+  return { amount: item.cost.amount * (item.quantity || 1), currency: item.cost.currency };
+}
+
+export function itemCategory(item: ItineraryItem): ExpenseCategory {
+  return item.type;
+}
+
+function paidFor(reservationId: ID, payments: Payment[], trip: Trip, rates: ExchangeRates): number {
+  return payments
+    .filter((p) => p.reservationId === reservationId && p.paidAt)
+    .reduce((sum, p) => sum + convert(p.amount, trip.currency, rates), 0);
+}
+
+export function findReservation(trip: Trip, scenarioId: ID, targetId: ID): Reservation | undefined {
+  return trip.reservations.find((r) => r.scenarioId === scenarioId && r.targetId === targetId);
+}
+
+export function budgetLines(trip: Trip, scenario: Scenario, rates: ExchangeRates): BudgetLine[] {
+  const lines: BudgetLine[] = [];
+
+  const withStatus = (base: Omit<BudgetLine, 'status' | 'reservation' | 'paidBase' | 'estimateBase'>): BudgetLine => {
+    const reservation = findReservation(trip, scenario.id, base.targetId);
+    if (!reservation) return { ...base, estimateBase: base.totalBase, status: 'estimated', paidBase: 0 };
+    const paidBase = paidFor(reservation.id, trip.payments, trip, rates);
+    const reservedBase = convert(reservation.amount, trip.currency, rates);
+    // Once booked, the trip costs what was confirmed. Later edits to the plan
+    // (price, chosen alternative) only change the estimate, never the commitment.
+    return {
+      ...base,
+      total: reservation.amount,
+      totalBase: reservedBase,
+      estimateBase: base.totalBase,
+      reservation,
+      paidBase,
+      status: paidBase >= reservedBase - 0.5 ? 'paid' : 'reserved',
+    };
+  };
+
+  for (const stay of scenario.stays) {
+    const nights = stayNights(stay);
+    const total = stayTotal(stay);
+    lines.push(
+      withStatus({
+        targetType: 'stay',
+        targetId: stay.id,
+        title: stay.name,
+        category: 'stay',
+        date: stay.checkIn,
+        dateLabel: `${compactRange(stay.checkIn, stay.checkOut)}`,
+        unit: stay.nightlyRate,
+        quantity: nights,
+        quantityLabel: plural(nights, 'night'),
+        total,
+        totalBase: convert(total, trip.currency, rates),
+      }),
+    );
+  }
+
+  for (const item of scenario.items) {
+    const total = itemTotal(item);
+    lines.push(
+      withStatus({
+        targetType: 'item',
+        targetId: item.id,
+        title: item.title,
+        category: itemCategory(item),
+        date: item.date,
+        dateLabel: !item.date ? t('shared.noDate') : item.endDate && item.endDate > item.date ? compactRange(item.date, item.endDate) : formatDate(item.date, { day: 'numeric', month: 'short', year: 'numeric' }),
+        unit: item.cost,
+        quantity: item.quantity || 1,
+        quantityLabel: `${item.quantity || 1}`,
+        total,
+        totalBase: convert(total, trip.currency, rates),
+      }),
+    );
+  }
+
+  return lines.sort((a, b) => (a.date ?? '9999').localeCompare(b.date ?? '9999'));
+}
+
+export function emptyCategories(): Record<ExpenseCategory, number> {
+  return Object.fromEntries(CATEGORY_ORDER.map((c) => [c, 0])) as Record<ExpenseCategory, number>;
+}
+
+export function summarize(trip: Trip, scenario: Scenario, rates: ExchangeRates): BudgetSummary {
+  const lines = budgetLines(trip, scenario, rates);
+  const byCategory = emptyCategories();
+  let total = 0;
+  let unconfirmed = 0;
+  for (const line of lines) {
+    byCategory[line.category] += line.totalBase;
+    total += line.totalBase;
+    if (!line.reservation) unconfirmed += line.totalBase;
+  }
+
+  const reservations = trip.reservations.filter((r) => r.scenarioId === scenario.id);
+  const confirmed = reservations.reduce((s, r) => s + convert(r.amount, trip.currency, rates), 0);
+  const paid = reservations.reduce((s, r) => s + paidFor(r.id, trip.payments, trip, rates), 0);
+  const target = trip.budget.target;
+
+  return {
+    target,
+    total,
+    byCategory,
+    confirmed,
+    paid,
+    pendingConfirmed: Math.max(0, confirmed - paid),
+    unconfirmed,
+    available: target - total,
+    perPerson: total / Math.max(1, trip.travelers),
+    usage: target > 0 ? total / target : 0,
+  };
+}
+
+export interface PendingPayment {
+  payment: Payment;
+  reservation: Reservation;
+  title: string;
+  category: ExpenseCategory;
+  amountBase: number;
+}
+
+/** Unpaid payments for the scenario's reservations, soonest first. */
+export function pendingPayments(trip: Trip, scenario: Scenario, rates: ExchangeRates): PendingPayment[] {
+  const titleOf = (r: Reservation): { title: string; category: ExpenseCategory } => {
+    if (r.targetType === 'stay') {
+      const stay = scenario.stays.find((s) => s.id === r.targetId);
+      return { title: stay?.name ?? r.provider, category: 'stay' };
+    }
+    const item = scenario.items.find((i) => i.id === r.targetId);
+    return { title: item?.title ?? r.provider, category: item ? itemCategory(item) : 'other' };
+  };
+
+  return trip.payments
+    .filter((p) => !p.paidAt)
+    .map((payment) => {
+      const reservation = trip.reservations.find((r) => r.id === payment.reservationId);
+      return reservation && reservation.scenarioId === scenario.id ? { payment, reservation } : null;
+    })
+    .filter((x): x is { payment: Payment; reservation: Reservation } => !!x)
+    .map(({ payment, reservation }) => ({
+      payment,
+      reservation,
+      ...titleOf(reservation),
+      amountBase: convert(payment.amount, trip.currency, rates),
+    }))
+    .sort((a, b) => (a.payment.dueDate ?? '9999').localeCompare(b.payment.dueDate ?? '9999'));
+}

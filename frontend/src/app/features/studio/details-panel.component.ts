@@ -1,9 +1,7 @@
 import { t } from '../../core/i18n/locale';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { LINE_STATUS_LABELS, stayNights } from '../../domain/budget';
-import { CATEGORY_LABELS, CATEGORY_ORDER } from '../../domain/models';
-import { itemTimeLabel, itemZoneLabel } from '../../domain/scenario';
+import { CATEGORY_LABELS, CATEGORY_ORDER, itemTimeLabel, itemZoneLabel, LINE_STATUS_LABELS, stayNights } from '@atlas/domain';
 import { IconComponent } from '../../shared/icon.component';
 import { DayPipe, MoneyPipe, PluralPipe, PctPipe } from '../../shared/pipes';
 import { itemIcon } from '../../shared/ui-helpers';
