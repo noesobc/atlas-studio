@@ -6,11 +6,14 @@ NestJS + Prisma + SQL Server, with Swagger (OpenAPI) to document and try the API
 - Phase 2: database schema.
 - Phase 3: authentication and accounts.
 - Phase 4: trips, scenarios, plans and expenses.
+- Phase 5: the frontend uses this API for every account except the local demo.
 
 ## Requirements
 
 - Node.js 24 (npm 12).
 - SQL Server reachable over TCP (SQL Server Express locally: `localhost:1433`, database `AtlasStudio`, login `atlas_app` with `db_owner` and `dbcreator`).
+
+Installing and configuring SQL Server for this (mixed authentication, TCP on 1433, the `atlas_app` login) is described step by step in [docs/getting-started.md](../docs/getting-started.md).
 
 ## Getting started
 

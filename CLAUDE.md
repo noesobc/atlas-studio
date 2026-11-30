@@ -9,6 +9,8 @@
 ## Repository
 
 - npm workspace: run `npm install` once in the root; each app's scripts run inside its own folder.
+- Setup from scratch (SQL Server login and TCP, `backend/.env`, migrations, both apps, tests): `docs/getting-started.md`. Keep it in step with the READMEs when setup changes.
+- Secrets live only in `backend/.env` (ignored by git); `backend/.env.example` lists every variable the code reads, with placeholders.
 - `frontend/`: Angular app (`npm start`, `npm test`). Needs the API running for every account except the local demo.
 - `backend/`: NestJS API (`npm run start:dev`).
   - Phase 1 done: structure, Prisma, Swagger at /api/docs and GET /api/health.
