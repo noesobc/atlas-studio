@@ -1,25 +1,16 @@
 import { inject, Injectable, signal } from '@angular/core';
-import {
-  AppSettings,
-  ExpensesRepository,
-  PlansRepository,
-  PreferencesRepository,
-  ScenarioRecord,
-  scenarioRecord,
-  ScenariosRepository,
-  TripRecord,
-  tripRecord,
-  TripsRepository,
-} from '../data/repositories';
-import type { ID, ItineraryItem, Payment, Trip } from '@atlas/domain';
+import type { ID, ItineraryItem, Payment, Reservation, Scenario, Trip } from '@atlas/domain';
+import { RepositorySelector } from '../data/repository-selector';
+import { AppSettings, RepositorySet, ScenarioRecord, scenarioRecord, TripRecord, tripRecord } from '../data/repositories';
 
 /** One call to a repository. */
 export type WriteOp =
   | { type: 'saveTrip'; trip: TripRecord }
-  | { type: 'deleteTrip'; tripId: ID }
+  | { type: 'deleteTrip'; tripId: ID; removeBookings: boolean }
   | { type: 'deleteTripsOf'; ownerId: ID }
   | { type: 'saveScenario'; tripId: ID; scenario: ScenarioRecord }
   | { type: 'deleteScenario'; tripId: ID; scenarioId: ID }
+  | { type: 'duplicateScenario'; tripId: ID; scenarioId: ID; name: string; done: (copy: Scenario) => void; fail: (error: unknown) => void }
   | { type: 'savePlan'; tripId: ID; scenarioId: ID; plan: ItineraryItem }
   | { type: 'deletePlan'; tripId: ID; scenarioId: ID; planId: ID }
   | { type: 'reorderPlans'; tripId: ID; scenarioId: ID; planIds: ID[] }
@@ -34,30 +25,49 @@ function shallowChanged<T extends object>(a: T, b: T): boolean {
   return false;
 }
 
+/** Whether everything a booking points at (scenario, plan or stay, option) was already stored. */
+function storedTarget(before: Trip | null, r: Reservation): boolean {
+  const scenario = before?.scenarios.find((s) => s.id === r.scenarioId);
+  if (!scenario) return false;
+  const target = r.targetType === 'item' ? scenario.items.some((i) => i.id === r.targetId) : scenario.stays.some((s) => s.id === r.targetId);
+  const option = !r.alternativeId || scenario.alternativeGroups.some((g) => g.alternatives.some((a) => a.id === r.alternativeId));
+  return target && option;
+}
+
 /**
  * The repository calls that turn `before` into `after` (null = the trip does
  * not exist). The store changes trips immutably, so anything that kept its
  * reference is unchanged and is not written again.
+ *
+ * Records are written after what they point at (the API checks it):
+ * - the trip goes first, without the bookings of plans, stays or options that
+ *   are new in this change, and again at the end with them;
+ * - a scenario goes before its plans, without the comparisons of new plans,
+ *   and again after the plans with them.
+ * `stored` is a scenario already saved by the repository (a duplicate).
  */
-export function tripChanges(before: Trip | null, after: Trip | null): WriteOp[] {
-  if (!after) return before ? [{ type: 'deleteTrip', tripId: before.id }] : [];
+export function tripChanges(before: Trip | null, after: Trip | null, stored?: ID): WriteOp[] {
+  if (!after) return before ? [{ type: 'deleteTrip', tripId: before.id, removeBookings: before.reservations.length > 0 }] : [];
   const tripId = after.id;
   const ops: WriteOp[] = [];
 
   const record = tripRecord(after);
-  if (!before || shallowChanged(tripRecord(before), record)) ops.push({ type: 'saveTrip', trip: record });
+  const pending = after.reservations.filter((r) => !storedTarget(before, r));
+  const first = pending.length ? { ...record, reservations: after.reservations.filter((r) => !pending.includes(r)) } : record;
+  if (!before || shallowChanged(tripRecord(before), first)) ops.push({ type: 'saveTrip', trip: first });
 
   // Scenarios and their plans.
   const oldScenarios = new Map((before?.scenarios ?? []).map((s) => [s.id, s]));
   for (const scenario of after.scenarios) {
     const old = oldScenarios.get(scenario.id);
     oldScenarios.delete(scenario.id);
-    if (old === scenario) continue;
+    if (old === scenario || scenario.id === stored) continue;
     const scenarioId = scenario.id;
-    if (!old || shallowChanged(scenarioRecord(old), scenarioRecord(scenario))) {
-      ops.push({ type: 'saveScenario', tripId, scenario: scenarioRecord(scenario) });
-    }
     const oldItems = new Map((old?.items ?? []).map((i) => [i.id, i]));
+    const fullRecord = scenarioRecord(scenario);
+    const waiting = scenario.alternativeGroups.filter((g) => g.kind !== 'stay' && !oldItems.has(g.targetId));
+    const firstRecord = waiting.length ? { ...fullRecord, alternativeGroups: scenario.alternativeGroups.filter((g) => !waiting.includes(g)) } : fullRecord;
+    if (!old || shallowChanged(scenarioRecord(old), firstRecord)) ops.push({ type: 'saveScenario', tripId, scenario: firstRecord });
     for (const plan of scenario.items) {
       if (oldItems.get(plan.id) !== plan) ops.push({ type: 'savePlan', tripId, scenarioId, plan });
     }
@@ -67,7 +77,9 @@ export function tripChanges(before: Trip | null, after: Trip | null): WriteOp[] 
     const expected = [...(old?.items ?? []).filter((i) => ids.has(i.id)).map((i) => i.id), ...scenario.items.filter((i) => !oldItems.has(i.id)).map((i) => i.id)];
     const actual = scenario.items.map((i) => i.id);
     if (expected.join() !== actual.join()) ops.push({ type: 'reorderPlans', tripId, scenarioId, planIds: actual });
+    if (waiting.length) ops.push({ type: 'saveScenario', tripId, scenario: fullRecord });
   }
+  if (pending.length) ops.push({ type: 'saveTrip', trip: record });
   for (const id of oldScenarios.keys()) ops.push({ type: 'deleteScenario', tripId, scenarioId: id });
 
   // Expenses.
@@ -81,49 +93,57 @@ export function tripChanges(before: Trip | null, after: Trip | null): WriteOp[] 
   return ops;
 }
 
+/** A queued write, bound to the storage of the account it was made for. */
+interface QueuedWrite {
+  op: WriteOp;
+  repos: RepositorySet;
+}
+
 /**
  * Talks to the repositories for the store: assembles trips from their
  * resources and sends changes in order. Writes run one at a time; if one
  * fails, it and the following ones wait (`failed()`) until `retry()`, so no
- * change is lost or applied out of order.
+ * change is lost or applied out of order. Each write keeps the storage
+ * (local or API) of the account it was made for, so a write that waits never
+ * lands in the next account's storage.
  */
 @Injectable({ providedIn: 'root' })
 export class TripSync {
-  private readonly tripsRepo = inject(TripsRepository);
-  private readonly scenariosRepo = inject(ScenariosRepository);
-  private readonly plansRepo = inject(PlansRepository);
-  private readonly expensesRepo = inject(ExpensesRepository);
-  private readonly preferencesRepo = inject(PreferencesRepository);
+  private readonly selector = inject(RepositorySelector);
 
-  private queue: WriteOp[] = [];
+  private queue: QueuedWrite[] = [];
   private running: Promise<void> | null = null;
   private readonly _failed = signal(false);
   /** A write failed; it and the later ones are waiting for `retry()`. */
   readonly failed = this._failed.asReadonly();
+  private readonly _lastError = signal<unknown>(null);
+  /** Why the waiting write failed (e.g. an API error with a `code`). */
+  readonly lastError = this._lastError.asReadonly();
 
   // ------------------------------------------------------------------ reads
 
   /** The user's trips with their scenarios, plans and expenses. */
   async loadTrips(ownerId: ID): Promise<Trip[]> {
-    const records = await this.tripsRepo.list(ownerId);
-    return Promise.all(records.map((record) => this.loadTrip(record)));
+    const repos = this.selector.current();
+    const records = await repos.trips.list(ownerId);
+    return Promise.all(records.map((record) => this.loadTrip(repos, record)));
   }
 
-  private async loadTrip(record: TripRecord): Promise<Trip> {
-    const [scenarios, payments] = await Promise.all([this.scenariosRepo.list(record.id), this.expensesRepo.list(record.id)]);
-    const withPlans = await Promise.all(scenarios.map(async (s) => ({ ...s, items: await this.plansRepo.list(record.id, s.id) })));
+  private async loadTrip(repos: RepositorySet, record: TripRecord): Promise<Trip> {
+    const [scenarios, payments] = await Promise.all([repos.scenarios.list(record.id), repos.expenses.list(record.id)]);
+    const withPlans = await Promise.all(scenarios.map(async (s) => ({ ...s, items: await repos.plans.list(record.id, s.id) })));
     return { ...record, scenarios: withPlans, payments };
   }
 
   loadPreferences(userId: ID): Promise<Partial<AppSettings>> {
-    return this.preferencesRepo.load(userId);
+    return this.selector.current().preferences.load(userId);
   }
 
   // ------------------------------------------------------------------ writes
 
-  /** Sends the changes from `before` to `after` (either may be null). */
-  saveTrip(before: Trip | null, after: Trip | null): void {
-    this.enqueue(tripChanges(before, after));
+  /** Sends the changes from `before` to `after` (either may be null); `stored` is a scenario the repository already saved. */
+  saveTrip(before: Trip | null, after: Trip | null, stored?: ID): void {
+    this.enqueue(tripChanges(before, after, stored));
   }
 
   /** Replaces all the user's trips (restoring the sample data). */
@@ -131,23 +151,31 @@ export class TripSync {
     this.enqueue([{ type: 'deleteTripsOf', ownerId }, ...trips.flatMap((t) => tripChanges(null, t))]);
   }
 
+  /** Has the repository store a copy of a scenario, after the writes already waiting; resolves with the copy. */
+  duplicateScenario(tripId: ID, scenarioId: ID, name: string): Promise<Scenario> {
+    return new Promise((done, fail) => this.enqueue([{ type: 'duplicateScenario', tripId, scenarioId, name, done, fail }]));
+  }
+
   savePreferences(userId: ID, settings: AppSettings): void {
     // Only the latest preferences matter.
-    this.queue = this.queue.filter((op) => !(op.type === 'savePreferences' && op.userId === userId && !this.isHead(op)));
+    this.queue = this.queue.filter(({ op }, i) => !(op.type === 'savePreferences' && op.userId === userId && !(i === 0 && this.running)));
     this.enqueue([{ type: 'savePreferences', userId, settings }]);
   }
 
   /** Sends the waiting writes again. */
   retry(): Promise<void> {
     this._failed.set(false);
+    this._lastError.set(null);
     return this.run();
   }
 
   /** Drops writes that could not be sent (e.g. when another user signs in). */
   discard(): void {
     if (!this._failed()) return;
+    for (const { op } of this.queue) if (op.type === 'duplicateScenario') op.fail(new Error('Discarded'));
     this.queue = [];
     this._failed.set(false);
+    this._lastError.set(null);
   }
 
   /** Resolves when every queued write has been sent, or one failed. */
@@ -157,12 +185,9 @@ export class TripSync {
 
   private enqueue(ops: WriteOp[]): void {
     if (!ops.length) return;
-    this.queue.push(...ops);
+    const repos = this.selector.current();
+    this.queue.push(...ops.map((op) => ({ op, repos })));
     void this.run();
-  }
-
-  private isHead(op: WriteOp): boolean {
-    return !!this.running && this.queue[0] === op;
   }
 
   private run(): Promise<void> {
@@ -174,6 +199,7 @@ export class TripSync {
           this.queue.shift();
         } catch (err) {
           console.error(err);
+          this._lastError.set(err);
           this._failed.set(true);
           break;
         }
@@ -182,30 +208,32 @@ export class TripSync {
     return this.running;
   }
 
-  private send(op: WriteOp): Promise<void> {
+  private async send({ op, repos }: QueuedWrite): Promise<void> {
     switch (op.type) {
       case 'saveTrip':
-        return this.tripsRepo.save(op.trip);
+        return repos.trips.save(op.trip);
       case 'deleteTrip':
-        return this.tripsRepo.delete(op.tripId);
+        return repos.trips.delete(op.tripId, { removeBookings: op.removeBookings });
       case 'deleteTripsOf':
-        return this.tripsRepo.deleteAllOf(op.ownerId);
+        return repos.trips.deleteAllOf(op.ownerId);
       case 'saveScenario':
-        return this.scenariosRepo.save(op.tripId, op.scenario);
+        return repos.scenarios.save(op.tripId, op.scenario);
       case 'deleteScenario':
-        return this.scenariosRepo.delete(op.tripId, op.scenarioId);
+        return repos.scenarios.delete(op.tripId, op.scenarioId);
+      case 'duplicateScenario':
+        return op.done(await repos.scenarios.duplicate(op.tripId, op.scenarioId, op.name));
       case 'savePlan':
-        return this.plansRepo.save(op.tripId, op.scenarioId, op.plan);
+        return repos.plans.save(op.tripId, op.scenarioId, op.plan);
       case 'deletePlan':
-        return this.plansRepo.delete(op.tripId, op.scenarioId, op.planId);
+        return repos.plans.delete(op.tripId, op.scenarioId, op.planId);
       case 'reorderPlans':
-        return this.plansRepo.reorder(op.tripId, op.scenarioId, op.planIds);
+        return repos.plans.reorder(op.tripId, op.scenarioId, op.planIds);
       case 'saveExpense':
-        return this.expensesRepo.save(op.tripId, op.expense);
+        return repos.expenses.save(op.tripId, op.expense);
       case 'deleteExpense':
-        return this.expensesRepo.delete(op.tripId, op.expenseId);
+        return repos.expenses.delete(op.tripId, op.expenseId);
       case 'savePreferences':
-        return this.preferencesRepo.save(op.userId, op.settings);
+        return repos.preferences.save(op.userId, op.settings);
     }
   }
 }

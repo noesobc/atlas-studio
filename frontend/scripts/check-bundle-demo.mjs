@@ -1,13 +1,27 @@
-// Checks whether the demo account and the sample trips are in a build's output.
+// Checks whether the demo account, the sample trips and the local storage
+// (IndexedDB, accounts hashed in the browser) are in a build's output.
 //   node scripts/check-bundle-demo.mjs dist/atlas-studio absent    → fails if any marker is found (production)
 //   node scripts/check-bundle-demo.mjs dist/dev-check present      → fails if they are missing (sanity check of the markers)
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const [dir = 'dist/atlas-studio', expect = 'absent'] = process.argv.slice(2);
-// Strings that only exist in src/app/data/seed.ts and src/app/data/demo.ts.
-// (Avoid names that also appear in UI placeholders, such as "Amalfi Coast".)
-const MARKERS = ['demo@atlas.studio', 'atlas-demo', 'Moldova: wine and monasteries', 'Lisbon in autumn', 'Path of the Gods', 'Trattoria da Cump', 'Capri Boat Tours', 'K7Q2LM', 'RO7K2P'];
+// Strings that only exist in src/app/data/seed.ts and src/app/data/demo.ts, and in the
+// local storage (src/app/data/indexed-db.ts, src/app/core/auth/password.ts) that only
+// development builds include. (Avoid names that also appear in UI placeholders, such as "Amalfi Coast".)
+const MARKERS = [
+  'demo@atlas.studio',
+  'atlas-demo',
+  'Moldova: wine and monasteries',
+  'Lisbon in autumn',
+  'Path of the Gods',
+  'Trattoria da Cump',
+  'Capri Boat Tours',
+  'K7Q2LM',
+  'RO7K2P',
+  'indexedDB.open',
+  'deriveBits',
+];
 
 function files(path) {
   return statSync(path).isDirectory() ? readdirSync(path).flatMap((f) => files(join(path, f))) : [path];

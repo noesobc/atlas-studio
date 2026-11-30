@@ -96,7 +96,7 @@ export class ScenarioFormDialog implements DirtyAware {
     const { name, description } = this.form.getRawValue();
     if (this.data.scenario) this.store.renameScenario(this.data.scenario.id, name, description);
     else if (this.source()) {
-      this.store.duplicateScenario(this.source(), name);
+      void this.store.duplicateScenario(this.source(), name);
       if (description) this.store.renameScenario(this.store.activeScenario()!.id, name, description);
     } else this.store.createScenario(name.trim(), description);
     this.ref.close(true);

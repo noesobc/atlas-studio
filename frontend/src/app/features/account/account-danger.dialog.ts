@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AuthError, AuthErrorCode, AuthService } from '../../core/auth/auth.service';
-import { PreferencesRepository, TripsRepository } from '../../data/repositories';
+import { RepositorySelector } from '../../data/repository-selector';
 import { ModalComponent } from '../../shared/dialog/modal.component';
 import { IconComponent } from '../../shared/icon.component';
 
@@ -43,8 +43,7 @@ export class AccountDangerDialog {
   protected readonly ref = inject<DialogRef<boolean>>(DialogRef);
   protected readonly data = inject<AccountDangerData>(DIALOG_DATA);
   private readonly auth = inject(AuthService);
-  private readonly trips = inject(TripsRepository);
-  private readonly preferences = inject(PreferencesRepository);
+  private readonly repositories = inject(RepositorySelector);
   protected readonly password = signal('');
   protected readonly busy = signal(false);
   protected readonly error = signal<AuthErrorCode | 'required' | null>(null);
@@ -57,10 +56,13 @@ export class AccountDangerDialog {
       if (this.data.action === 'deactivate') {
         await this.auth.deactivate(this.password());
       } else {
+        // The API deletes the account's trips and preferences itself; local data is deleted here.
+        const repos = this.repositories.current();
         const userId = await this.auth.deleteAccount(this.password());
-        // Local data of the deleted account goes too (a backend would do this server-side).
-        await this.trips.deleteAllOf(userId);
-        await this.preferences.delete(userId);
+        if (repos.kind === 'local') {
+          await repos.trips.deleteAllOf(userId);
+          await repos.preferences.delete(userId);
+        }
       }
       this.ref.close(true);
     } catch (err) {

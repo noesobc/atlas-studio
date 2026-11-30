@@ -34,6 +34,7 @@ export class TripActions {
       confirmLabel: t(trip.reservations.length ? 'trips.delete.confirmWithRecords' : 'trips.delete.confirm'),
       danger: true,
     });
-    if (ok) this.store.deleteTrip(trip.id);
+    // Only after the user confirmed: then booking records go too.
+    if (ok) this.store.deleteTrip(trip.id, { removeReservations: trip.reservations.length > 0 });
   }
 }

@@ -2,51 +2,91 @@
 
 A visual travel planner: organize trips, compare itineraries and manage budgets. Built for independent travelers and small agencies.
 
-Angular 22 (standalone components, Signals, Reactive Forms), Angular CDK (drag & drop, dialogs), Leaflet + OpenStreetMap, IndexedDB and Transloco.
+Angular 22 (standalone components, Signals, Reactive Forms), Angular CDK (drag & drop, dialogs), Leaflet + OpenStreetMap and Transloco. Accounts and trips live on the Atlas Studio API ([backend/](../backend/README.md)); development builds also keep a demo account locally in IndexedDB.
 
 ## Getting started
 
 ```bash
 npm install                # once, in the repository root (npm workspaces)
-npm start                  # http://localhost:4200 (development build, with demo data)
+npm start                  # http://localhost:4200 (development build, with the local demo account)
 npm test                   # unit tests (Vitest)
-npm run build              # production build (no demo data)
-npm run check:prod-bundle  # production build + check that no demo data is in dist/
+npm run build              # production build (API only: no demo, no local storage)
+npm run check:prod-bundle  # production build + check that no demo data or local storage is in dist/
 ```
 
-**Development** builds create a demo account (`demo@atlas.studio` / `atlas-demo`, not shown in the app) that owns the sample trips (Amalfi Coast with three scenarios, Lisbon, Tokyo, Copenhagen and Moldova). Trips saved before accounts existed are given to it. Its password is reset to `atlas-demo` on every start, so those credentials always work. Only the demo account can restore the samples (Settings → Session).
+Every account except the demo needs the API running: `cd ../backend && npm run start:dev` (http://localhost:3000/api, see its README).
 
-**Production** builds contain no demo account, sample data or seed code: the app starts empty on the registration screen.
+**Development** builds:
+
+- create a demo account (`demo@atlas.studio` / `atlas-demo`, not shown in the app) that owns the sample trips: Amalfi Coast with three scenarios, Lisbon, Tokyo, Copenhagen and Moldova;
+- keep the demo account and its trips locally in IndexedDB; every other account uses the API;
+- give the demo account the trips saved before accounts existed;
+- reset its password to `atlas-demo` on every start, so those credentials always work.
+
+Only the demo account can restore the samples (Settings → Session).
+
+**Production** builds contain no demo account, sample data, seed code or local storage: every account lives on the API (`/api` on the same origin).
 
 ## Accounts
 
-- Sign in (`/login`), create an account (`/register`) and settings (`/settings`: profile with name, photo and email, password, language, session and account status; `/profile` redirects there). The ⋯ menu next to the profile in the sidebar only has Settings and Log out; on mobile, settings is in the bottom bar.
-- **Deactivate or delete the account** (Settings → Account status, both ask for the password): deactivating signs you out and keeps your trips; signing in again reactivates the account. Deleting removes the account and all its trips, bookings and payments from this device.
-- Every other page requires a session (`authGuard`); signed-out visitors go to the sign-in screen, or to registration if no account exists yet, and return to the page they asked for. Unknown addresses show a 404 page.
-- **Each trip belongs to one user** (`Trip.ownerId`): the store loads only the signed-in user's trips, reloads on every sign-in or sign-out, and never saves or deletes another user's trips. Search only covers your own trips.
-- **`AuthService`** (`core/auth/auth.service.ts`) is an abstract class used as the injection token: components and guards only know it. The current implementation, `LocalAuthService`, hashes passwords with **PBKDF2-HMAC-SHA256** (Web Crypto, 600,000 iterations, random 16-byte salt), stores accounts through `UsersRepository` and keeps the session in `localStorage`. A backend replaces it with an HTTP implementation in one line of `app.config.ts`.
-- Avatars are resized in the browser (400 px, WebP) like cover photos.
+- **Screens.** Sign in (`/login`), create an account (`/register`) and settings (`/settings`: profile with name, photo and email, password, language, session and account status; `/profile` redirects there). The ⋯ menu next to the profile in the sidebar only has Settings and Log out; on mobile, settings is in the bottom bar.
+- **Deactivate or delete the account** (Settings → Account status, both ask for the password).
+  - Deactivating signs you out and keeps your trips; signing in again reactivates the account.
+  - Deleting removes the account and all its trips, bookings and payments: the API does it on the server, and for the local demo account the app deletes them from this browser.
+- **Session required.** Every other page needs a session (`authGuard`). Signed-out visitors go to the sign-in screen, which links to registration, and return to the page they asked for. Unknown addresses show a 404 page.
+- **Each trip belongs to one user** (`Trip.ownerId`).
+  - The store loads only the signed-in user's trips, reloads on every sign-in or sign-out, and never saves or deletes another user's trips.
+  - The API enforces the same.
+  - Search only covers your own trips.
+- **`AuthService`** (`core/auth/auth.service.ts`) is an abstract class used as the injection token: components and guards only know it. The app provides **`AccountAuthService`**, which sends:
+  - the demo account (development builds only) to **`LocalAuthService`**, which hashes passwords with PBKDF2-HMAC-SHA256 (Web Crypto, 600,000 iterations, random 16-byte salt) and stores accounts in IndexedDB;
+  - every other account to **`HttpAuthService`**, where the API checks the password and returns an access token.
+- **The saved session** records which of the two it belongs to (`atlas.session.storage`), so a reload restores it with the right one.
+- **Tokens.**
+  - The token is kept in `localStorage` (`TokenStore`), and `apiInterceptor` (`core/api/api.ts`) adds it to API requests.
+  - When the API answers `401 notSignedIn` (expired token, password changed elsewhere, account deactivated), the app signs out and goes to the sign-in screen.
+  - Changing the password replaces the saved token with the new one the API returns.
+- **Errors.** API error codes become `AuthError`s, so the screens show the texts they already have (`auth.errors.<code>`).
+- **Photos.** Avatars are resized in the browser (400 px, WebP) like cover photos.
 
-### Demo data only in development
+### Demo and local storage only in development
 
-`src/environments/environment.ts` (production) has no demo; `angular.json` replaces it with `environment.development.ts` in development builds, and only that file imports `data/demo.ts` and `data/seed.ts`. Since nothing else imports them, they are not in the production bundle. `scripts/check-bundle-demo.mjs` (`npm run check:prod-bundle`) checks the built output for strings that only exist in the demo and seed (and confirms they are present in a development build).
+- **Environments.** `src/environments/environment.ts` (production) has no demo and no local storage. `angular.json` replaces it with `environment.development.ts` in development builds.
+- **What only development imports.** That file is the only one that imports:
+  - `data/demo.ts` and `data/seed.ts`;
+  - `data/local.ts`, which provides the IndexedDB repositories and `LocalAuthService`.
+- **Production bundle.** Since nothing else imports them, none of it is in the production bundle.
+- **Checking it.** `scripts/check-bundle-demo.mjs` (`npm run check:prod-bundle`) checks the built output for strings that only exist there: the demo and seed, `indexedDB.open` and the browser's `deriveBits`. It also confirms they are present in a development build.
 
-## Data layer (ready for a backend)
+## Data layer
 
-Data access goes through **asynchronous repository interfaces** in `data/repositories.ts`, abstract classes used as injection tokens. Their resources mirror a REST API:
+Data access goes through **asynchronous repository interfaces** in `data/repositories.ts`, abstract classes used as types. Their resources mirror the REST API ([backend/README.md](../backend/README.md), "Endpoints"):
 
 | Repository | Resource | Methods |
 | --- | --- | --- |
-| `TripsRepository` | `/trips?owner=…` (a trip without scenarios or expenses) | `list`, `save`, `delete`, `deleteAllOf` |
-| `ScenariosRepository` | `/trips/:tripId/scenarios` (without plans) | `list`, `save`, `delete` |
+| `TripsRepository` | `/trips` (a trip without scenarios or expenses) | `list`, `save`, `delete` (with `removeBookings`), `deleteAllOf` |
+| `ScenariosRepository` | `/trips/:tripId/scenarios` (without plans) | `list`, `save`, `delete`, `duplicate` |
 | `PlansRepository` | `/trips/:tripId/scenarios/:scenarioId/plans` (itinerary items) | `list`, `save`, `delete`, `reorder` |
 | `ExpensesRepository` | `/trips/:tripId/expenses` (payments) | `list`, `save`, `delete` |
-| `UsersRepository` | `/users` | `get`, `findByEmail`, `count`, `save`, `delete` |
-| `PreferencesRepository` | per-user preferences | `load`, `save`, `delete` |
+| `PreferencesRepository` | `/users/me/preferences` | `load`, `save`, `delete` |
+| `UsersRepository` | local accounts only (the API has its own) | `get`, `findByEmail`, `count`, `save`, `delete` |
 
-- The current implementation (`data/indexed-db.repositories.ts`) keeps one IndexedDB document per trip; every call is a read-modify-write of that document in a single transaction. `provideIndexedDbRepositories()` in `app.config.ts` provides it: a backend replaces that call with one providing HTTP implementations of the same classes.
-- `TripSync` (`state/trip-sync.ts`) sits between the store and the repositories. It assembles trips from their resources, and turns every store change into the minimal list of repository calls (`tripChanges`: only the plans, scenarios or expenses whose objects changed). Writes run one at a time, in order. If one fails, it and the later ones wait, the app shows "Some changes couldn't be saved yet" with **Retry**, and nothing is lost or applied out of order.
-- Loading the user's data waits for pending writes, so reading never overtakes saving.
+- **Two implementations of the same classes:**
+  - **HTTP** (`data/http.repositories.ts`, `API_REPOSITORIES`). Bodies only carry the fields the API accepts, with amounts rounded to cents. Deleting something already gone is fine.
+  - **IndexedDB** (`data/indexed-db.repositories.ts`, `LOCAL_REPOSITORIES`, development only). One document per trip; every call is a read-modify-write of that document in a single transaction.
+- **`RepositorySelector`** (`data/repository-selector.ts`) picks the set of the signed-in account (`AuthService.storage`). Callers ask it on every call, so signing in with another account switches storage.
+- **`TripSync`** (`state/trip-sync.ts`) sits between the store and the repositories.
+  - It assembles trips from their resources, and turns every store change into the minimal list of repository calls (`tripChanges`: only the plans, scenarios or expenses whose objects changed).
+  - **Write order.** Records are written after what they point at, as the API requires.
+    - The trip goes first without the bookings of new plans, stays or options, and again at the end with them.
+    - A scenario goes before its plans without the comparisons of new plans, and again after them.
+  - **Queue.** Writes run one at a time, in order, and each keeps the storage of the account it was made for, so a write still waiting never lands in another account's storage. If one fails, it and the later ones wait, and nothing is lost or applied out of order.
+  - **Errors.** The app shows "Some changes couldn't be saved yet" with **Retry**, or the API's reason when the app already has a text for it (a locked option, the last scenario, an ended session).
+  - **Duplicating a scenario** goes through the queue to the repository: the API copies it in one request (`POST …/duplicate`), never with bookings or payments.
+- **Loading** the user's data waits for pending writes, so reading never overtakes saving.
+- **Bookings are only deleted with an explicit choice**, in the store as in the API.
+  - Deleting a trip with bookings asks first, then sends `removeBookings=true`.
+  - Deleting a booked plan, stay, destination or scenario, or removing a comparison whose option is booked, also removes the booking record (and its payments) only when the user chose so.
 
 ## Loading, error and empty states
 
@@ -70,8 +110,8 @@ Data access goes through **asynchronous repository interfaces** in `data/reposit
 
 ```
 src/app/          (entities and business rules: `@atlas/domain` in packages/domain, shared with the API)
-  core/      cross-cutting services (auth, toasts, geocoding, layout preferences, image resizing) and i18n
-  data/      repository interfaces, their IndexedDB implementation, demo account and sample data (development only)
+  core/      cross-cutting services (auth: local, API and the dispatcher; API URL, token and interceptor; toasts, geocoding, layout preferences, image resizing) and i18n
+  data/      repository interfaces, their HTTP and IndexedDB implementations and the selector; demo account, sample data and local storage (development only)
   state/     AtlasStore (single source of truth built on Signals) and TripSync (repository calls, write queue)
   map/       reusable Leaflet map component
   shared/    icons, pipes, dialogs, place search, and loading / error states

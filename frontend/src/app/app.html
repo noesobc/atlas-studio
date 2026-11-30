@@ -129,7 +129,7 @@
     @if (store.saveFailed()) {
       <div class="persist-error" role="alert">
         <app-icon name="warning" />
-        <span>{{ 'shared.store.saveFailed' | transloco }}</span>
+        <span>{{ store.saveFailedKey() | transloco }}</span>
         <button type="button" class="link-button" (click)="store.retrySave()">{{ 'shared.states.retry' | transloco }}</button>
       </div>
     }

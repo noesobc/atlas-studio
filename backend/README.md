@@ -142,10 +142,11 @@ These are the rules of the app (`AtlasStore` and `@atlas/domain`), applied on th
 
 ### Write order for clients
 
-A record can only point at what is already saved. The current `TripSync` order (trip, then its scenarios and plans, then expenses) works with this, with two exceptions:
+A record can only point at what is already saved: bookings at their scenario, plan or stay and option; comparisons at their plan; expenses at their booking. The frontend's `TripSync` (`frontend/src/app/state/trip-sync.ts`) orders its writes for that:
 
-- **Bookings of a brand-new trip** need its scenarios and plans saved first. In the app that only happens when restoring the sample trips, which belongs to the demo account and stays local.
-- **Comparisons on plans of a new scenario** need those plans saved first. To duplicate a scenario, use `POST …/duplicate` instead of saving the copy piece by piece.
+- The trip goes first without the bookings of new plans, stays or options, and again at the end with them.
+- A scenario goes before its plans without the comparisons of new plans, and again after them.
+- Duplicating a scenario uses `POST …/duplicate`.
 
 `activeScenarioId` and `primaryScenarioId` have no foreign key, so a new trip can be saved before its first scenario.
 

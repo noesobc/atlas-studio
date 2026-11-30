@@ -1,4 +1,4 @@
-import type { ID, ItineraryItem, Payment, Scenario, Trip } from '@atlas/domain';
+import { duplicateScenario, type ID, type ItineraryItem, type Payment, type Scenario, type Trip } from '@atlas/domain';
 import * as db from './indexed-db';
 import {
   AppSettings,
@@ -98,6 +98,18 @@ export class IndexedDbScenariosRepository implements ScenariosRepository {
 
   delete(tripId: ID, scenarioId: ID): Promise<void> {
     return updateTrip(tripId, (trip) => ({ ...trip, scenarios: trip.scenarios.filter((s) => s.id !== scenarioId) }));
+  }
+
+  async duplicate(tripId: ID, scenarioId: ID, name: string): Promise<Scenario> {
+    let copy: Scenario | undefined;
+    await updateTrip(tripId, (trip) => {
+      const source = trip.scenarios.find((s) => s.id === scenarioId);
+      if (!source) throw new Error(`Scenario ${scenarioId} not found`);
+      copy = duplicateScenario(source, name);
+      return { ...trip, scenarios: [...trip.scenarios, copy] };
+    });
+    if (!copy) throw new Error('IndexedDB is not available');
+    return copy;
   }
 }
 
