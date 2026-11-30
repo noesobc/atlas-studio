@@ -29,7 +29,7 @@ export interface LoginResult {
   reactivated: boolean;
 }
 
-export type AuthErrorCode = 'emailTaken' | 'invalidCredentials' | 'wrongPassword' | 'weakPassword' | 'invalidEmail' | 'nameRequired' | 'notSignedIn' | 'unavailable';
+export type AuthErrorCode = 'emailTaken' | 'invalidCredentials' | 'wrongPassword' | 'weakPassword' | 'invalidEmail' | 'nameRequired' | 'notSignedIn' | 'tooManyAttempts' | 'unavailable';
 
 /** Failures the UI can explain; `code` maps to `auth.errors.<code>`. */
 export class AuthError extends Error {

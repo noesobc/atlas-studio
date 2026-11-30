@@ -111,6 +111,11 @@ describe('accounts: demo locally, everyone else on the API', () => {
     http.expectOne(`${API}/auth/login`).flush({ statusCode: 401, code: 'invalidCredentials', message: '…' }, { status: 401, statusText: 'Unauthorized' });
     await expect(wrong).rejects.toEqual(new AuthError('invalidCredentials'));
 
+    const limited = auth.login('ana@example.com', 'nope');
+    http.expectOne(`${API}/auth/login`).flush({ statusCode: 429, code: 'tooManyAttempts', message: '…' }, { status: 429, statusText: 'Too Many Requests' });
+    await expect(limited).rejects.toEqual(new AuthError('tooManyAttempts'));
+    expect(en.auth.errors.tooManyAttempts).toBe('Too many attempts. Wait a minute and try again.');
+
     const down = auth.register({ name: 'Ana', email: 'ana@example.com', password: 'long enough' });
     http.expectOne(`${API}/auth/register`).error(new ProgressEvent('error'));
     await expect(down).rejects.toEqual(new AuthError('unavailable'));
