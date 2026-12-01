@@ -1024,7 +1024,23 @@
       "convertNotice": "The target and limits will be converted to {{currency}} with the exchange rates below.",
       "rates": "Exchange rates",
       "rateLabel": "How many {{code}} 1 {{base}} is worth",
-      "ratesHelp": "All expenses are in {{currency}}. If you record an expense in another currency, you can adjust its exchange rate here."
+      "ratesHelp": "All expenses are in {{currency}}. If you record an expense in another currency, you can adjust its exchange rate here.",
+      "custom": {
+        "title": "Your currencies",
+        "hint": "Add any other currency with its three-letter ISO 4217 code and its exchange rate. Its name and symbol follow your language.",
+        "code": "Code",
+        "codePlaceholder": "RON",
+        "add": "Add currency",
+        "remove": "Remove {{code}}",
+        "inUse": "Used in your trips: it can’t be removed.",
+        "isBase": "It’s the trip currency you chose: it can’t be removed.",
+        "errors": {
+          "invalidCode": "Enter a three-letter ISO 4217 code, such as RON.",
+          "exists": "{{code}} is already in the list.",
+          "invalidRate": "Enter an exchange rate greater than 0.",
+          "inUse": "A currency your trips use can’t be removed."
+        }
+      }
     }
   },
   "auth": {

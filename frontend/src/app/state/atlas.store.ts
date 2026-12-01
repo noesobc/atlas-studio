@@ -6,7 +6,7 @@ import { AuthService, normalizeEmail } from '../core/auth/auth.service';
 import { DEMO } from '../core/demo';
 import { AppSettings } from '../data/repositories';
 import { TripSync } from './trip-sync';
-import { addDays, Alternative, AlternativeGroup, applyAlternative, budgetLines, BudgetSummary, buildDays, convert, CurrencyCode, DEFAULT_RATES, Destination, diffDays, emptyScenario, ExchangeRates, findConflicts, ID, ISODate, ItineraryItem, migrateTripZones, Money, moveItem, Payment, pendingPayments, removeDestination, Reservation, ReservationTargetType, resolveConflicts, Scenario, shiftScenario, Stay, STAY_EVENT_MINUTES, stayEvents, summarize, timeToMinutes, today, Trip, TripStatus, uid, withDestinationZone, withInferredArrival, withZones } from '@atlas/domain';
+import { addDays, Alternative, AlternativeGroup, applyAlternative, budgetLines, BudgetSummary, buildDays, convert, CURRENCIES, currenciesInUse, CurrencyCode, currencyName, currencySymbol, DEFAULT_RATES, Destination, diffDays, emptyScenario, ExchangeRates, findConflicts, ID, isBuiltInCurrency, isCurrencyCode, ISODate, ItineraryItem, migrateTripZones, Money, moveItem, Payment, pendingPayments, removeDestination, Reservation, ReservationTargetType, resolveConflicts, Scenario, shiftScenario, Stay, STAY_EVENT_MINUTES, stayEvents, summarize, timeToMinutes, today, Trip, TripStatus, uid, withDestinationZone, withInferredArrival, withZones } from '@atlas/domain';
 import { ToastService } from '../core/toast.service';
 
 export interface NewTripDraft {
@@ -29,6 +29,18 @@ export type TripInfoPatch = Partial<Pick<Trip, 'name' | 'country' | 'startDate' 
 
 /** Loading the signed-in user's trips: in progress, done, or failed (the screens show a retry). */
 export type LoadStatus = 'loading' | 'ready' | 'error';
+
+/** A currency offered in forms: name and symbol in the active language. */
+export interface CurrencyOption {
+  code: CurrencyCode;
+  symbol: string;
+  name: string;
+  /** Added by the user (any ISO 4217 code); built-in ones are always there. */
+  custom: boolean;
+}
+
+export type AddCurrencyResult = 'added' | 'invalidCode' | 'exists' | 'invalidRate';
+export type RemoveCurrencyResult = 'removed' | 'inUse' | 'builtIn' | 'unknown';
 
 /** A booking to record, with the payments already made or still due. */
 export interface BookingInput {
@@ -76,6 +88,32 @@ export class AtlasStore {
   /** Text for that error: the API's reason when the app already has words for it. */
   readonly saveFailedKey = computed(() => SAVE_ERROR_KEYS[apiErrorCode(this.sync.lastError()) ?? ''] ?? 'shared.store.saveFailed');
   readonly rates = this._rates.asReadonly();
+
+  /** Every currency something of the user is priced in, across all their trips. */
+  readonly usedCurrencies = computed(() => currenciesInUse(this._trips()));
+
+  /** Currencies the user added: their rate is kept with the built-in ones. */
+  readonly customCurrencies = computed(() =>
+    Object.keys(this._rates())
+      .filter((code) => !isBuiltInCurrency(code))
+      .sort(),
+  );
+
+  /**
+   * Currencies for the forms: the built-in ones, then the ones the user added,
+   * then any other a trip already uses (so a select never shows an empty value).
+   * Names follow the active language: translated for the built-in ones, from
+   * Intl for the rest.
+   */
+  readonly currencyOptions = computed<CurrencyOption[]>(() => {
+    const builtIn = CURRENCIES.map((c) => ({ code: c.code, symbol: c.symbol, name: t(`shared.currencies.${c.code}`), custom: false }));
+    const others = new Set([...this.customCurrencies(), ...this.usedCurrencies()]);
+    const added = [...others]
+      .filter((code) => !isBuiltInCurrency(code) && isCurrencyCode(code))
+      .sort()
+      .map((code) => ({ code, symbol: currencySymbol(code), name: currencyName(code), custom: true }));
+    return [...builtIn, ...added];
+  });
 
   readonly trips = computed(() =>
     [...this._trips()].sort((a, b) => {
@@ -818,6 +856,27 @@ export class AtlasStore {
     this.saveSettings();
   }
 
+  /** Adds an ISO 4217 currency with its rate (units per 1 EUR), so plans and trips can use it. */
+  addCurrency(code: string, ratePerEur: number): AddCurrencyResult {
+    const normalized = code.trim().toUpperCase();
+    if (!isCurrencyCode(normalized)) return 'invalidCode';
+    if (isBuiltInCurrency(normalized) || normalized in this._rates()) return 'exists';
+    if (!(ratePerEur > 0) || !Number.isFinite(ratePerEur)) return 'invalidRate';
+    this._rates.update((r) => ({ ...r, [normalized]: ratePerEur }));
+    this.saveSettings();
+    return 'added';
+  }
+
+  /** Removes a currency the user added; refused while any of their trips uses it. */
+  removeCurrency(code: CurrencyCode): RemoveCurrencyResult {
+    if (isBuiltInCurrency(code)) return 'builtIn';
+    if (!(code in this._rates())) return 'unknown';
+    if (this.usedCurrencies().has(code)) return 'inUse';
+    this._rates.update(({ [code]: _removed, ...rest }) => rest);
+    this.saveSettings();
+    return 'removed';
+  }
+
   toggleSidebar(): void {
     this.sidebarCollapsed.update((v) => !v);
     this.saveSettings();
@@ -840,6 +899,7 @@ export class AtlasStore {
 
 /** API error codes (backend/README.md) that already have a text in the app. */
 const SAVE_ERROR_KEYS: Record<string, string> = {
+  currencyInUse: 'budget.currency.errors.inUse',
   optionLocked: 'shared.store.optionLocked',
   lastScenario: 'shared.store.needsScenario',
   notSignedIn: 'auth.errors.notSignedIn',

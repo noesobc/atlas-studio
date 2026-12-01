@@ -2,7 +2,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Alternative, AlternativeGroup, CURRENCIES, CurrencyCode, durationLabel } from '@atlas/domain';
+import { Alternative, AlternativeGroup, CurrencyCode, durationLabel } from '@atlas/domain';
 import { DirtyAware } from '../../shared/dialog/close-guard';
 import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.component';
 import { AtlasStore } from '../../state/atlas.store';
@@ -44,7 +44,7 @@ export interface AlternativeFormData {
           <label class="field">
             {{ 'shared.fields.currency' | transloco }}
             <select formControlName="currency" name="currency">
-              @for (c of currencies; track c.code) {
+              @for (c of currencies(); track c.code) {
                 <option [value]="c.code">{{ c.code }}</option>
               }
             </select>
@@ -71,7 +71,8 @@ export class AlternativeFormDialog implements DirtyAware {
   protected readonly ref = inject(DialogRef);
   protected readonly data = inject<AlternativeFormData>(DIALOG_DATA);
   private readonly fb = inject(FormBuilder);
-  protected readonly currencies = CURRENCIES;
+  /** Built-in currencies, the ones the user added and any already in use. */
+  protected readonly currencies = this.store.currencyOptions;
   protected readonly isStay = this.data.group.kind === 'stay';
   protected readonly kind = this.data.group.kind;
   private readonly a = this.data.alternative;

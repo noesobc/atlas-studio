@@ -168,6 +168,9 @@ src/assets/i18n/
 - Scenarios compare whole trips; Trip Studio compares the options of a single item. A trip can be planned end to end with one scenario and no alternatives: both are optional tools.
 - Components only read signals from `AtlasStore` and call its methods. Every change creates a new `Trip`, shown at once and saved in the background, so switching scenario, choosing an alternative or moving a plan in the calendar is reflected at once in the itinerary, map, calendar and budget.
 - Amounts keep their currency (`Money`). Totals are converted to the trip currency with exchange rates you can edit from Budgets.
+- **Currencies.** Eight ship with the app. In the trip currency dialog (Budgets) users can add any ISO 4217 code with its rate, change it, or remove it while no trip uses it (`AtlasStore.addCurrency` / `removeCurrency`, `currenciesInUse` in `@atlas/domain`).
+  - Names and symbols of added currencies come from `Intl.DisplayNames` and `Intl.NumberFormat` in the active language.
+  - Every currency select lists `AtlasStore.currencyOptions`: the built-in ones, the added ones, and any a trip already uses.
 - **Time zones.** Every time is the local time of its place. Destinations and plans store their IANA zone (`Destination.timeZone`, `ItineraryItem.startZone` / `endZone`), derived offline from the coordinates with `@photostructure/tz-lookup`. A transport also stores its `origin`. Durations, arrival days and plan moves are computed with Luxon (`packages/domain/src/timezones.ts`). Trips saved before zones existed are migrated when the app opens.
 - All routes render on the client (`RenderMode.Client`): the data lives in the browser and Leaflet needs the DOM.
 

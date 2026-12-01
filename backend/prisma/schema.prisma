@@ -14,8 +14,10 @@
 //   target; nothing in a scenario points back at them.
 // - Value objects are columns, not tables: Money → <name>Amount + <name>Currency,
 //   GeoPoint → <name>Lat + <name>Lng, Place → <name>Name + Lat + Lng,
-//   Budget → budget* columns on Trip, PasswordHash → password* columns on User,
-//   ExchangeRates → rate* columns on Preferences.
+//   Budget → budget* columns on Trip, PasswordHash → password* columns on User.
+// - ExchangeRates → one ExchangeRate row per currency and user. Currencies are
+//   ISO 4217 codes: the built-in ones fall back to default rates, the ones a
+//   user adds always have a row.
 // - Types: ISODate → date, TimeOfDay "HH:mm" → char(5), timestamps → timestamp(3)
 //   holding UTC (Prisma writes and reads them as UTC), money → numeric(14, 2),
 //   short texts → varchar(n), photos as data URLs → text.
@@ -54,6 +56,7 @@ model User {
   passwordHash       String       @db.VarChar(128)
   trips              Trip[]
   preferences        Preferences?
+  exchangeRates      ExchangeRate[]
 }
 
 model Preferences {
@@ -62,15 +65,21 @@ model Preferences {
   /// Last trip opened. No foreign key: a deleted trip simply stops being current.
   currentTripId    String?  @db.VarChar(64)
   sidebarCollapsed Boolean  @default(false)
-  /// Exchange rates against EUR; all null means "use the defaults".
-  rateEUR          Decimal? @db.Decimal(18, 6)
-  rateUSD          Decimal? @db.Decimal(18, 6)
-  rateGBP          Decimal? @db.Decimal(18, 6)
-  rateJPY          Decimal? @db.Decimal(18, 6)
-  rateCHF          Decimal? @db.Decimal(18, 6)
-  rateDKK          Decimal? @db.Decimal(18, 6)
-  rateMXN          Decimal? @db.Decimal(18, 6)
-  rateMDL          Decimal? @db.Decimal(18, 6)
+}
+
+/// A user's exchange rate for one currency: units of `code` per 1 EUR.
+/// No rows means "use the default rates". A built-in currency without a row
+/// uses its default; a currency the user added (any ISO 4217 code) has one.
+/// CHECK constraints in the migration: an upper-case three-letter code and a
+/// positive rate.
+model ExchangeRate {
+  userId String  @db.VarChar(64)
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  /// ISO 4217, e.g. "RON".
+  code   String  @db.Char(3)
+  rate   Decimal @db.Decimal(18, 6)
+
+  @@id([userId, code])
 }
 
 model Trip {

@@ -9,6 +9,7 @@ PostgreSQL schema (on Neon) defined in [`backend/prisma/schema.prisma`](../../ba
 erDiagram
   User ||--o{ Trip : "owns"
   User ||--o| Preferences : "has"
+  User ||--o{ ExchangeRate : "sets"
 
   Trip ||--|{ Scenario : "contains"
   Trip ||--o{ Reservation : "contains"
@@ -50,7 +51,11 @@ erDiagram
     varchar userId PK, FK
     varchar currentTripId "no FK"
     bit sidebarCollapsed
-    decimal rateEUR "ExchangeRates: rateEUR … rateMDL, nullable"
+  }
+  ExchangeRate {
+    varchar userId PK, FK
+    char code PK "ISO 4217, e.g. RON"
+    decimal rate "units per 1 EUR, > 0"
   }
   Trip {
     varchar id PK
@@ -207,12 +212,16 @@ erDiagram
   - `GeoPoint` → `<name>Lat` / `<name>Lng`;
   - `Place` → `<name>Name` / `Lat` / `Lng`;
   - `Budget` → `budgetTarget` + `budgetLimit<Category>`;
-  - `PasswordHash` → `password*`;
-  - `ExchangeRates` → `rate<Currency>`.
+  - `PasswordHash` → `password*`.
+- **`ExchangeRates` is a table, `ExchangeRate`: one row per user and currency.** The key is (`userId`, `code`), and `rate` is the units of that currency per 1 EUR.
+  - Currencies are any ISO 4217 code, so users can add their own; a fixed column per currency could not hold them.
+  - No rows means the default rates. A built-in currency without a row uses its default.
+  - CHECK constraints in the migration require an upper-case three-letter code and a rate greater than 0.
+  - The migration that created the table copied the old `rate*` columns of `Preferences` before dropping them.
 - **Types:**
   - `ISODate` → `date`; `TimeOfDay` → `char(5)` (`HH:mm`); timestamps → `timestamp(3)` holding UTC.
   - Money and rates → `numeric`; short texts → `varchar(n)` (UTF-8); photos as data URLs → `text`.
-  - Enumerations (currency, status, kinds) are short strings validated by the API, as in `@atlas/domain`.
+  - Enumerations (status, kinds) are short strings validated by the API, as in `@atlas/domain`. Currencies are ISO 4217 codes in `varchar(3)` or `char(3)`.
   - Emails are stored in lower case, so their unique index works even though PostgreSQL compares case-sensitively.
 - **The order** of the domain's lists (route, plans, options, tasks) is stored in `position`.
 - **`Expense` is not stored.** It is the budget line (`BudgetLine`) computed from plans, stays and bookings.

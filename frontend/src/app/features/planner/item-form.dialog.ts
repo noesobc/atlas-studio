@@ -4,7 +4,7 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, Signal, signal } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { GeoResult } from '../../core/geocoding.service';
-import { addDays, arrivalDayMismatch, CURRENCIES, CurrencyCode, formatDate, formatMinutes, formatMoney, ID, inferArrivalDate, ISODate, ITEM_TYPE_LABELS, ItemType, ItineraryItem, Place, realMinutes, TRANSPORT_MODE_LABELS, TransportMode, zoneAt, zoneShortName } from '@atlas/domain';
+import { addDays, arrivalDayMismatch, CurrencyCode, formatDate, formatMinutes, formatMoney, ID, inferArrivalDate, ISODate, ITEM_TYPE_LABELS, ItemType, ItineraryItem, Place, realMinutes, TRANSPORT_MODE_LABELS, TransportMode, zoneAt, zoneShortName } from '@atlas/domain';
 import { DialogService } from '../../shared/dialog/dialog.service';
 import { DirtyAware } from '../../shared/dialog/close-guard';
 import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.component';
@@ -199,7 +199,7 @@ const cents = (n: number) => Math.round(n * 100) / 100;
           <label class="field">
             {{ 'shared.fields.currency' | transloco }}
             <select formControlName="currency" name="currency">
-              @for (c of currencies; track c.code) {
+              @for (c of currencies(); track c.code) {
                 <option [value]="c.code">{{ c.code }}</option>
               }
             </select>
@@ -328,7 +328,8 @@ export class ItemFormDialog implements DirtyAware {
   protected readonly typeLabels = ITEM_TYPE_LABELS;
   protected readonly modes = Object.keys(TRANSPORT_MODE_LABELS) as TransportMode[];
   protected readonly modeLabels = TRANSPORT_MODE_LABELS;
-  protected readonly currencies = CURRENCIES;
+  /** Built-in currencies, the ones the user added and any already in use. */
+  protected readonly currencies = this.store.currencyOptions;
 
   private readonly trip = this.store.currentTrip()!;
   protected readonly location = signal<Place | null>(this.data.item?.location ?? null);

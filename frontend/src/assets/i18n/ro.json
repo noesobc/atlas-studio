@@ -1024,7 +1024,23 @@
       "convertNotice": "Ținta și limitele vor fi convertite în {{currency}} cu cursurile de schimb de mai jos.",
       "rates": "Cursuri de schimb",
       "rateLabel": "Câți {{code}} valorează 1 {{base}}",
-      "ratesHelp": "Toate cheltuielile sunt în {{currency}}. Dacă înregistrezi o cheltuială în altă monedă, îi poți ajusta aici cursul de schimb."
+      "ratesHelp": "Toate cheltuielile sunt în {{currency}}. Dacă înregistrezi o cheltuială în altă monedă, îi poți ajusta aici cursul de schimb.",
+      "custom": {
+        "title": "Monedele tale",
+        "hint": "Adaugă orice altă monedă cu codul ei ISO 4217 din trei litere și cursul de schimb. Numele și simbolul urmează limba aleasă.",
+        "code": "Cod",
+        "codePlaceholder": "RON",
+        "add": "Adaugă moneda",
+        "remove": "Elimină {{code}}",
+        "inUse": "Este folosită în călătoriile tale: nu poate fi eliminată.",
+        "isBase": "Este moneda călătoriei pe care ai ales-o: nu poate fi eliminată.",
+        "errors": {
+          "invalidCode": "Scrie un cod ISO 4217 din trei litere, cum ar fi RON.",
+          "exists": "{{code}} este deja în listă.",
+          "invalidRate": "Scrie un curs de schimb mai mare decât 0.",
+          "inUse": "Nu se poate elimina o monedă folosită în călătoriile tale."
+        }
+      }
     }
   },
   "auth": {

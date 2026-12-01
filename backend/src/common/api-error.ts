@@ -23,6 +23,7 @@ export const ERROR_MESSAGES = {
   optionLocked: 'The chosen option of a booked plan or stay cannot be changed.',
   lastScenario: 'A trip needs at least one scenario.',
   tooManyAttempts: 'Too many attempts from this address. Wait a minute and try again (see Retry-After).',
+  currencyInUse: 'This currency cannot be removed: some of your trips use it.',
 } as const;
 
 export type ApiErrorCode = keyof typeof ERROR_MESSAGES;

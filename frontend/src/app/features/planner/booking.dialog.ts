@@ -3,7 +3,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { CURRENCIES, CurrencyCode, ID, LINE_STATUS_LABELS, ReservationTargetType } from '@atlas/domain';
+import { CurrencyCode, ID, LINE_STATUS_LABELS, ReservationTargetType } from '@atlas/domain';
 import { DialogService } from '../../shared/dialog/dialog.service';
 import { DirtyAware } from '../../shared/dialog/close-guard';
 import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.component';
@@ -74,7 +74,7 @@ export interface BookingData {
               <label class="field">
                 {{ 'shared.fields.currency' | transloco }}
                 <select formControlName="currency" name="currency">
-                  @for (c of currencies; track c.code) {
+                  @for (c of currencies(); track c.code) {
                     <option [value]="c.code">{{ c.code }}</option>
                   }
                 </select>
@@ -120,7 +120,8 @@ export class BookingDialog implements DirtyAware {
   private readonly dialogs = inject(DialogService);
   protected readonly icons = CATEGORY_ICONS;
   protected readonly statusLabels = LINE_STATUS_LABELS;
-  protected readonly currencies = CURRENCIES;
+  /** Built-in currencies, the ones the user added and any already in use. */
+  protected readonly currencies = this.store.currencyOptions;
 
   protected readonly line = computed(() => this.store.lines().find((l) => l.targetId === this.data.targetId));
   protected readonly scenarioName = computed(() => this.store.activeScenario()?.name ?? '');
