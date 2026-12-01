@@ -14,7 +14,7 @@ npm run build              # production build (API only: no demo, no local stora
 npm run check:prod-bundle  # production build + check that no demo data or local storage is in dist/
 ```
 
-Every account except the demo needs the API running: `cd ../backend && npm run start:dev` (http://localhost:3000/api, see its README). Setting up SQL Server and the API on a new machine: [docs/getting-started.md](../docs/getting-started.md).
+Every account except the demo needs the API running: `cd ../backend && npm run start:dev` (http://localhost:3000/api, see its README). Setting up the database (Neon) and the API on a new machine: [docs/getting-started.md](../docs/getting-started.md).
 
 **Development** builds:
 

@@ -35,6 +35,7 @@ function trustProxy(raw: string | undefined): boolean | number | string {
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const databaseUrl = env.DATABASE_URL;
   if (!databaseUrl) throw new Error('DATABASE_URL is not set (see backend/.env.example).');
+  if (!/^postgres(ql)?:\/\//.test(databaseUrl)) throw new Error('DATABASE_URL must be a PostgreSQL connection string (postgresql://…, see backend/.env.example).');
 
   const jwtSecret = env.JWT_SECRET ?? '';
   if (jwtSecret.length < 32 || jwtSecret.includes('CHANGE_ME')) {
