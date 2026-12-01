@@ -8,7 +8,7 @@ import { FileExport } from '../../../core/file-export.service';
 import { Language, setActiveLanguage } from '../../../core/i18n/locale';
 import { buildSeedTrips } from '../../../data/seed';
 import { scenarioDocument } from './scenario-pdf';
-import { buildScenarioReport, slug } from './scenario-report';
+import { buildScenarioReport, mentionsDuration, slug } from './scenario-report';
 
 const SECRET = 'INTERNAL-NOTE-42';
 
@@ -116,13 +116,21 @@ describe('scenario PDF export', () => {
     expect(report.days[0].heading).toBe('Día 1');
     expect(report.labels.itinerary).toBe('Itinerario día a día');
     expect(report.facts[1].value).toBe(`${trip.travelers} viajeros`);
-    expect(report.days[0].date).toBe('Miércoles, 12 de sept de 2029');
+    // Weekdays as each language writes them: lower case in Spanish and Romanian.
+    expect(report.days[0].date).toBe('miércoles, 12 de sept de 2029');
+    expect(report.facts[0].value).toMatch(/· 8 días$/);
+    expect(report.labels.notBooked).toBe('Sin reservar');
+    expect(report.route.map((s) => s.detail)).toEqual(['', '3 noches', '2 noches', '2 noches']);
     expect(report.costs!.total).toMatch(/^[\d.]+ €$/);
 
     use('ro');
     report = buildScenarioReport(trip, scenario, DEFAULT_RATES, { includePrices: true });
     expect(report.days[0].heading).toBe('Ziua 1');
+    expect(report.days[0].date).toBe('miercuri, 12 sept. 2029');
+    expect(report.facts[0].value).toMatch(/· 8 zile$/);
     expect(report.labels.costs).toBe('Rezumatul costurilor');
+    expect(report.labels.notBooked).toBe('Nerezervat');
+    expect(report.costs!.note).toContain('plus ce mai rămâne de rezervat');
     expect(report.costs!.total).toMatch(/EUR$/);
     // The app's fonts have no thin or narrow no-break space.
     expect(JSON.stringify(report)).not.toMatch(/[  ]/);
@@ -140,6 +148,54 @@ describe('scenario PDF export', () => {
     const footer = (doc.footer as (page: number, pages: number) => { columns: { text: string }[] })(2, 5);
     expect(footer.columns[1].text).toBe('2 / 5');
     expect(report.fileName).toBe(`${slug(`${trip.name} ${scenario.name}`)}.pdf`);
+  });
+
+  it('writes English weekdays with a capital and keeps the day count on one line', () => {
+    const { trip, scenario } = sample();
+    const report = buildScenarioReport(trip, scenario, DEFAULT_RATES, { includePrices: true });
+    expect(report.days[0].date).toBe('Wednesday, Sep 12, 2029');
+    expect(report.facts[0].value).toMatch(/^Sep 12\s–\s19, 2029 · 8 days$/);
+    expect(report.labels.notBooked).toBe('Not booked');
+    expect(report.costs!.note).toBe('Amounts in EUR. The total is what is booked, at the confirmed price, plus what is still to book, at the estimated price.');
+  });
+
+  it('gives a transport its duration only when its detail does not already say it', () => {
+    const { trip, scenario } = sample();
+    const entries = buildScenarioReport(trip, scenario, DEFAULT_RATES, { includePrices: false }).days.flatMap((d) => d.entries);
+
+    // "Naples → Praiano · 1h 25m" already says how long it takes.
+    const transfer = entries.find((e) => e.title === 'Private transfer to Praiano')!;
+    expect(transfer.details).toEqual(['→ Praiano', 'Naples → Praiano · 1h 25m']);
+    // "VY 6502 · Vueling" doesn't.
+    const flight = entries.find((e) => e.title === 'Flight Barcelona → Naples')!;
+    expect(flight.details).toEqual(['Barcelona Airport → Naples Airport', '1h 55m', 'VY 6502 · Vueling']);
+
+    expect(mentionsDuration('Positano Jet · 40m', 40)).toBe(true);
+    expect(mentionsDuration('Via Sorrento · 2h 10m', 130)).toBe(true);
+    expect(mentionsDuration('Bomerano → Nocelle · 3h', 180)).toBe(true);
+    expect(mentionsDuration('Ferry 45 min', 45)).toBe(true);
+    expect(mentionsDuration('Positano Jet · 40m', 45)).toBe(false);
+    expect(mentionsDuration('Table for 2', 2)).toBe(false);
+    expect(mentionsDuration(undefined, 40)).toBe(false);
+  });
+
+  it('marks stops visited without sleeping there as day trips, but not a city you only fly in and out of', () => {
+    const trip = buildSeedTrips().find((t) => t.name.startsWith('Moldova'))!;
+    const scenario = trip.scenarios.find((s) => s.id === trip.primaryScenarioId)!;
+    const route = buildScenarioReport(trip, scenario, DEFAULT_RATES, { includePrices: false }).route;
+    expect(route).toEqual([
+      { name: 'Chișinău', detail: '7 nights' },
+      { name: 'Orheiul Vechi', detail: 'day trip' },
+      { name: 'Soroca', detail: 'day trip' },
+    ]);
+
+    const amalfi = sample();
+    const naples = buildScenarioReport(amalfi.trip, amalfi.scenario, DEFAULT_RATES, { includePrices: false }).route[0];
+    expect(naples).toEqual({ name: 'Naples', detail: '' });
+
+    // A stop marked as a day trip says so even with nothing planned there.
+    const marked = { ...scenario, destinations: scenario.destinations.map((d, i) => (i === 2 ? { ...d, dayTrip: true } : d)), items: scenario.items.filter((i) => i.destinationId !== scenario.destinations[2].id) };
+    expect(buildScenarioReport(trip, marked, DEFAULT_RATES, { includePrices: false }).route[2].detail).toBe('day trip');
   });
 
   it('names files safely', () => {

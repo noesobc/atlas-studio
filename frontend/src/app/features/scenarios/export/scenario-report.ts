@@ -17,7 +17,9 @@ import {
   itemDuration,
   itemTimeLabel,
   itemZoneLabel,
-  longDayLabel,
+  sentenceDayLabel,
+  realMinutes,
+  timeToMinutes,
   plural,
   rangeLabel,
   Scenario,
@@ -98,14 +100,14 @@ export interface ReportCostRow {
   category: ExpenseCategory;
   label: string;
   booked: string;
-  estimated: string;
+  notBooked: string;
   total: string;
 }
 
 export interface ReportCosts {
   rows: ReportCostRow[];
   booked: string;
-  estimated: string;
+  notBooked: string;
   total: string;
   perPerson: string;
   travelers: string;
@@ -123,7 +125,7 @@ export interface ReportLabels {
   costs: string;
   category: string;
   booked: string;
-  estimated: string;
+  notBooked: string;
   total: string;
   perPerson: string;
   bookedBadge: string;
@@ -165,7 +167,11 @@ export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: Excha
       if (item.transportMode && item.transportMode !== 'other') kind = TRANSPORT_MODE_LABELS[item.transportMode];
       const arrival = item.location?.name ?? placeOf(item.destinationId);
       if (arrival || item.origin) details.push(item.origin ? [item.origin.name, arrival].filter(Boolean).join(' → ') : `→ ${arrival}`);
-      const timing = itemZoneLabel(item) || itemDuration(item);
+      // The duration is left out when the plan's own detail already says it ("Positano Jet · 40m").
+      const duration = itemDuration(item);
+      const repeated = !!duration && mentionsDuration(item.subtitle, planMinutes(item));
+      let timing = itemZoneLabel(item) || duration;
+      if (repeated) timing = timing === duration ? '' : timing.replace(` · ${duration}`, '');
       if (timing) details.push(timing);
     } else {
       const place = item.location?.name ?? placeOf(item.destinationId);
@@ -210,7 +216,8 @@ export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: Excha
     timed.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
     return {
       heading: t(key('day'), { number: index + 1 }),
-      date: longDayLabel(date),
+      // As the language writes it mid-sentence: "Wednesday" in English, "miércoles" / "vineri" in Spanish and Romanian.
+      date: sentenceDayLabel(date),
       place: day?.destinationName ?? placeOf(items.find((i) => i.destinationId)?.destinationId),
       entries: timed.map((x) => x.entry),
     };
@@ -220,7 +227,11 @@ export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: Excha
 
   const route: ReportStop[] = scenario.destinations.map((d) => {
     const nights = scenario.stays.filter((s) => s.destinationId === d.id).reduce((n, s) => n + stayNights(s), 0);
-    return { name: d.name, detail: d.dayTrip ? t(key('dayTrip')) : nights ? plural(nights, 'night') : '' };
+    // A stop without nights where something is done (not only arriving or leaving, like an
+    // airport city) is visited from somewhere else: a day trip, even if it wasn't marked as one.
+    const visited = scenario.items.some((i) => i.destinationId === d.id && i.date && i.type !== 'transport');
+    const dayTrip = d.dayTrip || (!nights && visited);
+    return { name: d.name, detail: dayTrip ? t(key('dayTrip')) : nights ? plural(nights, 'night') : '' };
   });
 
   const stays: ReportStay[] = [...scenario.stays]
@@ -238,7 +249,8 @@ export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: Excha
 
   const tripDaysCount = diffDays(trip.startDate, trip.endDate) + 1;
   const facts: ReportFact[] = [
-    { label: t(key('dates')), value: `${rangeLabel(trip.startDate, trip.endDate)} · ${plural(tripDaysCount, 'day')}` },
+    // No-break spaces keep "8 days" / "20 de zile" on one line.
+    { label: t(key('dates')), value: `${rangeLabel(trip.startDate, trip.endDate)} · ${plural(tripDaysCount, 'day').replace(/ /g, ' ')}` },
     { label: t(key('travelers')), value: plural(trip.travelers, 'traveler') },
   ];
   if (includePrices) {
@@ -252,13 +264,13 @@ export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: Excha
     const rows = CATEGORY_ORDER.map((category) => {
       const inCategory = lines.filter((l) => l.category === category);
       const bookedLines = inCategory.filter((l) => l.status !== 'estimated');
-      return { category, booked: sum(bookedLines), estimated: sum(inCategory) - sum(bookedLines), total: summary.byCategory[category] };
+      return { category, booked: sum(bookedLines), notBooked: sum(inCategory) - sum(bookedLines), total: summary.byCategory[category] };
     }).filter((r) => r.total > 0);
     const bookedTotal = rows.reduce((s, r) => s + r.booked, 0);
     costs = {
-      rows: rows.map((r) => ({ category: r.category, label: CATEGORY_LABELS[r.category], booked: money(r.booked), estimated: money(r.estimated), total: money(r.total) })),
+      rows: rows.map((r) => ({ category: r.category, label: CATEGORY_LABELS[r.category], booked: money(r.booked), notBooked: money(r.notBooked), total: money(r.total) })),
       booked: money(bookedTotal),
-      estimated: money(summary.total - bookedTotal),
+      notBooked: money(summary.total - bookedTotal),
       total: money(summary.total),
       perPerson: money(summary.perPerson),
       travelers: plural(trip.travelers, 'traveler'),
@@ -287,7 +299,7 @@ export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: Excha
       costs: t(key('costs')),
       category: t(key('category')),
       booked: t(key('booked')),
-      estimated: t(key('estimated')),
+      notBooked: t(key('notBooked')),
       total: t(key('total')),
       perPerson: t(key('perPerson')),
       bookedBadge: t(key('bookedBadge')),
@@ -297,6 +309,25 @@ export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: Excha
     },
   };
   return printable(report);
+}
+
+/** Minutes from departure to arrival (local times, across zones when both are known). */
+function planMinutes(item: ItineraryItem): number | null {
+  const real = realMinutes(item);
+  if (real !== null && real > 0) return real;
+  if (!item.date || !item.startTime || !item.endTime) return null;
+  const minutes = diffDays(item.date, item.endDate ?? item.date) * 1440 + timeToMinutes(item.endTime) - timeToMinutes(item.startTime);
+  return minutes > 0 ? minutes : null;
+}
+
+/** Whether a free text gives this duration: "1h 25m", "2h", "40m", "40 min"… */
+export function mentionsDuration(text: string | undefined, minutes: number | null): boolean {
+  if (!text || !minutes) return false;
+  for (const m of text.matchAll(/(\d+)\s*h(?:\s*(\d+)\s*m(?:in)?\b)?|(\d+)\s*m(?:in)?\b/gi)) {
+    const value = m[3] !== undefined ? Number(m[3]) : Number(m[1]) * 60 + Number(m[2] ?? 0);
+    if (value === minutes) return true;
+  }
+  return false;
 }
 
 /** "Amalfi Coast · Main plan" → "amalfi-coast-main-plan" (safe on every file system). */

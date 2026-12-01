@@ -113,11 +113,11 @@ Each scenario's menu on the Scenarios page has **Export PDF**. A dialog asks whe
 
 - **Contents**:
   - the trip and scenario names, the dates and the travelers;
-  - the route, with the nights at each stop;
-  - the day-by-day itinerary: times, transport with origin and destination, activities, and check-in and check-out;
+  - the route, with the nights at each stop. A stop with no nights where something is planned other than transport is marked as a day trip, and so is a stop flagged as one;
+  - the day-by-day itinerary: times, transport with origin and destination, activities, and check-in and check-out. A transport's duration is left out when its detail already gives it;
   - plans without a date;
   - the accommodation;
-  - with prices, a cost summary by category (booked, estimated, total) plus the price per person.
+  - with prices, a cost summary by category (booked, not booked, total) plus the price per person. The footnote explains that the total is what is booked plus what is still to book.
 
   Booked plans and stays are marked **Booked**.
 - **Never included**: notes, the options a comparison didn't choose, the scenario description, and booking details (provider, confirmation code, payments).

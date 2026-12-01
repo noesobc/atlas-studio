@@ -187,17 +187,17 @@ function costsSection(report: ScenarioReport): Node[] {
   const costs = report.costs;
   if (!costs) return [];
   const l = report.labels;
-  const head: Node[] = [l.category, l.booked, l.estimated, l.total].map((text, i) => ({ text: text.toUpperCase(), style: 'columnHead', alignment: i ? 'right' : 'left' }));
+  const head: Node[] = [l.category, l.booked, l.notBooked, l.total].map((text, i) => ({ text: text.toUpperCase(), style: 'columnHead', alignment: i ? 'right' : 'left' }));
   const rows: Node[][] = costs.rows.map((r) => [
     { columns: [dot(CATEGORY_COLOR[r.category]), { text: r.label, style: 'cell' }] },
     { text: r.booked, style: 'amount' },
-    { text: r.estimated, style: 'amount' },
+    { text: r.notBooked, style: 'amount' },
     { text: r.total, style: 'amount' },
   ]);
   const total: Node[] = [
     { text: l.total, style: 'totalCell' },
     { text: costs.booked, style: 'totalAmount' },
-    { text: costs.estimated, style: 'totalAmount' },
+    { text: costs.notBooked, style: 'totalAmount' },
     { text: costs.total, style: 'totalAmount' },
   ];
   const perPerson: Node[] = [{ text: `${l.perPerson} (${costs.travelers})`, style: 'cell', colSpan: 3 }, {}, {}, { text: costs.perPerson, style: 'totalAmount', color: COLOR.tealDark }];
