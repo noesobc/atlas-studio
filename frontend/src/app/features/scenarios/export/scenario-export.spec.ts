@@ -270,6 +270,25 @@ describe('scenario PDF export', () => {
     expect(report.fileName).toBe(`${slug(`${trip.name} ${scenario.name}`)}.pdf`);
   });
 
+  it('keeps the booked note with the last row of the day table, so it never opens a page alone', () => {
+    type Block = { text?: string; stack?: Block[]; unbreakable?: boolean; table?: { body: { text?: string }[][] } };
+    const { trip, scenario } = sample();
+    const content = scenarioDocument(buildScenarioReport(trip, scenario, DEFAULT_RATES, { includePrices: true })).content as Block[];
+    const block = content.find((b) => b.stack?.some((s) => s.text === 'Plans in bold green are booked.'))!;
+    expect(block.unbreakable).toBe(true);
+    // The undated row is the table's last one here.
+    expect(block.stack![0].table!.body.map((row) => row[1].text)).toEqual(['Without a date']);
+    // The rows before it stay in the main table, whose header repeats on every page.
+    const main = content.find((b) => b.table?.body.some((row) => row[1].text === 'Wed, Sep 12'))!;
+    expect(main.table!.body.length).toBe(1 + 8);
+
+    // Nothing booked, no note, and the table stays in one piece.
+    const unbooked = { ...trip, reservations: [] };
+    const plain = scenarioDocument(buildScenarioReport(unbooked, scenario, DEFAULT_RATES, { includePrices: false })).content as Block[];
+    expect(JSON.stringify(plain)).not.toContain('Plans in bold green are booked.');
+    expect(plain.find((b) => b.table?.body.some((row) => row[1].text === 'Wed, Sep 12'))!.table!.body.length).toBe(1 + 8 + 1);
+  });
+
   it('names files safely', () => {
     expect(slug('Chișinău · Plan B!')).toBe('chisinau-plan-b');
     expect(slug('   ')).toBe('');

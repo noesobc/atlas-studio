@@ -120,7 +120,7 @@ The PDF is a **summary**: a 20-day trip fits in two A4 pages.
   - the main plans on a single line: transport with its departure time, and the titles of activities and meals;
   - with prices, the day's cost: its plans plus that night's share of the stay. The rows add up to the total.
 
-  Plans that don't fit on the line are counted as "+N more". Whether a plan fits is measured in points with the font's real glyph widths (`font-metrics.ts`, generated from `public/fonts` by `scripts/font-metrics.mjs`). A first plan too long for the line on its own is cut with "…". Booked plans are written in bold green, and a note under the table says so.
+  Plans that don't fit on the line are counted as "+N more". Whether a plan fits is measured in points with the font's real glyph widths (`font-metrics.ts`, generated from `public/fonts` by `scripts/font-metrics.mjs`). A first plan too long for the line on its own is cut with "…". Booked plans are written in bold green, and a note under the table says so. The note and the table's last row form one unbreakable block, so the note never starts a page on its own.
 - **Accommodation**: a compact list with the name, place, dates and nights, and **Booked** when it is booked.
 - **Costs**: with prices, a summary by category (booked, not booked, total) plus the price per person. The footnote explains that the total is what is booked plus what is still to book.
 - **Never included**: notes, the options a comparison didn't choose, the scenario description, and booking details (provider, confirmation code, payments).

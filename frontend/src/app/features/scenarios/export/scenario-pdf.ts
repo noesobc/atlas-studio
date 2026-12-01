@@ -140,14 +140,22 @@ function daysSection(report: ScenarioReport): Node[] {
     ...(withPrices ? [{ text: day.cost ?? '', style: 'amount' }] : []),
   ];
   const rows = [...report.days, ...(report.undated ? [report.undated] : [])];
+  const widths = [c.number, c.date, c.place, '*', ...(withPrices ? [c.cost] : [])];
+  const table = (body: Node[][], headerRows = 1, layout: object = COMPACT_LAYOUT): Node => ({ table: { headerRows, dontBreakRows: true, widths, body }, layout });
   const anyBooked = rows.some((d) => d.plans.some((p) => p.booked));
+  if (!anyBooked) return [sectionTitle(l.days), table([head, ...rows.map(row)])];
+
+  // The note goes with the table's last row in one unbreakable block, so it can
+  // never open a page on its own: if they don't fit, both move to the next page.
+  const note: Node = { text: l.bookedNote, style: 'note' };
+  if (rows.length === 1) return [sectionTitle(l.days), { stack: [table([head, row(rows[0])]), note], unbreakable: true }];
+  const last = rows[rows.length - 1];
+  // The last row's own table draws the rule that separates it from the row before.
+  const tailLayout = { ...COMPACT_LAYOUT, hLineWidth: (i: number) => (i === 0 ? 0.6 : 0) };
   return [
     sectionTitle(l.days),
-    {
-      table: { headerRows: 1, dontBreakRows: true, widths: [c.number, c.date, c.place, '*', ...(withPrices ? [c.cost] : [])], body: [head, ...rows.map(row)] },
-      layout: COMPACT_LAYOUT,
-    },
-    ...(anyBooked ? [{ text: l.bookedNote, style: 'note' }] : []),
+    table([head, ...rows.slice(0, -1).map(row)]),
+    { stack: [table([row(last)], 0, tailLayout), note], unbreakable: true },
   ];
 }
 
