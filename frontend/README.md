@@ -103,9 +103,38 @@ Data access goes through **asynchronous repository interfaces** in `data/reposit
 | `/` | **Home**: next trip with a route map, countdown, tasks and financial summary |
 | `/trips` | **My trips**: create (2-step wizard), edit, filter and delete |
 | `/trips/:id/studio` | **Trip Studio**: route and stays, daily agenda, map and budget. Each flight, stay or activity can have alternative options, compared in a side panel (optional) |
-| `/trips/:id/scenarios` | **Scenarios** (optional): complete versions of the trip compared side by side |
+| `/trips/:id/scenarios` | **Scenarios** (optional): complete versions of the trip compared side by side, each one exportable as a PDF |
 | `/trips/:id/calendar` | **Calendar**: day / 3-day / week / month views with drag & drop and conflict detection |
 | `/trips/:id/budget` | **Budgets**: categories, limits, bookings, pending payments and currencies |
+
+## PDF export
+
+Each scenario's menu on the Scenarios page has **Export PDF**. A dialog asks whether to include prices, then the PDF is made in the browser; nothing goes through the server.
+
+The PDF is a **summary**: a 20-day trip fits in two A4 pages.
+
+- **Header**: the trip and scenario names, the dates and the travelers; with prices, the total and the price per person.
+- **Route**: the nights at each stop. A stop is marked as a day trip when it is flagged as one, or when it has no nights but has something planned other than transport.
+- **Day by day**: a table with one row per day, plus a last row for plans without a date. Each row has:
+  - the date and the place;
+  - the main plans on a single line: transport with its departure time, and the titles of activities and meals;
+  - with prices, the day's cost: its plans plus that night's share of the stay. The rows add up to the total.
+
+  Plans that don't fit on the line are counted as "+N more". Whether a plan fits is measured in points with the font's real glyph widths (`font-metrics.ts`, generated from `public/fonts` by `scripts/font-metrics.mjs`). A first plan too long for the line on its own is cut with "…". Booked plans are written in bold green, and a note under the table says so. The note and the table's last row form one unbreakable block, so the note never starts a page on its own.
+- **Accommodation**: a compact list with the name, place, dates and nights, and **Booked** when it is booked.
+- **Costs**: with prices, a summary by category (booked, not booked, total) plus the price per person. The footnote explains that the total is what is booked plus what is still to book.
+- **Never included**: notes, the options a comparison didn't choose, the scenario description, and booking details (provider, confirmation code, payments).
+- **Language and look**: texts, dates and amounts follow the active language (`scenarios.export.*`). The PDF uses the app's palette and fonts, DM Sans and Manrope, as static TTFs under `public/fonts/` with their OFL licences. They also cover Romanian.
+- **Code** (`features/scenarios/export/`):
+  - `scenario-report.ts` builds the summary as plain translated data, and owns the day table's column widths. It is unit-tested, including a 20-day trip built for the test and what must be left out.
+  - `scenario-pdf.ts` lays it out with [pdfmake](https://pdfmake.github.io/docs/). pdfmake and the fonts load only on the first export (a lazy chunk of about 250 kB gzipped), so they stay out of the initial bundle.
+- **Delivery**: `core/file-export.service.ts` (`FileExport`) downloads the file, or shares it with the system share sheet where the browser can share files. For a Capacitor app, provide a replacement that writes the file with `@capacitor/filesystem` and opens it with `@capacitor/share`:
+
+  ```ts
+  { provide: FileExport, useClass: CapacitorFileExport }
+  ```
+
+  The dialog only calls `canShare`, `share` and `download`, so it needs no changes.
 
 ## Architecture
 

@@ -55,7 +55,8 @@
             "allowedCommonJsDependencies": [
               "leaflet",
               "@photostructure/tz-lookup",
-              "luxon"
+              "luxon",
+              "pdfmake"
             ]
           },
           "configurations": {

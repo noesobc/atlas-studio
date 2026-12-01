@@ -35,6 +35,7 @@
             @if (menuFor() === s.scenario.id) {
               <div class="menu" appMenu [attr.aria-label]="'scenarios.actionsFor' | transloco: { name: s.scenario.name }" (click)="menuFor.set(null)">
                 <button (click)="planner.newScenario(s.scenario.id)"><app-icon name="copy" /> {{ 'scenarios.menu.duplicate' | transloco }}</button>
+                <button (click)="exportPdf(s.scenario.id)"><app-icon name="download" /> {{ 'scenarios.export.menu' | transloco }}</button>
                 <button (click)="planner.renameScenario(s.scenario)"><app-icon name="edit" /> {{ 'scenarios.menu.rename' | transloco }}</button>
                 @if (s.scenario.id !== trip.primaryScenarioId) {
                   <button (click)="store.setPrimaryScenario(s.scenario.id)"><app-icon name="star" /> {{ 'scenarios.menu.makePrimary' | transloco }}</button>
