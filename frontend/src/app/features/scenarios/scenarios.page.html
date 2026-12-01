@@ -108,7 +108,8 @@
         </div>
       </div>
 
-      <div class="table-wrap">
+      <!-- Scrolls sideways on narrow screens: focusable, so it can be scrolled with the keyboard. -->
+      <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="'scenarios.compare.title' | transloco">
         <table>
           <thead>
             <tr>

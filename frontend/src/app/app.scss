@@ -348,7 +348,9 @@
   width: calc(100% - var(--sidebar-width));
   min-height: 100vh;
   background: var(--page);
-  overflow-x: hidden;
+  // clip, not hidden: hidden would also make .main a vertical scroll container,
+  // a second scrollbar next to the page's. The page itself is the only one.
+  overflow-x: clip;
   transition:
     width 0.25s ease,
     margin-left 0.25s ease;
@@ -492,9 +494,13 @@
       bottom: 3px;
     }
   }
+  .app-shell {
+    // Height of the bottom bar: pages that fill the window leave room for it.
+    --bottom-bar: calc(64px + env(safe-area-inset-bottom));
+  }
   .app-shell .main {
     margin-left: 0;
     width: 100%;
-    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+    padding-bottom: var(--bottom-bar);
   }
 }

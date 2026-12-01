@@ -5,7 +5,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { GeoResult } from '../../core/geocoding.service';
 import { Destination } from '@atlas/domain';
 import { DirtyAware } from '../../shared/dialog/close-guard';
-import { ModalComponent } from '../../shared/dialog/modal.component';
+import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.component';
 import { IconComponent } from '../../shared/icon.component';
 import { PlaceSearchComponent } from '../../shared/place-search.component';
 import { AtlasStore } from '../../state/atlas.store';
@@ -25,7 +25,7 @@ export interface DestinationFormData {
       [heading]="data.destination ? data.destination.name : ('shared.destinationForm.heading' | transloco)"
       [subtitle]="'shared.destinationForm.subtitle' | transloco"
     >
-      <form [formGroup]="form" (ngSubmit)="save()">
+      <form [id]="formId" [formGroup]="form" (ngSubmit)="save()">
         <div class="field">
           <span>{{ 'shared.destinationForm.place' | transloco }} <span class="req" aria-hidden="true">*</span></span>
           <app-place-search [required]="true" [label]="'shared.destinationForm.placeLabel' | transloco" [initial]="data.destination?.name ?? ''" [placeholder]="'shared.destinationForm.placePlaceholder' | transloco" (picked)="pick($event)" />
@@ -41,15 +41,17 @@ export interface DestinationFormData {
           <span><strong>{{ 'studio.route.dayTrip' | transloco }}</strong><small>{{ 'shared.destinationForm.dayTripHint' | transloco }}</small></span>
         </label>
         <label class="field">{{ 'shared.fields.notes' | transloco }}<textarea formControlName="notes" name="notes" autocomplete="off" rows="2"></textarea></label>
-        <div class="form-actions">
-          <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
-          <button type="submit" class="primary-button">{{ (data.destination ? 'shared.actions.save' : 'studio.route.addDestination') | transloco }}</button>
-        </div>
       </form>
+      <div class="form-actions" modal-actions>
+        <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
+        <button type="submit" [attr.form]="formId" class="primary-button">{{ (data.destination ? 'shared.actions.save' : 'studio.route.addDestination') | transloco }}</button>
+      </div>
     </app-modal>
   `,
 })
 export class DestinationFormDialog implements DirtyAware {
+  /** Lets the actions, outside the form in the dialog's footer, submit it. */
+  protected readonly formId = dialogFormId('destination');
   /** Used by DialogService to confirm before discarding unsaved input. */
   isDirty(): boolean {
     return this.form.dirty || this.point()?.lat !== this.data.destination?.lat;

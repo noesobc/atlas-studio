@@ -17,6 +17,9 @@
   - Swagger is off with `NODE_ENV=production`;
   - known limitation: the token lives in `localStorage`; the doc has the plan for httpOnly cookies.
 - `frontend/`: Angular app (`npm start`, `npm test`). Needs the API running for every account except the local demo.
+  - One scrollbar per screen.
+  - Dialogs use `app-modal`: a fixed header (with a `modal-tabs` slot), a body that scrolls, and the actions in `modal-actions`. Those are outside the `<form>`, linked with `[attr.form]="formId"`.
+  - See frontend/README.md, "Scrolling and dialogs".
   - Scenario PDF export, a summary of one row per day (`features/scenarios/export/`, frontend/README.md "PDF export"):
     - made in the browser with pdfmake, loaded on demand, using the fonts in `public/fonts/`;
     - never includes notes, discarded options or booking details;

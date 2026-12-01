@@ -7,7 +7,7 @@ import { GeoResult } from '../../core/geocoding.service';
 import { compressCoverImage, CoverImageError, ImageError } from '../../core/image';
 import { addDays, CURRENCIES, CurrencyCode, diffDays, today, Trip, TripStatus } from '@atlas/domain';
 import { DirtyAware } from '../../shared/dialog/close-guard';
-import { ModalComponent } from '../../shared/dialog/modal.component';
+import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.component';
 import { IconComponent } from '../../shared/icon.component';
 import { PlaceSearchComponent } from '../../shared/place-search.component';
 import { AtlasStore } from '../../state/atlas.store';
@@ -50,7 +50,7 @@ function dateOrder(group: AbstractControl): ValidationErrors | null {
       }
 
       @if (step() === 1) {
-        <form [formGroup]="form" (ngSubmit)="next()">
+        <form [id]="formId" [formGroup]="form" (ngSubmit)="next()">
           <label class="field">
             <span>{{ 'trips.form.name' | transloco }} <span class="req" aria-hidden="true">*</span></span>
             <input formControlName="name" name="name" required autocomplete="off" [placeholder]="'trips.form.namePlaceholder' | transloco" />
@@ -122,9 +122,6 @@ function dateOrder(group: AbstractControl): ValidationErrors | null {
               <span class="field-error" role="alert">{{ 'trips.form.photo.error.' + err | transloco }}</span>
             }
           </div>
-          <button class="primary-button full" type="submit">
-            {{ (editing ? 'shared.actions.saveChanges' : 'trips.form.toRoute') | transloco }} <app-icon name="arrow" />
-          </button>
         </form>
       } @else {
         <div class="city-list" cdkDropList (cdkDropListDropped)="reorder($event)">
@@ -177,7 +174,17 @@ function dateOrder(group: AbstractControl): ValidationErrors | null {
             {{ 'trips.form.nightsOptional' | transloco }}
           }
         </p>
-        <div class="wizard-actions">
+      }
+
+      <!-- The actions stay in the dialog's footer, in view however long the form is. -->
+      @if (step() === 1) {
+        <div class="wizard-actions" modal-actions>
+          <button class="primary-button full" type="submit" [attr.form]="formId">
+            {{ (editing ? 'shared.actions.saveChanges' : 'trips.form.toRoute') | transloco }} <app-icon name="arrow" />
+          </button>
+        </div>
+      } @else {
+        <div class="wizard-actions" modal-actions>
           <button type="button" class="secondary-button" (click)="step.set(1)">{{ 'shared.actions.back' | transloco }}</button>
           <button type="button" class="primary-button" (click)="create()">{{ 'trips.form.toStudio' | transloco }} <app-icon name="arrow" /></button>
         </div>
@@ -186,6 +193,8 @@ function dateOrder(group: AbstractControl): ValidationErrors | null {
   `,
 })
 export class TripFormDialog implements DirtyAware {
+  /** Lets the actions, outside the form in the dialog's footer, submit it. */
+  protected readonly formId = dialogFormId('trip');
   /** Used by DialogService to confirm before discarding unsaved input. */
   isDirty(): boolean {
     return this.form.dirty || this.route().length > 0 || this.coverImage() !== (this.editing?.coverImage ?? null);

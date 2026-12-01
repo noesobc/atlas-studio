@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Alternative, AlternativeGroup, CURRENCIES, CurrencyCode, durationLabel } from '@atlas/domain';
 import { DirtyAware } from '../../shared/dialog/close-guard';
-import { ModalComponent } from '../../shared/dialog/modal.component';
+import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.component';
 import { AtlasStore } from '../../state/atlas.store';
 
 export interface AlternativeFormData {
@@ -19,7 +19,7 @@ export interface AlternativeFormData {
   styleUrl: '../planner/planner-forms.scss',
   template: `
     <app-modal [eyebrow]="data.group.title" [heading]="(data.alternative ? 'studio.alternatives.form.editHeading' : 'studio.alternatives.form.newHeading') | transloco">
-      <form [formGroup]="form" (ngSubmit)="save()">
+      <form [id]="formId" [formGroup]="form" (ngSubmit)="save()">
         <div class="form-row">
           <label class="field">
             <span>{{ 'studio.alternatives.form.title.' + kind | transloco }} <span class="req" aria-hidden="true">*</span></span>
@@ -51,15 +51,17 @@ export interface AlternativeFormData {
           </label>
         </div>
         <label class="field">{{ 'studio.alternatives.form.link' | transloco }}<input type="url" formControlName="url" name="url" autocomplete="off" placeholder="https://" /></label>
-        <div class="form-actions">
-          <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
-          <button type="submit" class="primary-button">{{ 'shared.actions.save' | transloco }}</button>
-        </div>
       </form>
+      <div class="form-actions" modal-actions>
+        <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
+        <button type="submit" [attr.form]="formId" class="primary-button">{{ 'shared.actions.save' | transloco }}</button>
+      </div>
     </app-modal>
   `,
 })
 export class AlternativeFormDialog implements DirtyAware {
+  /** Lets the actions, outside the form in the dialog's footer, submit it. */
+  protected readonly formId = dialogFormId('option');
   /** Used by DialogService to confirm before discarding unsaved input. */
   isDirty(): boolean {
     return this.form.dirty;

@@ -60,7 +60,7 @@ import { AtlasStore } from '../../state/atlas.store';
         <p class="rates-help">{{ 'budget.currency.ratesHelp' | transloco: { currency: base() } }}</p>
       }
 
-      <div class="form-actions">
+      <div class="form-actions" modal-actions>
         <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
         <button type="button" class="primary-button" (click)="save()">{{ 'shared.actions.save' | transloco }}</button>
       </div>
