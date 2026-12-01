@@ -189,6 +189,11 @@
   display: grid;
   grid-template-columns: 1fr 2fr;
   gap: 10px;
+
+  // Step 1 has a single action: the whole row.
+  > .full:only-child {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 520px) {

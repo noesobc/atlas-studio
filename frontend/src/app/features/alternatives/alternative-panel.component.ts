@@ -118,7 +118,7 @@ export interface AlternativePanelData {
           <p class="notice-line"><app-icon name="info" /> {{ 'studio.alternatives.addAnother' | transloco }}</p>
         }
 
-        <div class="panel-footer">
+        <div class="panel-footer" modal-actions>
           <button type="button" class="primary-button full" (click)="ref.close()">{{ 'shared.actions.done' | transloco }}</button>
         </div>
       </app-modal>

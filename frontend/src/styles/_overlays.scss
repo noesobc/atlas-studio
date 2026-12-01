@@ -6,24 +6,48 @@
   animation: fade 0.18s ease;
 }
 
+// While a dialog is open (DialogService adds .dialog-open) the page does not
+// scroll and hides its scrollbar, so the backdrop darkens and blurs the whole
+// window evenly. --page-scrollbar is that bar's width: the page is padded by as
+// much and does not shift sideways. CDK's own block class would bring the bar back.
+html.dialog-open,
+html.dialog-open.cdk-global-scrollblock {
+  overflow-y: hidden;
+  padding-right: var(--page-scrollbar, 0px);
+}
+
+// The overlay panel is only room around the dialog: no background of its own
+// and never a scrollbar. The dialog fits inside it, and only its body scrolls.
 .atlas-dialog-panel {
-  padding: 20px;
-  max-height: 100vh;
-  overflow: auto;
+  --dialog-gap: 20px;
+  padding: var(--dialog-gap);
+  max-height: 100dvh;
+  background: none;
 }
 
 .atlas-drawer-panel {
   height: 100%;
+  background: none;
+}
+
+.atlas-dialog-panel .cdk-dialog-container,
+.atlas-drawer-panel .cdk-dialog-container {
+  background: none;
 }
 
 .modal {
-  display: block;
+  // Space inside the dialog, shared by its header, body and actions.
+  --modal-pad: 30px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 2 * var(--dialog-gap, 0px));
   background: white;
   border-radius: var(--radius-xl);
-  padding: 30px;
   width: min(480px, calc(100vw - 40px));
   box-shadow: 0 25px 80px #0e23335c;
   position: relative;
+  // Keeps the body and the actions inside the rounded corners.
+  overflow: hidden;
   animation: rise 0.25s;
 
   &.wide {
@@ -31,11 +55,11 @@
   }
 
   &.drawer {
+    --modal-pad: 28px;
     width: min(430px, 100vw);
     height: 100%;
+    max-height: 100dvh;
     border-radius: 0;
-    padding: 28px;
-    overflow: auto;
     box-shadow: -20px 0 60px #1025392e;
     animation: slideIn 0.25s;
   }
@@ -55,6 +79,72 @@
     position: absolute;
     right: 18px;
     top: 18px;
+  }
+}
+
+// Title, subtitle and tabs: always in view.
+.modal-head {
+  flex: none;
+  padding: var(--modal-pad) var(--modal-pad) 6px;
+}
+
+// The only part that scrolls. Its thin scrollbar sits a few pixels in from the
+// dialog's edge, away from the rounded border; the small top padding keeps the
+// focus ring of the first field from being clipped.
+.modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-right: 8px;
+  padding: 4px calc(var(--modal-pad) - 8px) 4px var(--modal-pad);
+  scrollbar-width: thin;
+  scrollbar-color: #c3cfcc transparent;
+
+  // Chromium and Safari: a slim rounded thumb without the arrow buttons that
+  // "thin" still shows on Windows. (The standard properties above would take
+  // precedence over these, so they are reset here.)
+  @supports selector(::-webkit-scrollbar) {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+
+    &::-webkit-scrollbar {
+      width: 8px;
+    }
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    &::-webkit-scrollbar-thumb {
+      background: #c3cfcc;
+      border-radius: 4px;
+    }
+    &::-webkit-scrollbar-thumb:hover {
+      background: #a9b8b4;
+    }
+    &::-webkit-scrollbar-button {
+      display: none;
+    }
+  }
+
+  &:last-child {
+    padding-bottom: var(--modal-pad);
+  }
+}
+
+// The actions: always in view, under the body.
+.modal > [modal-actions] {
+  flex: none;
+  margin: 0;
+  padding: 14px var(--modal-pad) var(--modal-pad);
+}
+
+// When the body scrolls, thin lines mark where it starts and ends.
+.modal.overflowing {
+  .modal-head {
+    border-bottom: 1px solid var(--line);
+  }
+  > [modal-actions] {
+    border-top: 1px solid var(--line);
   }
 }
 
@@ -132,12 +222,24 @@
   }
 }
 
+// Phones: the actions wrap and share the width instead of running off the edge.
+@media (max-width: 520px) {
+  .modal > .form-actions[modal-actions] {
+    flex-wrap: wrap;
+
+    > * {
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+  }
+}
+
 @media (max-width: 760px) {
   .modal {
-    padding: 24px 20px;
+    --modal-pad: 20px;
   }
   .atlas-dialog-panel {
-    padding: 10px;
+    --dialog-gap: 10px;
   }
   .toast-stack {
     left: 12px;

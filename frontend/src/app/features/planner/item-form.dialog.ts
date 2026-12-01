@@ -7,7 +7,7 @@ import { GeoResult } from '../../core/geocoding.service';
 import { addDays, arrivalDayMismatch, CURRENCIES, CurrencyCode, formatDate, formatMinutes, formatMoney, ID, inferArrivalDate, ISODate, ITEM_TYPE_LABELS, ItemType, ItineraryItem, Place, realMinutes, TRANSPORT_MODE_LABELS, TransportMode, zoneAt, zoneShortName } from '@atlas/domain';
 import { DialogService } from '../../shared/dialog/dialog.service';
 import { DirtyAware } from '../../shared/dialog/close-guard';
-import { ModalComponent } from '../../shared/dialog/modal.component';
+import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.component';
 import { IconComponent } from '../../shared/icon.component';
 import { DayPipe, MoneyPipe, PluralPipe } from '../../shared/pipes';
 import { PlaceSearchComponent } from '../../shared/place-search.component';
@@ -62,15 +62,15 @@ const cents = (n: number) => Math.round(n * 100) / 100;
       [eyebrow]="(data.item ? 'shared.itemForm.eyebrow.edit' : data.drawer ? 'shared.itemForm.eyebrow.newExpense' : 'shared.itemForm.eyebrow.newPlan') | transloco"
       [heading]="data.item ? data.item.title : ((data.drawer ? 'budget.addExpense' : 'studio.agenda.addToItinerary') | transloco)"
     >
-      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-        <div class="segmented four" role="radiogroup" [attr.aria-label]="'shared.itemForm.type' | transloco">
-          @for (t of types; track t) {
-            <button type="button" role="radio" [attr.aria-checked]="form.controls.type.value === t" [class.active]="form.controls.type.value === t" (click)="form.controls.type.setValue(t)">
-              <app-icon [name]="iconFor(t)" /> {{ typeLabels[t] }}
-            </button>
-          }
-        </div>
-
+      <!-- The plan type works as the dialog's tabs: in its header, always in view. -->
+      <div class="segmented four" modal-tabs role="radiogroup" [attr.aria-label]="'shared.itemForm.type' | transloco">
+        @for (t of types; track t) {
+          <button type="button" role="radio" [attr.aria-checked]="form.controls.type.value === t" [class.active]="form.controls.type.value === t" (click)="form.controls.type.setValue(t)">
+            <app-icon [name]="iconFor(t)" /> {{ typeLabels[t] }}
+          </button>
+        }
+      </div>
+      <form [id]="formId" [formGroup]="form" (ngSubmit)="save()" novalidate>
         <div class="form-row title-row">
           <label class="field">
             <span>{{ 'shared.fields.title' | transloco }} <span class="req" aria-hidden="true">*</span></span>
@@ -300,15 +300,17 @@ const cents = (n: number) => Math.round(n * 100) / 100;
           </div>
         }
 
-        <div class="form-actions">
-          <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
-          <button type="submit" class="primary-button">{{ (data.item ? 'shared.actions.saveChanges' : 'shared.actions.add') | transloco }}</button>
-        </div>
       </form>
+      <div class="form-actions" modal-actions>
+        <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
+        <button type="submit" [attr.form]="formId" class="primary-button">{{ (data.item ? 'shared.actions.saveChanges' : 'shared.actions.add') | transloco }}</button>
+      </div>
     </app-modal>
   `,
 })
 export class ItemFormDialog implements DirtyAware {
+  /** Lets the actions, outside the form in the dialog's footer, submit it. */
+  protected readonly formId = dialogFormId('plan');
   /** Used by DialogService to confirm before discarding unsaved input. */
   isDirty(): boolean {
     return this.form.dirty || this.bookingForm.dirty || this.location() !== (this.data.item?.location ?? null) || this.origin() !== (this.data.item?.origin ?? null);

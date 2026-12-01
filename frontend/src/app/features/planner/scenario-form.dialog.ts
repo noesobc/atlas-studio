@@ -5,7 +5,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ID, Scenario } from '@atlas/domain';
 import { DirtyAware } from '../../shared/dialog/close-guard';
-import { ModalComponent } from '../../shared/dialog/modal.component';
+import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.component';
 import { IconComponent } from '../../shared/icon.component';
 import { AtlasStore } from '../../state/atlas.store';
 import { PluralPipe } from '../../shared/pipes';
@@ -28,7 +28,7 @@ export interface ScenarioFormData {
       [heading]="data.scenario ? data.scenario.name : ('shared.scenarioForm.heading' | transloco)"
       [subtitle]="data.scenario ? '' : ('shared.scenarioForm.subtitle' | transloco)"
     >
-      <form [formGroup]="form" (ngSubmit)="save()">
+      <form [id]="formId" [formGroup]="form" (ngSubmit)="save()">
         @if (!data.scenario) {
           <div class="option-grid">
             <button type="button" [class.active]="source() === ''" (click)="source.set('')">
@@ -52,15 +52,17 @@ export interface ScenarioFormData {
           }
         </label>
         <label class="field">{{ 'shared.scenarioForm.description' | transloco }}<input formControlName="description" name="description" autocomplete="off" [placeholder]="'shared.scenarioForm.descriptionPlaceholder' | transloco" /></label>
-        <div class="form-actions">
-          <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
-          <button type="submit" class="primary-button">{{ (data.scenario ? 'shared.actions.save' : source() ? 'scenarios.menu.duplicate' : 'shared.scenarioForm.create') | transloco }}</button>
-        </div>
       </form>
+      <div class="form-actions" modal-actions>
+        <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
+        <button type="submit" [attr.form]="formId" class="primary-button">{{ (data.scenario ? 'shared.actions.save' : source() ? 'scenarios.menu.duplicate' : 'shared.scenarioForm.create') | transloco }}</button>
+      </div>
     </app-modal>
   `,
 })
 export class ScenarioFormDialog implements DirtyAware {
+  /** Lets the actions, outside the form in the dialog's footer, submit it. */
+  protected readonly formId = dialogFormId('scenario');
   /** Used by DialogService to confirm before discarding unsaved input. */
   isDirty(): boolean {
     return this.form.dirty || this.source() !== (this.data.duplicateOf ?? '');

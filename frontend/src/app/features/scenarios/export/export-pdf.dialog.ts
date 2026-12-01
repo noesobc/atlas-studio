@@ -49,7 +49,7 @@ const PDF = 'application/pdf';
         </span>
       </label>
       <p class="notice"><app-icon name="info" /> {{ 'scenarios.export.privacyNote' | transloco }}</p>
-      <div class="form-actions">
+      <div class="form-actions" modal-actions>
         <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
         @if (canShare) {
           <button type="button" class="secondary-button" [disabled]="busy()" (click)="export('share')"><app-icon name="share" /> {{ 'scenarios.export.share' | transloco }}</button>

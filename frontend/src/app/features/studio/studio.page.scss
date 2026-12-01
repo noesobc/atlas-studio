@@ -19,25 +19,43 @@
   gap: 6px;
 }
 
+// One scrollbar per screen. Wide: the page is exactly the window's height, the
+// workspace takes what the heading leaves, and only its side panels scroll.
+// Narrower (≤1200px): the panels take their natural height and the page scrolls.
+.studio.page {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--bottom-bar, 0px));
+  // Fade in without the usual 4px slide, which would overflow the window while it plays.
+  animation-name: fade;
+}
+
+// The heading, tabs and toolbar keep their height.
+.studio.page > :not(.workspace) {
+  flex: none;
+}
+
 .workspace {
   --left-w: 380px;
   --right-w: 380px;
   position: relative;
-  height: calc(100vh - 176px);
-  min-height: 570px;
+  flex: 1 1 auto;
+  min-height: 380px;
   display: grid;
   grid-template-columns: var(--left-w) minmax(0, 1fr) var(--right-w);
   background: white;
   border: 1px solid var(--line);
   border-top: 0;
   border-radius: 0 0 14px 14px;
-  overflow: hidden;
+  // clip rather than hidden: no scroll container, so the map can be sticky below 1200px.
+  overflow: clip;
   box-shadow: 0 12px 35px #23374d0b;
 }
 
 .itinerary-panel,
 .details-panel {
   padding: 20px;
+  min-height: 0;
   overflow: auto;
   scrollbar-width: thin;
   scrollbar-color: #cad4d1 transparent;
@@ -81,14 +99,25 @@
   .workspace.hide-left.hide-right {
     grid-template-columns: 1fr;
   }
+  .studio.page {
+    display: block;
+    height: auto;
+  }
   .workspace,
   .workspace.hide-right {
     grid-template-columns: 300px 1fr;
-    height: auto;
     min-height: 0;
   }
-  .itinerary-panel {
-    height: 640px;
+  .itinerary-panel,
+  .details-panel {
+    overflow: visible;
+  }
+  // The map stays in view while the itinerary scrolls with the page.
+  .map-panel {
+    position: sticky;
+    top: 16px;
+    align-self: start;
+    height: min(640px, calc(100dvh - 32px));
   }
   .details-panel {
     grid-column: 1 / -1;
@@ -117,6 +146,7 @@
     border-radius: 0 0 12px 12px;
   }
   .map-panel {
+    position: static;
     height: 320px;
     order: -1;
   }

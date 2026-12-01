@@ -6,7 +6,7 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Va
 import { GeoResult } from '../../core/geocoding.service';
 import { CURRENCIES, CurrencyCode, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, diffDays, formatMoney, GeoPoint, ID, Stay } from '@atlas/domain';
 import { DirtyAware } from '../../shared/dialog/close-guard';
-import { ModalComponent } from '../../shared/dialog/modal.component';
+import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.component';
 import { IconComponent } from '../../shared/icon.component';
 import { PlaceSearchComponent } from '../../shared/place-search.component';
 import { AtlasStore } from '../../state/atlas.store';
@@ -30,7 +30,7 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
   styleUrl: './planner-forms.scss',
   template: `
     <app-modal [eyebrow]="(data.stay ? 'shared.stayForm.eyebrow.edit' : 'shared.stayForm.eyebrow.new') | transloco" [heading]="data.stay ? data.stay.name : ('shared.stayForm.heading' | transloco)">
-      <form [formGroup]="form" (ngSubmit)="save()">
+      <form [id]="formId" [formGroup]="form" (ngSubmit)="save()">
         <label class="field">
           <span>{{ 'shared.itemForm.destination' | transloco }} <span class="req" aria-hidden="true">*</span></span>
           <select formControlName="destinationId" name="destinationId" required>
@@ -90,15 +90,17 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
         <div class="drawer-total">
           <span>{{ nights() | plural: 'night' }}</span><strong>{{ total() }}</strong>
         </div>
-        <div class="form-actions">
-          <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
-          <button type="submit" class="primary-button" [disabled]="!(scenario()?.destinations?.length)">{{ 'shared.actions.save' | transloco }}</button>
-        </div>
       </form>
+      <div class="form-actions" modal-actions>
+        <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
+        <button type="submit" [attr.form]="formId" class="primary-button" [disabled]="!(scenario()?.destinations?.length)">{{ 'shared.actions.save' | transloco }}</button>
+      </div>
     </app-modal>
   `,
 })
 export class StayFormDialog implements DirtyAware {
+  /** Lets the actions, outside the form in the dialog's footer, submit it. */
+  protected readonly formId = dialogFormId('stay');
   /** Booked elements: price edits only change the estimate, never the confirmed amount. */
   protected get bookingNote(): string {
     const id = this.data.stay?.id;

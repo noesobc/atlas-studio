@@ -6,7 +6,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CURRENCIES, CurrencyCode, ID, LINE_STATUS_LABELS, ReservationTargetType } from '@atlas/domain';
 import { DialogService } from '../../shared/dialog/dialog.service';
 import { DirtyAware } from '../../shared/dialog/close-guard';
-import { ModalComponent } from '../../shared/dialog/modal.component';
+import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.component';
 import { IconComponent } from '../../shared/icon.component';
 import { DayPipe, MoneyPipe } from '../../shared/pipes';
 import { CATEGORY_ICONS } from '../../shared/ui-helpers';
@@ -55,21 +55,16 @@ export interface BookingData {
             }
           </div>
 
-          <form [formGroup]="paymentForm" (ngSubmit)="addPayment(r.id)">
+          <form [id]="formId" [formGroup]="paymentForm" (ngSubmit)="addPayment(r.id)">
             <div class="subhead">{{ 'shared.booking.addPayment' | transloco }}</div>
             <div class="form-row three">
               <label class="field"><span>{{ 'shared.booking.concept' | transloco }} <span class="req" aria-hidden="true">*</span></span><input formControlName="concept" name="concept" required autocomplete="off" /></label>
               <label class="field"><span>{{ 'shared.booking.amount' | transloco }} <span class="req" aria-hidden="true">*</span></span><input type="number" min="0" step="0.01" formControlName="amount" name="amount" required autocomplete="off" inputmode="decimal" /></label>
               <label class="field">{{ 'shared.booking.dueDate' | transloco }}<input type="date" formControlName="dueDate" name="dueDate" autocomplete="off" /></label>
             </div>
-            <div class="form-actions">
-              <button type="button" class="danger-button" (click)="removeRecord(r.id, r.provider)">{{ 'shared.booking.deleteRecord' | transloco }}</button>
-              <button type="submit" class="secondary-button" [disabled]="paymentForm.invalid">{{ 'shared.booking.addPayment' | transloco }}</button>
-              <button type="button" class="primary-button" (click)="ref.close()">{{ 'shared.actions.done' | transloco }}</button>
-            </div>
           </form>
         } @else {
-          <form [formGroup]="form" (ngSubmit)="reserve()">
+          <form [id]="formId" [formGroup]="form" (ngSubmit)="reserve()">
             <div class="form-row">
               <label class="field"><span>{{ 'studio.alternatives.form.provider' | transloco }} <span class="req" aria-hidden="true">*</span></span><input formControlName="provider" name="provider" required autocomplete="off" [placeholder]="'shared.booking.providerPlaceholder' | transloco" /></label>
               <label class="field">{{ 'shared.booking.code' | transloco }}<input formControlName="code" name="code" autocomplete="off" /></label>
@@ -90,17 +85,29 @@ export interface BookingData {
               <label class="field">{{ 'shared.booking.restDue' | transloco }}<input type="date" formControlName="dueDate" name="dueDate" autocomplete="off" /></label>
               <label class="field">{{ 'shared.booking.orCondition' | transloco }}<input formControlName="dueLabel" name="dueLabel" autocomplete="off" [placeholder]="'shared.booking.conditionPlaceholder' | transloco" /></label>
             </div>
-            <div class="form-actions">
-              <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
-              <button type="submit" class="primary-button"><app-icon name="check" /> {{ 'budget.expenses.confirmBooking' | transloco }}</button>
-            </div>
           </form>
+        }
+
+        <!-- In the dialog's footer: a block with one root element is what the slot takes. -->
+        @if (l.reservation; as r) {
+          <div class="form-actions" modal-actions>
+            <button type="button" class="danger-button" (click)="removeRecord(r.id, r.provider)">{{ 'shared.booking.deleteRecord' | transloco }}</button>
+            <button type="submit" [attr.form]="formId" class="secondary-button" [disabled]="paymentForm.invalid">{{ 'shared.booking.addPayment' | transloco }}</button>
+            <button type="button" class="primary-button" (click)="ref.close()">{{ 'shared.actions.done' | transloco }}</button>
+          </div>
+        } @else {
+          <div class="form-actions" modal-actions>
+            <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
+            <button type="submit" [attr.form]="formId" class="primary-button"><app-icon name="check" /> {{ 'budget.expenses.confirmBooking' | transloco }}</button>
+          </div>
         }
       </app-modal>
     }
   `,
 })
 export class BookingDialog implements DirtyAware {
+  /** Lets the actions, outside the form in the dialog's footer, submit it. */
+  protected readonly formId = dialogFormId('booking');
   /** Used by DialogService to confirm before discarding unsaved input. */
   isDirty(): boolean {
     return this.form.dirty || this.paymentForm.dirty;

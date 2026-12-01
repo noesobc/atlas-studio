@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AuthError, AuthErrorCode, AuthService } from '../../core/auth/auth.service';
 import { RepositorySelector } from '../../data/repository-selector';
-import { ModalComponent } from '../../shared/dialog/modal.component';
+import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.component';
 import { IconComponent } from '../../shared/icon.component';
 
 export interface AccountDangerData {
@@ -22,7 +22,7 @@ export interface AccountDangerData {
   styleUrl: '../planner/planner-forms.scss',
   template: `
     <app-modal [eyebrow]="'account.danger.eyebrow' | transloco" [heading]="'account.danger.' + data.action + '.title' | transloco">
-      <form (ngSubmit)="confirm()">
+      <form [id]="formId" (ngSubmit)="confirm()">
         <p class="notice"><app-icon name="warning" /> {{ 'account.danger.' + data.action + '.message' | transloco }}</p>
         <label class="field">
           <span>{{ 'account.danger.password' | transloco }} <span class="req" aria-hidden="true">*</span></span>
@@ -31,15 +31,17 @@ export interface AccountDangerData {
         @if (error(); as code) {
           <p class="field-error" role="alert">{{ 'auth.errors.' + code | transloco }}</p>
         }
-        <div class="form-actions">
-          <button type="button" class="secondary-button" (click)="ref.close(false)">{{ 'shared.actions.cancel' | transloco }}</button>
-          <button type="submit" class="danger-button" [disabled]="busy()">{{ 'account.danger.' + data.action + '.confirm' | transloco }}</button>
-        </div>
       </form>
+      <div class="form-actions" modal-actions>
+        <button type="button" class="secondary-button" (click)="ref.close(false)">{{ 'shared.actions.cancel' | transloco }}</button>
+        <button type="submit" [attr.form]="formId" class="danger-button" [disabled]="busy()">{{ 'account.danger.' + data.action + '.confirm' | transloco }}</button>
+      </div>
     </app-modal>
   `,
 })
 export class AccountDangerDialog {
+  /** Lets the actions, outside the form in the dialog's footer, submit it. */
+  protected readonly formId = dialogFormId('account');
   protected readonly ref = inject<DialogRef<boolean>>(DialogRef);
   protected readonly data = inject<AccountDangerData>(DIALOG_DATA);
   private readonly auth = inject(AuthService);

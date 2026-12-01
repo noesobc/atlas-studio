@@ -107,6 +107,18 @@ Data access goes through **asynchronous repository interfaces** in `data/reposit
 | `/trips/:id/calendar` | **Calendar**: day / 3-day / week / month views with drag & drop and conflict detection |
 | `/trips/:id/budget` | **Budgets**: categories, limits, bookings, pending payments and currencies |
 
+## Scrolling and dialogs
+
+- **One scrollbar per screen.**
+  - Most pages scroll as a whole.
+  - Trip Studio (wider than 1200px) and Calendar are exactly the window's height, minus the bottom bar on phones. Only their panels or the time grid scroll inside.
+  - `.main` clips sideways with `overflow-x: clip` rather than `hidden`: `hidden` would make it a second vertical scroller.
+- **Dialogs and drawers** use `app-modal` (`shared/dialog/modal.component.ts`), which has three parts. When the content is taller than the window, the header and the actions stay in view and only the body scrolls, with a thin scrollbar.
+  - **Header:** the title, plus `modal-top` above it and `modal-tabs` below it (e.g. the plan type).
+  - **Body:** everything else.
+  - **Footer:** the element marked `modal-actions`. A form's buttons live there, outside the `<form>`, and submit it with `[attr.form]="formId"` (`dialogFormId()`). Inside `@if`, the footer must be the only root element of its block so it reaches the slot.
+- **While a dialog is open** (`DialogService`), the page does not scroll and hides its scrollbar, padded by the same width so nothing moves. The backdrop then darkens and blurs the whole window evenly; the overlay panel has no background of its own.
+
 ## PDF export
 
 Each scenario's menu on the Scenarios page has **Export PDF**. A dialog asks whether to include prices, then the PDF is made in the browser; nothing goes through the server.
