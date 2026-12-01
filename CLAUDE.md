@@ -17,6 +17,10 @@
   - Swagger is off with `NODE_ENV=production`;
   - known limitation: the token lives in `localStorage`; the doc has the plan for httpOnly cookies.
 - `frontend/`: Angular app (`npm start`, `npm test`). Needs the API running for every account except the local demo.
+  - Scenario PDF export (`features/scenarios/export/`, frontend/README.md "PDF export"):
+    - made in the browser with pdfmake, loaded on demand, using the fonts in `public/fonts/`;
+    - never includes notes, discarded options or booking details;
+    - files are handed over through `FileExport`, which a Capacitor app replaces.
 - `backend/`: NestJS API (`npm run start:dev`).
   - Phase 1 done: structure, Prisma, Swagger at /api/docs and GET /api/health.
   - Phase 2 done: schema and initial migration (`backend/prisma/`, diagram in `docs/diagrams/er.md`). Cascades only along composition; every other reference is a NO ACTION foreign key.

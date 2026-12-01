@@ -7,7 +7,9 @@ import { MenuDirective } from '../../shared/menu.directive';
 import { IconComponent } from '../../shared/icon.component';
 import { MoneyPipe, PluralPipe } from '../../shared/pipes';
 import { AtlasStore } from '../../state/atlas.store';
+import { DialogService } from '../../shared/dialog/dialog.service';
 import { PlannerActions } from '../planner/planner-actions.service';
+import { ExportPdfData, ExportPdfDialog } from './export/export-pdf.dialog';
 
 interface ScenarioStats {
   scenario: Scenario;
@@ -34,6 +36,7 @@ export class ScenariosPage {
   protected readonly store = inject(AtlasStore);
   protected readonly planner = inject(PlannerActions);
   private readonly router = inject(Router);
+  private readonly dialogs = inject(DialogService);
   protected readonly categories = CATEGORY_ORDER;
   protected readonly categoryLabels = CATEGORY_LABELS;
   protected readonly menuFor = signal<ID | null>(null);
@@ -91,6 +94,10 @@ export class ScenariosPage {
     if (next.has(id)) next.delete(id);
     else next.add(id);
     this.hidden.set(next);
+  }
+
+  protected exportPdf(scenarioId: ID): void {
+    this.dialogs.open<void, ExportPdfData>(ExportPdfDialog, { scenarioId });
   }
 
   protected open(id: ID): void {
