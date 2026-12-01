@@ -1,6 +1,6 @@
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
 import type { ExpenseCategory } from '@atlas/domain';
-import { PAGE, PAGES, type ReportEntry, type ScenarioReport } from './scenario-report';
+import { DAY_TABLE, MORE_GAP, PAGE, PAGES, SEPARATOR, type ReportDay, type ScenarioReport } from './scenario-report';
 
 /**
  * A pdfmake node. Built loosely and checked as a whole: pdfmake accepts more
@@ -66,49 +66,6 @@ function dot(color: string): Node {
   return { canvas: [{ type: 'rect', x: 0, y: 2.5, w: 7, h: 7, r: 2, color }], width: 12 };
 }
 
-function bookedBadge(report: ScenarioReport): Node {
-  return { text: report.labels.bookedBadge, style: 'badge' };
-}
-
-function entryCell(report: ScenarioReport, entry: ReportEntry): Node {
-  return {
-    stack: [
-      { columns: [dot(CATEGORY_COLOR[entry.category]), { text: entry.kind.toUpperCase(), style: 'kind', width: 'auto' }, entry.booked ? { ...bookedBadge(report), width: 'auto', margin: [8, 0, 0, 0] } : { text: '', style: 'kind' }], columnGap: 0 },
-      { text: entry.title, style: 'entryTitle' },
-      ...entry.details.map((d): Node => ({ text: d, style: 'detail' })),
-    ],
-  };
-}
-
-/**
- * One day as one table: the heading row repeats if the day runs onto the next
- * page and always stays with its first plan, so no page ends with a lone heading.
- */
-function dayTable(report: ScenarioReport, heading: Node, entries: ReportEntry[], withPrices: boolean): Node {
-  const columns = withPrices ? 3 : 2;
-  const filler = Array.from({ length: columns - 1 }, () => ({}));
-  const rows: Node[][] = entries.length
-    ? entries.map((e) => [{ text: e.time, style: 'time', margin: [10, 0, 0, 0] }, entryCell(report, e), ...(withPrices ? [{ text: e.price ?? '', style: 'amount' }] : [])])
-    : [[{ text: report.labels.freeDay, style: 'empty', colSpan: columns, margin: [10, 0, 0, 0] }, ...filler]];
-  return {
-    table: {
-      headerRows: 1,
-      keepWithHeaderRows: 1,
-      dontBreakRows: true,
-      widths: withPrices ? [88, '*', 'auto'] : [88, '*'],
-      body: [[{ ...heading, colSpan: columns, margin: [10, 1, 10, 1] }, ...filler], ...rows],
-    },
-    layout: {
-      ...ROWS_LAYOUT,
-      hLineWidth: (i: number, node: TableNode) => (i <= 1 || i === node.table.body.length ? 0 : 0.6),
-      fillColor: (row: number) => (row === 0 ? COLOR.pale : null),
-      paddingTop: (row: number) => (row === 0 ? 7 : 6),
-      paddingBottom: (row: number) => (row === 0 ? 7 : 6),
-    },
-    margin: [0, 0, 0, 12],
-  };
-}
-
 function header(report: ScenarioReport): Node[] {
   return [
     { text: report.labels.eyebrow, style: 'eyebrow' },
@@ -144,43 +101,65 @@ function routeSection(report: ScenarioReport): Node[] {
   return [sectionTitle(report.labels.route), { text: parts, lineHeight: 1.4 }];
 }
 
-function itinerarySection(report: ScenarioReport): Node[] {
+function bookedBadge(report: ScenarioReport): Node {
+  return { text: report.labels.bookedBadge, style: 'badge' };
+}
+
+/** Tighter rows for the day and stay tables, so a long trip fits on few pages. */
+const COMPACT_LAYOUT = {
+  ...ROWS_LAYOUT,
+  paddingLeft: (i: number) => (i === 0 ? 0 : DAY_TABLE.gap),
+  paddingRight: (i: number, node: TableNode) => (i === (node.table.widths?.length ?? 1) - 1 ? 0 : DAY_TABLE.gap),
+  paddingTop: () => 4,
+  paddingBottom: () => 4,
+};
+
+/** The day's plans on one line, booked ones in the app's green. */
+function plansText(report: ScenarioReport, day: ReportDay): Node {
+  if (!day.plans.length) return { text: day.number ? report.labels.freeDay : '', style: 'empty' };
+  const parts: Node[] = day.plans.flatMap((plan, i) => [
+    ...(i ? [{ text: SEPARATOR, color: COLOR.muted }] : []),
+    plan.booked ? { text: plan.text, bold: true, color: COLOR.tealDark } : { text: plan.text },
+  ]);
+  if (day.more) parts.push({ text: `${MORE_GAP}${day.more}`, color: COLOR.muted });
+  return { text: parts, style: 'plans' };
+}
+
+function daysSection(report: ScenarioReport): Node[] {
   const withPrices = !!report.costs;
-  const days: Node[] = report.days.map((day) =>
-    dayTable(
-      report,
-      { columns: [{ text: [{ text: `${day.heading} · `, color: COLOR.tealDark }, { text: day.date }], style: 'dayHeading' }, { text: day.place, style: 'dayPlace', width: 'auto' }] },
-      day.entries,
-      withPrices,
-    ),
-  );
-  if (report.undated.length) days.push(dayTable(report, { text: report.labels.undated, style: 'dayHeading' }, report.undated, withPrices));
-  return [sectionTitle(report.labels.itinerary), ...days];
+  const l = report.labels;
+  const c = DAY_TABLE.columns;
+  const titles = [l.day, l.date, l.place, l.plans, ...(withPrices ? [l.cost] : [])];
+  const head: Node[] = titles.map((text, i) => ({ text: text.toUpperCase(), style: 'columnHead', alignment: withPrices && i === titles.length - 1 ? 'right' : 'left' }));
+  const row = (day: ReportDay): Node[] => [
+    { text: day.number, style: 'dayNumber' },
+    // The undated row has no number or place: its label takes both columns.
+    day.number ? { text: day.date, style: 'dayDate' } : { text: day.date, style: 'dayDate', colSpan: 2 },
+    day.number ? { text: day.place, style: 'dayPlace' } : {},
+    plansText(report, day),
+    ...(withPrices ? [{ text: day.cost ?? '', style: 'amount' }] : []),
+  ];
+  const rows = [...report.days, ...(report.undated ? [report.undated] : [])];
+  const anyBooked = rows.some((d) => d.plans.some((p) => p.booked));
+  return [
+    sectionTitle(l.days),
+    {
+      table: { headerRows: 1, dontBreakRows: true, widths: [c.number, c.date, c.place, '*', ...(withPrices ? [c.cost] : [])], body: [head, ...rows.map(row)] },
+      layout: COMPACT_LAYOUT,
+    },
+    ...(anyBooked ? [{ text: l.bookedNote, style: 'note' }] : []),
+  ];
 }
 
 function staysSection(report: ScenarioReport): Node[] {
   if (!report.stays.length) return [sectionTitle(report.labels.stays), { text: report.labels.noStays, style: 'empty' }];
-  const withPrices = !!report.costs;
-  const head: Node[] = [
-    { text: report.labels.stays.toUpperCase(), style: 'columnHead' },
-    { text: report.labels.dates.toUpperCase(), style: 'columnHead' },
-    ...(withPrices ? [{ text: report.labels.total.toUpperCase(), style: 'columnHead', alignment: 'right' } as Node] : []),
-  ];
   const body: Node[][] = report.stays.map((s) => [
-    {
-      stack: [
-        { columns: [dot(CATEGORY_COLOR.stay), { text: s.name, style: 'entryTitle', width: 'auto' }, s.booked ? { ...bookedBadge(report), width: 'auto', margin: [8, 1, 0, 0] } : { text: '', style: 'kind' }] },
-        { text: [s.place, s.address].filter(Boolean).join(' · '), style: 'detail' },
-        ...(s.times ? [{ text: s.times, style: 'detail' }] : []),
-      ],
-    },
-    { stack: [{ text: s.dates, style: 'cell' }, { text: s.nights, style: 'detail' }] },
-    ...(withPrices ? [{ text: s.price ?? '', style: 'amount' } as Node] : []),
+    { columns: [dot(CATEGORY_COLOR.stay), { text: s.name, style: 'stayName', width: 'auto' }, s.booked ? { ...bookedBadge(report), width: 'auto', margin: [6, 1.5, 0, 0] } : { text: '', style: 'badge' }] },
+    { text: s.place, style: 'dayPlace' },
+    { text: s.dates, style: 'cell', noWrap: true },
+    { text: s.nights, style: 'dayPlace', alignment: 'right', noWrap: true },
   ]);
-  return [
-    sectionTitle(report.labels.stays),
-    { table: { headerRows: 1, widths: withPrices ? ['*', 'auto', 'auto'] : ['*', 'auto'], body: [head, ...body], dontBreakRows: true }, layout: ROWS_LAYOUT },
-  ];
+  return [sectionTitle(report.labels.stays), { table: { dontBreakRows: true, widths: ['*', 'auto', 'auto', 'auto'], body }, layout: COMPACT_LAYOUT }];
 }
 
 function costsSection(report: ScenarioReport): Node[] {
@@ -210,11 +189,11 @@ function costsSection(report: ScenarioReport): Node[] {
 export function scenarioDocument(report: ScenarioReport, language?: string): TDocumentDefinitions & { language?: string } {
   return {
     pageSize: 'A4',
-    pageMargins: [44, 44, 44, 56],
+    pageMargins: [DAY_TABLE.margin, 44, DAY_TABLE.margin, 56],
     language, // pdfmake passes it on as the PDF /Lang (not in its typings)
     displayTitle: true,
-    info: { title: `${report.title} · ${report.scenario}`, subject: report.labels.itinerary, creator: 'Atlas Studio', producer: 'Atlas Studio' },
-    content: [...header(report), ...routeSection(report), ...itinerarySection(report), ...staysSection(report), ...costsSection(report)] as unknown as Content[],
+    info: { title: `${report.title} · ${report.scenario}`, subject: report.labels.days, creator: 'Atlas Studio', producer: 'Atlas Studio' },
+    content: [...header(report), ...routeSection(report), ...daysSection(report), ...staysSection(report), ...costsSection(report)] as unknown as Content[],
     footer: (page: number, pages: number): Content => ({
       columns: [
         { text: `${report.title} · ${report.labels.footer}`, style: 'footer' },
@@ -230,20 +209,19 @@ export function scenarioDocument(report: ScenarioReport, language?: string): TDo
       factLabel: { fontSize: 7, bold: true, color: COLOR.muted, characterSpacing: 0.6 },
       factValue: { fontSize: 10.5, bold: true, color: COLOR.navy, margin: [0, 2, 0, 0] },
       section: { font: 'Manrope', fontSize: 14, color: COLOR.navy },
-      dayHeading: { bold: true, fontSize: 10.5, color: COLOR.navy },
-      dayPlace: { fontSize: 9, color: COLOR.muted, alignment: 'right' },
-      time: { fontSize: 9, bold: true, color: COLOR.navy },
-      kind: { fontSize: 7, bold: true, color: COLOR.muted, characterSpacing: 0.6 },
+      dayNumber: { fontSize: 8, bold: true, color: COLOR.tealDark },
+      dayDate: { fontSize: 8, bold: true, color: COLOR.navy, noWrap: true },
+      dayPlace: { fontSize: 8, color: COLOR.muted },
+      plans: { fontSize: DAY_TABLE.fontSize },
+      stayName: { bold: true, fontSize: 8.5, color: COLOR.ink },
       badge: { fontSize: 7, bold: true, color: COLOR.tealDark, characterSpacing: 0.6 },
-      entryTitle: { bold: true, fontSize: 10, color: COLOR.ink, margin: [0, 1, 0, 0] },
-      detail: { fontSize: 8.5, color: COLOR.muted },
-      cell: { fontSize: 9.5 },
+      cell: { fontSize: 8.5 },
       columnHead: { fontSize: 7, bold: true, color: COLOR.muted, characterSpacing: 0.6 },
-      amount: { fontSize: 9.5, alignment: 'right', noWrap: true },
+      amount: { fontSize: 8.5, alignment: 'right', noWrap: true },
       totalCell: { bold: true, color: COLOR.navy },
       totalAmount: { bold: true, color: COLOR.navy, alignment: 'right', noWrap: true },
       note: { fontSize: 8, color: COLOR.muted, margin: [0, 6, 0, 0] },
-      empty: { fontSize: 9, color: COLOR.muted, italics: true },
+      empty: { fontSize: 8, color: COLOR.muted, italics: true },
       footer: { fontSize: 7.5, color: COLOR.muted },
     },
   };
