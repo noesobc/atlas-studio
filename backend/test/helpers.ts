@@ -32,8 +32,11 @@ export interface TestApp {
  * file runs in its own process.
  */
 export async function startApp(env: Record<string, string> = {}): Promise<TestApp> {
-  const database = /database=([^;]+)/i.exec(process.env.DATABASE_URL ?? '')?.[1] ?? '';
-  if (!/_Test$/i.test(database)) throw new Error(`e2e tests only run against a *_Test database (got "${database}"). Use npm run test:e2e.`);
+  // scripts/e2e.mjs checks the test database and names it in E2E_DATABASE: anything else is never emptied.
+  const target = databaseTarget(process.env.DATABASE_URL ?? '');
+  if (!process.env.E2E_DATABASE || target !== process.env.E2E_DATABASE) {
+    throw new Error(`e2e tests only run against the test database chosen by npm run test:e2e (got "${target ?? 'none'}").`);
+  }
   Object.assign(process.env, env);
 
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ['error'] });
@@ -62,6 +65,19 @@ export async function startApp(env: Record<string, string> = {}): Promise<TestAp
     },
     close: () => app.close(),
   };
+}
+
+/** "host:port/database" of a PostgreSQL URL, without Neon's "-pooler" (same rule as scripts/database-target.mjs). */
+function databaseTarget(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'postgresql:' && parsed.protocol !== 'postgres:') return null;
+    const [first, ...rest] = parsed.hostname.toLowerCase().split('.');
+    const database = decodeURIComponent(parsed.pathname.replace(/^\//, '')) || 'postgres';
+    return `${[first.replace(/-pooler$/, ''), ...rest].join('.')}:${parsed.port || '5432'}/${database}`;
+  } catch {
+    return null;
+  }
 }
 
 let counter = 0;

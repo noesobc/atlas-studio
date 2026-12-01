@@ -1,6 +1,6 @@
 # Atlas Studio API
 
-NestJS + Prisma + SQL Server, with Swagger (OpenAPI) to document and try the API in development.
+NestJS + Prisma + PostgreSQL (Neon), with Swagger (OpenAPI) to document and try the API in development.
 
 - Phase 1: structure and health check.
 - Phase 2: database schema.
@@ -8,13 +8,14 @@ NestJS + Prisma + SQL Server, with Swagger (OpenAPI) to document and try the API
 - Phase 4: trips, scenarios, plans and expenses.
 - Phase 5: the frontend uses this API for every account except the local demo.
 - Security hardening: rate limit on sign-in and registration, Helmet headers, Swagger only in development ([docs/security.md](../docs/security.md)).
+- PostgreSQL on Neon instead of SQL Server: the same model, cascades and rules.
 
 ## Requirements
 
 - Node.js 24 (npm 12).
-- SQL Server reachable over TCP (SQL Server Express locally: `localhost:1433`, database `AtlasStudio`, login `atlas_app` with `db_owner` and `dbcreator`).
+- A Neon project with two branches: `dev` for the API and `test` for the e2e tests. Each has a pooled connection string (host with `-pooler`) and a direct one.
 
-Installing and configuring SQL Server for this (mixed authentication, TCP on 1433, the `atlas_app` login) is described step by step in [docs/getting-started.md](../docs/getting-started.md).
+Creating them and copying the strings is described step by step in [docs/getting-started.md](../docs/getting-started.md).
 
 ## Getting started
 
@@ -23,8 +24,8 @@ Dependencies are installed once, from the **repository root** (npm workspaces: `
 ```bash
 npm install                 # in the repository root
 cd backend
-cp .env.example .env        # then set the password of atlas_app and a JWT_SECRET
-npm run prisma:deploy       # creates the tables (applies prisma/migrations)
+cp .env.example .env        # then paste the Neon strings and set a JWT_SECRET
+npm run prisma:deploy       # creates the tables in the dev branch (applies prisma/migrations)
 npm run start:dev           # http://localhost:3000/api, reloads on changes
 ```
 
@@ -35,16 +36,17 @@ npm run start:dev           # http://localhost:3000/api, reloads on changes
 | `npm start` | Runs the built API (`node dist/main.js`) |
 | `npm run test:e2e` | End-to-end tests against the separate test database (see below) |
 | `npm run prisma:generate` | Regenerates the Prisma client after editing `prisma/schema.prisma` |
-| `npm run prisma:migrate` | Development: creates a migration from the schema changes and applies it (`prisma migrate dev`, uses a temporary shadow database, so the login needs `dbcreator`) |
+| `npm run prisma:migrate` | Development: creates a migration from the schema changes and applies it (`prisma migrate dev` on `DIRECT_URL`; Prisma creates and drops a temporary shadow database, which Neon's default role is allowed to do) |
 | `npm run prisma:deploy` | Applies pending migrations without creating new ones (`prisma migrate deploy`) |
 
-`prisma migrate dev` stops with "drift detected" if the database has tables that are not in the migrations, such as `sysdiagrams`, which SSMS creates when you open *Database Diagrams*. It then offers to reset the database. Do not accept: generate the SQL with `prisma migrate diff` against an up-to-date database (the test one works), save it as a new migration and apply it with `prisma:deploy`.
+Prisma's CLI (migrations, `prisma studio`) always uses the direct connection (`DIRECT_URL`, see `prisma.config.ts`). It refuses a host with `-pooler`, because migrations need a session of their own, which the pooler does not guarantee. `prisma generate`, and so the build, needs no database.
 
 ## Configuration (`.env`)
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `DATABASE_URL` | (required) | `sqlserver://localhost:1433;database=AtlasStudio;user=atlas_app;password=…;trustServerCertificate=true` |
+| `DATABASE_URL` | (required) | Neon `dev` branch, **pooled** (`postgresql://…@ep-…-pooler.…neon.tech/…?sslmode=verify-full`). The API uses it |
+| `DIRECT_URL` | (for migrations) | Neon `dev` branch, **direct** (same host without `-pooler`). The Prisma CLI uses it |
 | `JWT_SECRET` | (required) | Random string of at least 32 characters that signs the access tokens. Generate one with `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` |
 | `JWT_EXPIRES_IN` | `7d` | Token lifetime: seconds, or a number with a unit (`15m`, `12h`, `7d`) |
 | `PORT` | `3000` | HTTP port |
@@ -53,11 +55,14 @@ npm run start:dev           # http://localhost:3000/api, reloads on changes
 | `AUTH_RATE_LIMIT` | `5` | Sign-in and registration attempts allowed per client IP within the window (each route counted apart) |
 | `AUTH_RATE_WINDOW` | `60` | Length of that window, in seconds |
 | `TRUST_PROXY` | (off) | Behind a reverse proxy, which proxies may set `X-Forwarded-For` (`1`, `loopback`, an address…), so the rate limit sees the client's IP. See [docs/security.md](../docs/security.md) |
-| `DATABASE_URL_TEST` | `DATABASE_URL` with `_Test` appended to the database | Database for the e2e tests |
+| `TEST_DATABASE_URL` | (for e2e) | Neon `test` branch, pooled |
+| `TEST_DIRECT_URL` | (for e2e) | Neon `test` branch, direct |
 
 - `.env` is ignored by git; `.env.example` is the template.
 - Variables already set in the environment take precedence over the file.
-- The API refuses to start without `DATABASE_URL`, or with a missing or placeholder `JWT_SECRET`.
+- The API refuses to start without a PostgreSQL `DATABASE_URL`, or with a missing or placeholder `JWT_SECRET`.
+- Write `sslmode=verify-full` where Neon shows `sslmode=require`. node-postgres treats `require` as `verify-full` and prints a security warning for it.
+- The Prisma client talks to PostgreSQL through `@prisma/adapter-pg` (node-postgres), which keeps a small pool of TCP connections to Neon's pooler. That suits a long-running Node server. `@prisma/adapter-neon`, which uses Neon's serverless driver over WebSockets and HTTP, is meant for serverless and edge functions.
 
 ## Authentication
 
@@ -167,21 +172,27 @@ A record can only point at what is already saved: bookings at their scenario, pl
 
 Twelve tables mapped from `@atlas/domain`: User, Preferences, Trip, Scenario, Destination, Stay, ItineraryItem, AlternativeGroup, Alternative, Reservation, Payment and Task. Diagram and design decisions: [docs/diagrams/er.md](../docs/diagrams/er.md).
 
-- Composition deletes in cascade. Other references are `NO ACTION` foreign keys, because SQL Server forbids several cascade paths to one table.
+- Composition deletes in cascade. Other references are `NO ACTION` foreign keys, so a booking is never deleted as a side effect: the API removes referencing rows first, in one transaction.
 - Reservation and Payment belong to the trip.
 - Value objects (Money, GeoPoint, Budget…) are columns.
 - Expense is derived and not stored.
-- `prisma/migrations/*_init/migration.sql` ends with two CHECK constraints added by hand: a comparison or booking targets exactly one plan or stay.
-- Migration `*_password_change_and_trip_pointers`:
-  - adds `User.passwordChangedAt`;
-  - drops the foreign keys of `Trip.activeScenarioId` and `primaryScenarioId`, now required columns.
+- One migration, `prisma/migrations/*_init/migration.sql`. It ends with two CHECK constraints added by hand: a comparison or a booking targets exactly one plan or stay.
+- `User.passwordChangedAt` makes tokens issued before a password change invalid.
+- `Trip.activeScenarioId` and `primaryScenarioId` are required columns without a foreign key.
+- Timestamps are `timestamp(3)` holding UTC, dates are `date`, money is `numeric(14, 2)`, texts are `varchar(n)` and photos are `text`. Emails are stored in lower case, so the unique index works even though PostgreSQL compares case-sensitively.
 
 ## End-to-end tests
 
 `npm run test:e2e` runs `scripts/e2e.mjs`:
 
-1. **Picks the test database:** `DATABASE_URL_TEST`, or the `DATABASE_URL` database with `_Test` appended (`AtlasStudio_Test`). It refuses to run if the name does not end in `_Test`, so the development database is never touched.
-2. **Prepares it:** applies the migrations, creating the database the first time, and builds the tests (`tsconfig.e2e.json` → `dist-e2e/`).
+1. **Picks the test database:** `TEST_DATABASE_URL` (pooled, for the app) and `TEST_DIRECT_URL` (direct, for the migrations), both on Neon's `test` branch. It refuses to run, so the development data is never touched, when:
+   - either is missing;
+   - they point at two different databases;
+   - `TEST_DIRECT_URL` goes through the pooler;
+   - the database is the one in `DATABASE_URL` or `DIRECT_URL`.
+
+   It compares the host, without `-pooler`, plus the port and the database name. `test/helpers.ts` checks again, before emptying anything, that the app is talking to the database the runner chose.
+2. **Prepares it:** applies the migrations and builds the tests (`tsconfig.e2e.json` → `dist-e2e/`).
 3. **Runs them** with Node's test runner (`node:test` + `fetch`), against the real app on a free port. Each file starts by emptying the test database. The tests use their own JWT secret.
 
 | File | Covers |
@@ -201,10 +212,11 @@ The runner raises `AUTH_RATE_LIMIT` for every file, since they all sign up from 
 
 ```
 backend/
-  prisma/schema.prisma     data model (SQL Server)
+  prisma/schema.prisma     data model (PostgreSQL)
   prisma/migrations/       SQL migrations, applied in order
-  prisma.config.ts         Prisma CLI configuration (reads DATABASE_URL)
-  scripts/e2e.mjs          e2e runner (test database, migrations, node --test)
+  prisma.config.ts         Prisma CLI configuration (reads DIRECT_URL, refuses the pooler)
+  scripts/e2e.mjs          e2e runner (checks the test database, migrations, node --test)
+  scripts/database-target.mjs  which database a connection string points at (host without -pooler, port, name)
   src/
     main.ts                bootstrap
     app.setup.ts           /api prefix, trust proxy, Helmet, CORS, body size, validation, Swagger outside production (shared with the tests)
@@ -215,7 +227,7 @@ backend/
     auth/                  register, login, me; JWT guard (global), @Public(), @CurrentUser(), PBKDF2 hashing
     users/                 /users/me: profile, password, deactivate, delete, preferences
     trips/                 trips, scenarios, plans and expenses: DTOs, row ↔ record mappers, ownership and booking rules
-    prisma/                PrismaService (Prisma client with the mssql driver adapter), global module
+    prisma/                PrismaService (Prisma client with the node-postgres driver adapter), global module
     health/                GET /api/health
     generated/prisma/      generated Prisma client (ignored by git)
   test/                    e2e tests and fixtures

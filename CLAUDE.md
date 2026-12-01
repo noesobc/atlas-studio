@@ -9,7 +9,7 @@
 ## Repository
 
 - npm workspace: run `npm install` once in the root; each app's scripts run inside its own folder.
-- Setup from scratch (SQL Server login and TCP, `backend/.env`, migrations, both apps, tests): `docs/getting-started.md`. Keep it in step with the READMEs when setup changes.
+- Setup from scratch (Neon project and branches, `backend/.env`, migrations, both apps, tests): `docs/getting-started.md`. Keep it in step with the READMEs when setup changes.
 - Secrets live only in `backend/.env` (ignored by git); `backend/.env.example` lists every variable the code reads, with placeholders.
 - Security (`docs/security.md`):
   - sign-in and registration are rate-limited per IP with `AuthThrottlerGuard` (`429 tooManyAttempts`, translated as `auth.errors.tooManyAttempts`); the e2e runner raises the limit, and `test/security.e2e-spec.ts` sets the real one via `startApp(env)`;
@@ -26,20 +26,25 @@
   - Phase 1 done: structure, Prisma, Swagger at /api/docs and GET /api/health.
   - Phase 2 done: schema and initial migration (`backend/prisma/`, diagram in `docs/diagrams/er.md`). Cascades only along composition; every other reference is a NO ACTION foreign key.
   - Phase 3 done: JWT auth (register, login, me; global guard, @Public() opts out) and /users/me (profile, password, deactivate, delete, preferences). Errors carry a stable `code` matching the frontend's `auth.errors.*`.
-  - e2e tests: `npm run test:e2e` in `backend/`, only against a `*_Test` database (AtlasStudio_Test).
+  - Database: PostgreSQL on Neon, through `@prisma/adapter-pg` (node-postgres).
+    - Branch `dev`: `DATABASE_URL` (pooled, host with `-pooler`) for the API, and `DIRECT_URL` (direct) for the Prisma CLI. `prisma.config.ts` refuses a pooled `DIRECT_URL`.
+    - Branch `test`: `TEST_DATABASE_URL` and `TEST_DIRECT_URL`.
+    - The user writes the real strings in `backend/.env`; never ask for them in the chat. Use `sslmode=verify-full`.
+    - Don't use `neon init` or `neon deploy`.
+  - e2e tests: `npm run test:e2e` in `backend/`, only against the `test` branch. `scripts/e2e.mjs` refuses missing `TEST_*` variables, two different databases, a pooled direct URL, or the `dev` database; `test/helpers.ts` checks again before emptying it.
   - Phase 4 done: /api/trips, /scenarios, /plans and /expenses, mirroring the frontend repositories; ownership (404 otherwise), the booking rules of @atlas/domain (removeBookings=true to delete bookings, locked booked option, duplicate via POST …/duplicate without bookings), dependents deleted first inside one transaction. Changing the password ends older sessions (User.passwordChangedAt vs token iat).
   - Records can only point at what is already saved; the frontend's `TripSync` orders its writes for that (backend/README.md, "Write order for clients").
-  - The dev database may contain `sysdiagrams` (SSMS): never accept `prisma migrate dev`'s reset; use `migrate diff` + `migrate deploy`.
+  - Migrations: one PostgreSQL `*_init`, with the CHECK constraints of Reservation and AlternativeGroup added by hand. New migrations: `prisma migrate dev --create-only` (or `migrate diff`), review the SQL, then `migrate deploy`.
 - `packages/domain/` (`@atlas/domain`): shared entities and rules.
   - The frontend compiles `src/` (path alias in `frontend/tsconfig.json`); the backend uses `dist/` (CommonJS).
   - Texts and locale come in through `configureDomainI18n`; the frontend plugs in Transloco in `core/i18n/locale.ts`.
 
 ## Backend (decided; phases 1 to 5 implemented)
 
-- **Stack:** NestJS + Prisma + SQL Server, with Swagger (OpenAPI) to document and try the API. All TypeScript; reuse the rules and tests of `packages/domain/` on the server.
+- **Stack:** NestJS + Prisma + PostgreSQL (Neon), with Swagger (OpenAPI) to document and try the API. All TypeScript; reuse the rules and tests of `packages/domain/` on the server.
 - **Storage per account:**
   - Demo account: IndexedDB and the seed, only in the development build.
-  - Every other account: everything is read and saved in SQL Server through the API; nothing in IndexedDB.
+  - Every other account: everything is read and saved in PostgreSQL through the API; nothing in IndexedDB.
   - The repository implementation is chosen at sign-in depending on the account.
 - Production has no demo account and no local storage, so only the API is used (`/api` on the same origin).
 

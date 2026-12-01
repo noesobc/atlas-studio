@@ -56,7 +56,8 @@ Details: [backend/README.md](../backend/README.md#authentication).
 
 - Secrets live only in `backend/.env`, which git ignores.
 - `backend/.env.example` lists every variable with placeholders.
-- The e2e tests use their own JWT secret and a separate `*_Test` database.
+- The e2e tests use their own JWT secret and their own database: the Neon `test` branch. They refuse to run against the `dev` database.
+- The Neon connection strings carry the database password: they only go in `backend/.env` (or the server's environment), with `sslmode=verify-full`.
 
 ## Known limitation: the token in `localStorage`
 
