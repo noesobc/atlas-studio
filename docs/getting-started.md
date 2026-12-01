@@ -90,13 +90,20 @@ npm start               # http://localhost:4200
 
 ## 7. Production build
 
-- `cd frontend && npm run build`: the app has no demo account and no local storage, and calls the API at `/api` on its own origin, so serve both behind the same host (for example a reverse proxy that forwards `/api` to the API).
-- `cd backend && npm run build && npm start`: set the same variables as in `.env` in the server's environment, and run `npm run prisma:deploy` before each release that adds migrations. Production uses its own Neon branch (usually the default one), with its pooled `DATABASE_URL` and direct `DIRECT_URL`. In particular:
-  - `NODE_ENV=production`, which turns Swagger off;
-  - `CORS_ORIGIN` set to the app's origin;
-  - `TRUST_PROXY` set to the proxies in front (usually `1`), so the sign-in rate limit counts each client's IP and not the proxy's.
+In production the API also serves the built app on the same origin: `/api` is the API, any other path the app. The app calls `/api` on its own origin, so it needs no CORS. From the repository root:
 
-  See [security.md](security.md).
+```bash
+npm ci --include=dev && npm run build:prod   # domain, frontend (checked for demo data), API and Prisma client
+npm run start:prod                           # pending migrations through DIRECT_URL, then the API with the app
+```
+
+Set the variables in the server's environment, not in a committed file:
+- `NODE_ENV=production`, which turns Swagger off and serves the built app;
+- `DATABASE_URL` and `DIRECT_URL` for a Neon branch of its own;
+- a new `JWT_SECRET`;
+- `TRUST_PROXY` set to the proxies in front (usually `1`), so the sign-in rate limit counts each client's IP and not the proxy's.
+
+Publishing on Render, with the Blueprint in `render.yaml`: [deployment.md](deployment.md). See also [security.md](security.md).
 
 ## Troubleshooting
 

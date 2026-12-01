@@ -4,6 +4,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { validationPipe } from './common/validation';
 import { AppConfig } from './config';
+import { isApiPath, loadWebApp, serveWebApp, WebApp, webAppDirectives } from './web-app';
 
 const DOCS_PATH = 'api/docs';
 
@@ -11,7 +12,10 @@ const DOCS_PATH = 'api/docs';
 export function configureApp(app: NestExpressApplication, config: AppConfig): void {
   // Behind a reverse proxy, the client's IP (used by the sign-in rate limit) comes from X-Forwarded-For.
   app.set('trust proxy', config.trustProxy);
-  useSecurityHeaders(app, !config.production);
+  const web = loadWebApp(config.webAppDir);
+  useSecurityHeaders(app, !config.production, web);
+  // The built frontend on the same origin (production): /api stays the API.
+  if (web) serveWebApp(app, web);
 
   app.setGlobalPrefix('api');
   app.enableCors({ origin: config.corsOrigins });
@@ -23,15 +27,24 @@ export function configureApp(app: NestExpressApplication, config: AppConfig): vo
 }
 
 /**
- * Helmet's security headers on every response. The API only returns JSON, so
- * its Content-Security-Policy allows nothing to load or frame it. Swagger UI
- * (development only) gets Helmet's default policy instead, which allows its
- * own scripts, styles and images.
+ * Helmet's security headers on every response, with a Content-Security-Policy
+ * for each kind of response:
+ * - the API only returns JSON, so nothing may load or frame it;
+ * - Swagger UI (development only) gets Helmet's default policy, which allows
+ *   its own scripts, styles and images;
+ * - the app's pages (when the built frontend is served) get a policy for what
+ *   the app loads: see webAppDirectives.
  */
-function useSecurityHeaders(app: NestExpressApplication, withDocs: boolean): void {
+function useSecurityHeaders(app: NestExpressApplication, withDocs: boolean, web: WebApp | null): void {
   const api = helmet({ contentSecurityPolicy: { useDefaults: false, directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } } });
   const docs = helmet();
-  app.use((req: Request, res: Response, next: NextFunction) => (withDocs && req.path.startsWith(`/${DOCS_PATH}`) ? docs : api)(req, res, next));
+  // No upgrade-insecure-requests: the app only loads relative URLs and https hosts (Render serves it over
+  // HTTPS), and the directive would break running the production build on http://localhost.
+  const page = web ? helmet({ contentSecurityPolicy: { useDefaults: true, directives: { ...webAppDirectives(web), upgradeInsecureRequests: null } } }) : api;
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (withDocs && req.path.startsWith(`/${DOCS_PATH}`)) return docs(req, res, next);
+    return (isApiPath(req.path) ? api : page)(req, res, next);
+  });
 }
 
 /** Swagger UI at /api/docs and the OpenAPI document at /api/docs-json; not served in production. */

@@ -1,0 +1,41 @@
+# Render Blueprint: Atlas Studio as one web service. The API also serves the
+# built frontend on the same origin: /api is the API, any other path the app.
+# Setting it up, the variables and the free plan: docs/deployment.md.
+services:
+  - type: web
+    name: atlas-studio
+    runtime: node
+    region: frankfurt
+    plan: free
+    branch: main
+    # A new deploy for every push to main.
+    autoDeployTrigger: commit
+    # Installs with the dev dependencies (Angular CLI, Nest CLI, Prisma CLI): NODE_ENV=production
+    # would leave them out. build:prod builds @atlas/domain; then the frontend, checking that the
+    # production bundle has no demo account or local storage; then the API, which generates the
+    # Prisma client.
+    buildCommand: npm ci --include=dev && npm run build:prod
+    # Applies pending migrations (prisma migrate deploy, through DIRECT_URL), then starts the API.
+    # The free plan has no pre-deploy command, so this runs on every start; with nothing pending it
+    # takes a second.
+    startCommand: npm run start:prod
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Render's proxy sets X-Forwarded-For: the sign-in rate limit must count the client's address.
+      - key: TRUST_PROXY
+        value: "1"
+      - key: NODE_VERSION
+        value: 24.15.0
+      # Neon's pooled connection string (host with -pooler), sslmode=verify-full.
+      - key: DATABASE_URL
+        sync: false
+      # Neon's direct connection string (no -pooler), for the migrations.
+      - key: DIRECT_URL
+        sync: false
+      # A new random secret for production, never the development one.
+      - key: JWT_SECRET
+        sync: false
+      # CORS_ORIGIN is not needed: the app calls /api on its own origin. Set it only for clients on
+      # other origins, such as the future Capacitor app (see docs/deployment.md).
