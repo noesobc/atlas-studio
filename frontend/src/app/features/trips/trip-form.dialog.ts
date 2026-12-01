@@ -5,7 +5,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { GeoResult } from '../../core/geocoding.service';
 import { compressCoverImage, CoverImageError, ImageError } from '../../core/image';
-import { addDays, CURRENCIES, CurrencyCode, diffDays, today, Trip, TripStatus } from '@atlas/domain';
+import { addDays, CurrencyCode, diffDays, today, Trip, TripStatus } from '@atlas/domain';
 import { DirtyAware } from '../../shared/dialog/close-guard';
 import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.component';
 import { IconComponent } from '../../shared/icon.component';
@@ -82,7 +82,7 @@ function dateOrder(group: AbstractControl): ValidationErrors | null {
             <label class="field">
               {{ 'shared.fields.currency' | transloco }}
               <select formControlName="currency" name="currency">
-                @for (c of currencies; track c.code) {
+                @for (c of currencies(); track c.code) {
                   <option [value]="c.code">{{ c.code }}</option>
                 }
               </select>
@@ -207,7 +207,8 @@ export class TripFormDialog implements DirtyAware {
 
   protected readonly editing = this.data?.trip;
   protected readonly step = signal<1 | 2>(1);
-  protected readonly currencies = CURRENCIES;
+  /** Built-in currencies, the ones the user added and any already in use. */
+  protected readonly currencies = this.store.currencyOptions;
   protected readonly route = signal<RouteStop[]>([]);
   /** Cover photo as a data URL (or the sample's URL); null shows the route map instead. */
   protected readonly coverImage = signal<string | null>(this.editing?.coverImage ?? null);

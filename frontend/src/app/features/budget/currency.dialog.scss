@@ -115,3 +115,145 @@
     }
   }
 }
+
+// ---------- The user's own currencies
+.custom {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 12px;
+}
+
+.symbol {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: inline-grid;
+  place-items: center;
+  background: var(--ivory);
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--navy);
+  flex: none;
+}
+
+.custom-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+
+  li {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto 34px;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+
+  .custom-name {
+    min-width: 0;
+
+    strong,
+    small {
+      display: block;
+    }
+    strong {
+      font-size: 13px;
+    }
+    small {
+      font-size: 11px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .in-use {
+    grid-column: 2 / -1;
+    font-size: 11px;
+    color: var(--muted);
+  }
+}
+
+.custom-rate {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+
+  input {
+    width: 96px;
+    height: 32px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 0 8px;
+    outline: 0;
+
+    &:focus {
+      border-color: var(--teal-700);
+    }
+  }
+}
+
+.add-currency {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+
+  .field {
+    margin: 0;
+  }
+
+  input[name='newCode'] {
+    text-transform: uppercase;
+    font-variant-numeric: normal;
+    letter-spacing: 0.04em;
+
+    &::placeholder {
+      text-transform: none;
+      letter-spacing: normal;
+    }
+  }
+}
+
+.preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 20px;
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+
+  .symbol {
+    width: 26px;
+    height: 26px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 520px) {
+  .custom-list li {
+    grid-template-columns: 32px minmax(0, 1fr) 34px;
+
+    .custom-rate {
+      grid-column: 2 / 3;
+      grid-row: 2;
+    }
+  }
+
+  .add-currency {
+    grid-template-columns: 90px minmax(0, 1fr);
+
+    button {
+      grid-column: 1 / -1;
+      justify-content: center;
+    }
+  }
+}

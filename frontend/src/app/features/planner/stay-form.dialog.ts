@@ -4,7 +4,7 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { GeoResult } from '../../core/geocoding.service';
-import { CURRENCIES, CurrencyCode, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, diffDays, formatMoney, GeoPoint, ID, Stay } from '@atlas/domain';
+import { CurrencyCode, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, diffDays, formatMoney, GeoPoint, ID, Stay } from '@atlas/domain';
 import { DirtyAware } from '../../shared/dialog/close-guard';
 import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.component';
 import { IconComponent } from '../../shared/icon.component';
@@ -68,7 +68,7 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
           <label class="field">
             {{ 'shared.fields.currency' | transloco }}
             <select formControlName="currency" name="currency">
-              @for (c of currencies; track c.code) {
+              @for (c of currencies(); track c.code) {
                 <option [value]="c.code">{{ c.code }}</option>
               }
             </select>
@@ -121,7 +121,8 @@ export class StayFormDialog implements DirtyAware {
   private readonly fb = inject(FormBuilder);
   protected readonly scenario = this.store.activeScenario;
   protected readonly trip = this.store.currentTrip()!;
-  protected readonly currencies = CURRENCIES;
+  /** Built-in currencies, the ones the user added and any already in use. */
+  protected readonly currencies = this.store.currencyOptions;
   protected readonly defaultIn = DEFAULT_CHECK_IN;
   protected readonly defaultOut = DEFAULT_CHECK_OUT;
   protected readonly location = signal<GeoPoint | null>(this.data.stay?.location ?? null);

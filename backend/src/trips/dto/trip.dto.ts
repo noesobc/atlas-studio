@@ -4,7 +4,7 @@ import { Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import {
   AmountField,
-  CURRENCY_CODES,
+  CurrencyField,
   DateField,
   IdField,
   MoneyDto,
@@ -112,8 +112,7 @@ export class TripDto {
   @Max(1000)
   travelers!: number;
 
-  @ApiProperty({ enum: CURRENCY_CODES, example: 'EUR', description: 'Base currency of the totals.' })
-  @IsIn(CURRENCY_CODES)
+  @CurrencyField('Base currency of the totals: any ISO 4217 code.')
   currency!: CurrencyCode;
 
   @ApiProperty({ type: BudgetDto })

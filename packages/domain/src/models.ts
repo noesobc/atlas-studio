@@ -16,7 +16,12 @@ export type ISODate = string;
 /** Time of day `HH:mm`. */
 export type TimeOfDay = string;
 
-export type CurrencyCode = 'EUR' | 'USD' | 'GBP' | 'JPY' | 'CHF' | 'DKK' | 'MXN' | 'MDL';
+/**
+ * ISO 4217 currency code, e.g. "EUR" or "RON". The app ships with a few
+ * (CURRENCIES in money.ts); users can add any other with its exchange rate.
+ * Check unknown input with `isCurrencyCode`.
+ */
+export type CurrencyCode = string;
 
 export interface Money {
   amount: number;

@@ -1024,7 +1024,23 @@
       "convertNotice": "El objetivo y los límites se convertirán a {{currency}} con los tipos de cambio de abajo.",
       "rates": "Tipos de cambio",
       "rateLabel": "Cuántos {{code}} vale 1 {{base}}",
-      "ratesHelp": "Todos los gastos están en {{currency}}. Si registras un gasto en otra moneda, podrás ajustar aquí su tipo de cambio."
+      "ratesHelp": "Todos los gastos están en {{currency}}. Si registras un gasto en otra moneda, podrás ajustar aquí su tipo de cambio.",
+      "custom": {
+        "title": "Tus monedas",
+        "hint": "Añade cualquier otra moneda con su código ISO 4217 de tres letras y su tipo de cambio. Su nombre y su símbolo siguen tu idioma.",
+        "code": "Código",
+        "codePlaceholder": "RON",
+        "add": "Añadir moneda",
+        "remove": "Quitar {{code}}",
+        "inUse": "Se usa en tus viajes: no se puede quitar.",
+        "isBase": "Es la moneda del viaje que has elegido: no se puede quitar.",
+        "errors": {
+          "invalidCode": "Escribe un código ISO 4217 de tres letras, como RON.",
+          "exists": "{{code}} ya está en la lista.",
+          "invalidRate": "Escribe un tipo de cambio mayor que 0.",
+          "inUse": "No se puede quitar una moneda que usan tus viajes."
+        }
+      }
     }
   },
   "auth": {

@@ -83,6 +83,15 @@ Prisma's CLI (migrations, `prisma studio`) always uses the direct connection (`D
 
 Security measures, the known limitation of the token in `localStorage` and how to move to httpOnly cookies: [docs/security.md](../docs/security.md).
 
+## Currencies
+
+- **Any ISO 4217 currency.** Trips, plans, stays, options, bookings and payments take any ISO 4217 code. The app ships with eight: EUR, USD, GBP, JPY, CHF, DKK, MXN and MDL. Users can add any other, with its rate.
+- **Rates.** `preferences.rates` maps codes to units per 1 EUR, e.g. `{ "EUR": 1, "RON": 4.97 }`. They are stored in `ExchangeRate`, one row per user and currency.
+  - `null`, or no rows, means "use the defaults".
+  - A built-in currency left out uses its default.
+- **Removing an added currency.** Leaving it out of `rates` removes it. That is refused with `409 currencyInUse` while anything of yours is priced in it.
+- **Limits.** At most 100 currencies; rates greater than 0.
+
 ## Errors
 
 Every error has the same shape: `{ statusCode, code, message, errors? }`. `code` is stable; the account codes match the frontend's `auth.errors.<code>` keys. `validation` errors list every problem in `errors`. In Swagger, each error response shows one example per code it can carry.
@@ -93,7 +102,7 @@ Every error has the same shape: `{ statusCode, code, message, errors? }`. `code`
 | 401 | `invalidCredentials` (sign-in), `notSignedIn` (missing, invalid or expired token; account deleted or deactivated; password changed since) |
 | 403 | `wrongPassword` (the current password asked again is wrong) |
 | 404 | `tripNotFound` (also for another user's trip), `scenarioNotFound` |
-| 409 | `emailTaken`, `idConflict` (the id is used by another record), `bookingExists` (needs `removeBookings=true`), `optionLocked`, `lastScenario` |
+| 409 | `emailTaken`, `idConflict` (the id is used by another record), `bookingExists` (needs `removeBookings=true`), `optionLocked`, `lastScenario`, `currencyInUse` (a currency you added is still used by a trip, plan, stay, option, booking or payment) |
 | 429 | `tooManyAttempts` (sign-in or registration past the rate limit; see `Retry-After`) |
 
 ## Endpoints
@@ -116,7 +125,7 @@ Every route except register, login and health needs a token.
 | PUT | `/api/users/me/password` | Changes your password (asks for the current one); tokens issued before stop working |
 | POST | `/api/users/me/deactivate` | Deactivates your account until you sign in again (asks for the password) |
 | GET | `/api/users/me/preferences` | Your preferences (defaults until you save them) |
-| PUT | `/api/users/me/preferences` | Saves your preferences |
+| PUT | `/api/users/me/preferences` | Saves your preferences, with your exchange rates (see "Currencies") |
 | GET | `/api/trips` | Your trips (with bookings and tasks; scenarios and expenses are separate resources) |
 | DELETE | `/api/trips` | Deletes all your trips (removeBookings=true if any has bookings) |
 | GET | `/api/trips/:tripId` | One of your trips |
@@ -136,7 +145,8 @@ Every route except register, login and health needs a token.
 | GET | `/api/health` | Checks that the API is running and can reach the database |
 
 - **Validation and formats.**
-  - Bodies are validated against their DTO classes (class-validator), with the enumerations of `@atlas/domain` (currencies, statuses, plan and comparison kinds). Unknown fields are rejected.
+  - Bodies are validated against their DTO classes (class-validator), with the enumerations of `@atlas/domain` (statuses, plan and comparison kinds). Unknown fields are rejected.
+  - Currencies are any ISO 4217 code (`isCurrencyCode` in `@atlas/domain`, checked against `Intl.supportedValuesOf('currency')`): `RON` is accepted; `ABC`, `ron` and `EURO` are not.
   - JSON bodies can be up to 5 MB, because photos travel as data URLs.
   - Dates are `YYYY-MM-DD`, times `HH:mm` and timestamps ISO 8601.
 - **Ownership.**
@@ -170,7 +180,7 @@ A record can only point at what is already saved: bookings at their scenario, pl
 
 ## Database
 
-Twelve tables mapped from `@atlas/domain`: User, Preferences, Trip, Scenario, Destination, Stay, ItineraryItem, AlternativeGroup, Alternative, Reservation, Payment and Task. Diagram and design decisions: [docs/diagrams/er.md](../docs/diagrams/er.md).
+Thirteen tables mapped from `@atlas/domain`: User, Preferences, ExchangeRate, Trip, Scenario, Destination, Stay, ItineraryItem, AlternativeGroup, Alternative, Reservation, Payment and Task. Diagram and design decisions: [docs/diagrams/er.md](../docs/diagrams/er.md).
 
 - Composition deletes in cascade. Other references are `NO ACTION` foreign keys, so a booking is never deleted as a side effect: the API removes referencing rows first, in one transaction.
 - Reservation and Payment belong to the trip.
@@ -199,6 +209,7 @@ Twelve tables mapped from `@atlas/domain`: User, Preferences, Trip, Scenario, De
 | --- | --- |
 | `test/auth.e2e-spec.ts` | Registration, sign-in, reactivation, missing and invalid tokens |
 | `test/users.e2e-spec.ts` | Profile, password change (and the sessions it ends), preferences, deactivate and delete, isolation of accounts |
+| `test/currencies.e2e-spec.ts` | Any ISO 4217 currency with its rate, invalid codes and rates, trips and plans in added currencies, removal refused while in use (only among your own trips) |
 | `test/trips.e2e-spec.ts` | Trips, scenarios, plans and expenses: create, read, replace, reorder, delete, validation and references |
 | `test/bookings.e2e-spec.ts` | The booking rules: confirmation to delete, locked option, duplicate without bookings, bookings inside the trip |
 | `test/isolation.e2e-spec.ts` | Another user gets 404 on every trip route and cannot reuse ids or point bookings at someone else's records |

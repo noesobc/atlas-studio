@@ -30,6 +30,9 @@
   - Phase 2 done: schema and initial migration (`backend/prisma/`, diagram in `docs/diagrams/er.md`). Cascades only along composition; every other reference is a NO ACTION foreign key.
   - Phase 3 done: JWT auth (register, login, me; global guard, @Public() opts out) and /users/me (profile, password, deactivate, delete, preferences). Errors carry a stable `code` matching the frontend's `auth.errors.*`.
   - Database: PostgreSQL on Neon, through `@prisma/adapter-pg` (node-postgres).
+  - Currencies are any ISO 4217 code (`isCurrencyCode` in @atlas/domain).
+    - Eight are built in; users add more, with rates per EUR in the `ExchangeRate` table (`preferences.rates`).
+    - An added currency cannot be removed while anything of the user uses it (`409 currencyInUse`; the frontend checks first).
     - Branch `dev`: `DATABASE_URL` (pooled, host with `-pooler`) for the API, and `DIRECT_URL` (direct) for the Prisma CLI. `prisma.config.ts` refuses a pooled `DIRECT_URL`.
     - Branch `test`: `TEST_DATABASE_URL` and `TEST_DIRECT_URL`.
     - The user writes the real strings in `backend/.env`; never ask for them in the chat. Use `sslmode=verify-full`.
