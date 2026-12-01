@@ -53,6 +53,10 @@
   - Every other account: everything is read and saved in PostgreSQL through the API; nothing in IndexedDB.
   - The repository implementation is chosen at sign-in depending on the account.
 - Production has no demo account and no local storage, so only the API is used (`/api` on the same origin).
+- **Deployment (Render, `render.yaml`, docs/deployment.md):** one web service, Frankfurt, free plan; it deploys on every push to `main`.
+  - The API serves the built frontend (`backend/src/web-app.ts`): app routes return `index.csr.html`, and the pages get their own CSP, with inline scripts allowed by hash.
+  - Build: `npm ci --include=dev && npm run build:prod`. Start: `npm run start:prod`, which runs migrate deploy, then the API.
+  - The secrets (`DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`) are filled in on Render, never in the repo.
 
 ### Phase 5 (done): the frontend on the API
 

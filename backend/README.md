@@ -54,6 +54,7 @@ Prisma's CLI (migrations, `prisma studio`) always uses the direct connection (`D
 | `NODE_ENV` | (none) | `production` turns Swagger off |
 | `AUTH_RATE_LIMIT` | `5` | Sign-in and registration attempts allowed per client IP within the window (each route counted apart) |
 | `AUTH_RATE_WINDOW` | `60` | Length of that window, in seconds |
+| `WEB_APP_DIR` | the frontend build in production, none otherwise | Folder of the built app to serve on the same origin (see "Serving the app") |
 | `TRUST_PROXY` | (off) | Behind a reverse proxy, which proxies may set `X-Forwarded-For` (`1`, `loopback`, an address…), so the rate limit sees the client's IP. See [docs/security.md](../docs/security.md) |
 | `TEST_DATABASE_URL` | (for e2e) | Neon `test` branch, pooled |
 | `TEST_DIRECT_URL` | (for e2e) | Neon `test` branch, direct |
@@ -82,6 +83,18 @@ Prisma's CLI (migrations, `prisma studio`) always uses the direct connection (`D
 - **Security headers.** Helmet on every response, with a CSP that loads nothing on API responses and Helmet's default one for Swagger UI.
 
 Security measures, the known limitation of the token in `localStorage` and how to move to httpOnly cookies: [docs/security.md](../docs/security.md).
+
+## Serving the app
+
+With `NODE_ENV=production` (or `WEB_APP_DIR` set) the API also serves the built frontend, `frontend/dist/atlas-studio/browser`, on the same origin. This is how it runs on Render ([docs/deployment.md](../docs/deployment.md)).
+
+- `/api/…` is the API, unchanged; its unknown paths keep their JSON 404.
+- Files of the app are served as they are:
+  - names with a content hash (`main-TEBVPHDH.js`, `chunk-…`, `media/…`) are cached for a year;
+  - the rest (translations, fonts, `favicon.ico`) are revalidated.
+- Any other GET without a file extension returns the app's index (`index.csr.html`: SSR is configured, but every route renders on the client), so reloading `/trips/…/studio` works. A missing file such as `/old-chunk.js` stays a 404.
+- The pages get their own Content-Security-Policy (see [docs/security.md](../docs/security.md)).
+- Without a build in that folder, the API logs a warning and runs alone.
 
 ## Currencies
 
@@ -209,6 +222,7 @@ Thirteen tables mapped from `@atlas/domain`: User, Preferences, ExchangeRate, Tr
 | --- | --- |
 | `test/auth.e2e-spec.ts` | Registration, sign-in, reactivation, missing and invalid tokens |
 | `test/users.e2e-spec.ts` | Profile, password change (and the sessions it ends), preferences, deactivate and delete, isolation of accounts |
+| `test/web-app.e2e-spec.ts` | The built app on the same origin: app routes return index.html, file caching, missing files and /api stay 404 (JSON), no Swagger in production, the pages' CSP |
 | `test/currencies.e2e-spec.ts` | Any ISO 4217 currency with its rate, invalid codes and rates, trips and plans in added currencies, removal refused while in use (only among your own trips) |
 | `test/trips.e2e-spec.ts` | Trips, scenarios, plans and expenses: create, read, replace, reorder, delete, validation and references |
 | `test/bookings.e2e-spec.ts` | The booking rules: confirmation to delete, locked option, duplicate without bookings, bookings inside the trip |
@@ -230,7 +244,8 @@ backend/
   scripts/database-target.mjs  which database a connection string points at (host without -pooler, port, name)
   src/
     main.ts                bootstrap
-    app.setup.ts           /api prefix, trust proxy, Helmet, CORS, body size, validation, Swagger outside production (shared with the tests)
+    app.setup.ts           /api prefix, trust proxy, Helmet, CORS, body size, validation, Swagger outside production, the built app (shared with the tests)
+    web-app.ts             serves the built frontend: files, index.html for app routes, the pages' Content-Security-Policy
     app.module.ts
     config.ts              environment settings, checked at startup
     env.ts                 loads .env with Node's built-in loader

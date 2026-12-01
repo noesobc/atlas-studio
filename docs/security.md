@@ -39,6 +39,13 @@ Details: [backend/README.md](../backend/README.md#authentication).
 - **Content Security Policy.**
   - API responses are JSON only, so their policy allows nothing to load or frame them: `default-src 'none'; frame-ancestors 'none'`.
   - Swagger UI (development only) gets Helmet's default policy, which lets it load its own scripts, styles and images.
+  - **The app's pages.** In production the API also serves the built frontend (`backend/src/web-app.ts`, see [deployment.md](deployment.md)). Those pages get a policy for exactly what the app loads:
+    - scripts: its own files, plus the index page's inline stylesheet loader, allowed by its SHA-256 hash, computed when the API starts (no `'unsafe-inline'` for scripts);
+    - styles: its own and inline ones (Angular adds component styles in `<style>` elements);
+    - fonts: Google Fonts;
+    - images: data URLs, blobs and OpenStreetMap tiles;
+    - connections: the API and Nominatim (place search);
+    - `frame-ancestors 'none'`.
 
 ### Swagger only in development
 
@@ -102,4 +109,4 @@ An `HttpOnly` cookie cannot be read by scripts, so an XSS flaw could still act i
 - **e2e:** read and send the cookie instead of the header, and check its flags (`HttpOnly`, `Secure`, `SameSite`) and the CSRF check.
 - **Frontend:** update `data/api.spec.ts`, since there is no token in storage any more.
 
-**Until then.** Serve the app with a strict Content-Security-Policy and keep `JWT_EXPIRES_IN` short in production, for example `12h`.
+**Until then.** The app is served with the strict Content-Security-Policy above, which leaves an injected script no way to run. Also keep `JWT_EXPIRES_IN` short in production, for example `12h`.

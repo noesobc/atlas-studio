@@ -1,3 +1,8 @@
+import { resolve } from 'node:path';
+
+/** Where `npm run build -w @atlas/frontend` leaves the app, from backend/dist. */
+const BUILT_WEB_APP = resolve(__dirname, '..', '..', 'frontend', 'dist', 'atlas-studio', 'browser');
+
 /** Settings read from the environment (backend/.env). The API refuses to start without the required ones. */
 export interface AppConfig {
   databaseUrl: string;
@@ -13,6 +18,13 @@ export interface AppConfig {
   authRateWindowSeconds: number;
   /** Express "trust proxy": which proxies may set X-Forwarded-For, so the rate limit sees the client's IP. Off by default. */
   trustProxy: boolean | number | string;
+  /**
+   * Folder of the built frontend, served on the same origin: /api is the API,
+   * any other path a file of the app or its index.html. WEB_APP_DIR, or the
+   * frontend's build output in production; null serves no app (development
+   * runs the frontend with ng serve).
+   */
+  webAppDir: string | null;
 }
 
 const DURATION = /^\d+(ms|s|m|h|d|w|y)?$/;
@@ -55,5 +67,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     authRateLimit: positiveInteger(env, 'AUTH_RATE_LIMIT', 5),
     authRateWindowSeconds: positiveInteger(env, 'AUTH_RATE_WINDOW', 60),
     trustProxy: trustProxy(env.TRUST_PROXY),
+    webAppDir: env.WEB_APP_DIR ? resolve(env.WEB_APP_DIR) : env.NODE_ENV === 'production' ? BUILT_WEB_APP : null,
   };
 }

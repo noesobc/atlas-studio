@@ -9,6 +9,11 @@
     "backend"
   ],
   "scripts": {
-    "build:domain": "npm run build -w @atlas/domain"
+    "build:domain": "npm run build -w @atlas/domain",
+    "build:prod": "npm run build -w @atlas/domain && npm run check:prod-bundle -w @atlas/frontend && npm run build -w @atlas/backend",
+    "start:prod": "npm run prisma:deploy -w @atlas/backend && npm run start -w @atlas/backend"
+  },
+  "engines": {
+    "node": ">=24.15.0 <25"
   }
 }

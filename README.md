@@ -43,5 +43,6 @@ cd backend && npm run test:e2e     # end-to-end tests against the Neon test bran
 | [docs/getting-started.md](docs/getting-started.md) | Setup from scratch: Neon, API, frontend, tests, production build, troubleshooting |
 | [backend/README.md](backend/README.md) | Configuration, authentication, errors, endpoints, booking rules, database, e2e tests |
 | [frontend/README.md](frontend/README.md) | Accounts, data layer, architecture, internationalization |
+| [docs/deployment.md](docs/deployment.md) | Publishing on Render as one web service (Blueprint in `render.yaml`): variables, JWT secret, the free plan, the Capacitor origins later |
 | [docs/security.md](docs/security.md) | Security measures (rate limit, Helmet, Swagger only in development), known limitations and the plan for httpOnly cookies |
 | [docs/diagrams/er.md](docs/diagrams/er.md) | Entity-relationship diagram of the database and its design decisions |
