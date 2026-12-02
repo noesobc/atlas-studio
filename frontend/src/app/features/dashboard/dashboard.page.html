@@ -12,6 +12,11 @@
     <button class="primary-button collapse-mobile" (click)="actions.create()"><app-icon name="plus" /> {{ 'trips.create' | transloco }}</button>
   </div>
 
+  @if (mobile()) {
+    <!-- Phones, during the trip: today's plans and the next one, opening the calendar on today. -->
+    <app-today-card />
+  }
+
   @if (next(); as trip) {
     <a class="hero-trip" [routerLink]="['/trips', trip.id, 'studio']" (click)="store.selectTrip(trip.id)" [style.background]="heroBackground()">
       @if (trip.coverImage) {
@@ -34,6 +39,13 @@
         </div>
       </div>
     </a>
+    @if (mobile()) {
+      <!-- Phones: Scenarios is not in the bottom bar; the featured trip leads to it. -->
+      <div class="hero-links">
+        <a class="secondary-button" [routerLink]="['/trips', trip.id, 'scenarios']" (click)="store.selectTrip(trip.id)"><app-icon name="layers" /> {{ 'shared.nav.scenarios' | transloco }} · {{ trip.scenarios.length }}</a>
+        <a class="secondary-button" [routerLink]="['/trips', trip.id, 'calendar']" (click)="store.selectTrip(trip.id)"><app-icon name="calendar" /> {{ 'shared.nav.calendar' | transloco }}</a>
+      </div>
+    }
 
     <div class="home-overview">
       <article class="overview-card">
@@ -130,7 +142,7 @@
   </div>
   <div class="trip-grid">
     @for (trip of store.trips().slice(0, 3); track trip.id) {
-      <app-trip-card [trip]="trip" />
+      <app-trip-card [trip]="trip" [menu]="mobile()" />
     }
     <button class="new-card" (click)="actions.create()">
       <span><app-icon name="plus" /></span>

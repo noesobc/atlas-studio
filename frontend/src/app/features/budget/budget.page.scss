@@ -628,9 +628,10 @@
       gap: 12px;
     }
   }
+  // One filter per line: side by side, "All categories" and "All statuses" were cut in Spanish and Romanian.
   .expense-tools {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
 
     select,
@@ -683,6 +684,11 @@
   .concept {
     grid-area: concept;
 
+    // A card has room for the whole concept: it wraps instead of ending in "…".
+    b {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
     small {
       font-size: 12px;
     }

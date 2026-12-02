@@ -100,7 +100,8 @@ Data access goes through **asynchronous repository interfaces** in `data/reposit
 
 | Route | Module |
 | --- | --- |
-| `/` | **Home**: next trip with a route map, countdown, tasks and financial summary |
+| `/` | **Home**: next trip with a route map, countdown, tasks and financial summary; on phones, today's plans while a trip is under way |
+| `/map` | **Map** (phones): the current trip's map, day by day |
 | `/trips` | **My trips**: create (2-step wizard), edit, filter and delete |
 | `/trips/:id/studio` | **Trip Studio**: route and stays, daily agenda, map and budget. Each flight, stay or activity can have alternative options, compared in a side panel (optional) |
 | `/trips/:id/scenarios` | **Scenarios** (optional): complete versions of the trip compared side by side, each one exportable as a PDF |
@@ -135,7 +136,11 @@ Data access goes through **asynchronous repository interfaces** in `data/reposit
 
 ## Phones
 
-Phones are windows **below 768 px** wide (`max-width: 767.98px` in the stylesheets, `MOBILE_QUERY` and the `Viewport` service in `core/viewport.ts` in code). The bottom bar and the phone layouts of Trip Studio and the calendar switch at that width; from 768 px up the desktop layouts are unchanged. Checked at 390×844, 360×740 and 768 px with Android Chrome emulation (touch, mobile mode), with a long trip and an empty one.
+Phones are windows **below 768 px** wide (`max-width: 767.98px` in the stylesheets, `MOBILE_QUERY` and the `Viewport` service in `core/viewport.ts` in code). From 768 px up the desktop layouts are unchanged.
+
+**The idea:** the desktop is for planning (Trip Studio, Scenarios, Budget); a phone is for using the trip while travelling (today's plans, the map of the day, the calendar, the expenses). Planning stays possible on a phone, reached from Home.
+
+Checked at 390×844, 360×740 and 768 px with Android Chrome emulation (touch, mobile mode), in en/es/ro, with a trip under way, a long trip and one without places.
 
 - **Same margins everywhere:** pages have a 16px side margin (`--page-gutter`), and the cards on a page are 12px apart (`--card-gap`). Both are set in `styles/_utilities.scss`.
 - **Touch targets:** buttons, icon buttons, tabs, selects, menu items and checkbox rows are at least 44×44px.
@@ -145,21 +150,27 @@ Phones are windows **below 768 px** wide (`max-width: 767.98px` in the styleshee
   - **Main action** ("+", or "Create trip" on Home): a button marked `collapse-mobile` becomes a round floating button at the bottom right, 16px above the bottom bar, in the same place on every page. Pages leave room for it after their last content.
   - **Secondary actions** (like the currency on Budget): on the title line, on its right. The heading is a grid: the eyebrow, then the title with those actions, then the subtitle at full width.
   - **Hidden on phones:** links that the bottom bar already gives, like "View budget" on Scenarios.
-- **Bottom bar:** Home, My trips, the trip's Trip Studio, Scenarios, Calendar and Budget, then the user's avatar, which opens the profile menu (Settings, sign out). It sits above the safe area, and `.main` is padded by its height (`--bottom-bar`), so it never covers the end of a page.
+- **Bottom bar (five entries):** Home · Map · Calendar · Budget · the user's avatar, which opens Settings directly (signing out is there). My trips, Trip Studio and Scenarios are not in it: Home leads to them. It sits above the safe area, and `.main` is padded by its height (`--bottom-bar`), so it never covers the end of a page.
+- **Home:**
+  - while the current trip is under way, a "Today" card on top (`features/dashboard/today-card.component.ts`): today's plans with their times, the ones already started greyed, and the next plan (later today, or the first one on a later day). Tapping it opens the calendar's agenda on today;
+  - "Open trip" on the featured trip, and tapping a trip card, open its Trip Studio and make it the current trip;
+  - under the featured trip, buttons to its Scenarios and its calendar; each trip card has a ⋯ menu with Trip Studio, Scenarios and Calendar;
+  - "See all" opens My trips.
+- **Map** (`/map`, `features/map/map.page.ts`): the current trip's day strip, and below it the chosen day's map, with its places and plans framed by the same logic as Trip Studio (`StudioState.dayFit`). Tapping a marker shows a card with the plan (time, title, place, price) and an Edit button, above the map's attribution. A trip without places shows a message instead of a world map; with no trip at all, a button leads to My trips. The page is exactly the window's height, so nothing scrolls under a finger on the map. The chosen day is in the URL (`?day=`).
 - **Dialogs and drawers** are bottom sheets (see "Scrolling and dialogs"); the alternatives panel too.
 - **Tables become cards:**
   - **Scenarios:** the comparison shows one card per scenario, with the same figures.
-  - **Budget:** each expense is a card with its concept, category, date, total, status and menu. The four figures sit in a 2×2 grid, and the filters go under the title, full width.
+  - **Budget:** each expense is a card with its concept (wrapping, never cut), category, date, total, status and menu. The four figures sit in a 2×2 grid, and the search and the two filters go under the title, one per line at full width, so "All categories" and "All statuses" are never cut.
   - **My trips:** the filter tabs scroll sideways with no visible bar. An edge with hidden tabs fades out (`ScrollEdgesDirective`), so it shows that it scrolls. Each card has its picture on top, with the status on the left and the edit and delete buttons on the right, clear of the title.
-- **Day strip** (`shared/day-strip.component.ts`): the trip's days in a row that scrolls sideways, the chosen one highlighted and kept in view, a dot on days with plans. Trip Studio and the calendar use it.
+- **Day strip** (`shared/day-strip.component.ts`): the trip's days in a row that scrolls sideways, the chosen one highlighted and kept in view (it scrolls smoothly to follow a new choice), a dot on days with plans. Trip Studio, the Map page and the calendar use it.
 
 ### Trip Studio on phones
 
+Planning only: the map and the budget have their own pages in the bottom bar.
+
 - **Heading:** the trip's name with an edit button, then a compact scenario picker (a select, plus a button to the Scenarios page) instead of the scenario bar.
-- **Three tabs fixed at the top:** Itinerary, Map and Budget, one at a time. It opens on Itinerary; the active tab is in the URL (`?tab=`, only on phones).
-- **Itinerary:** the day strip, then the chosen day's plans as cards (time and type, title, details, price, the booked mark, a menu). Tapping a card opens it for editing; the floating button adds a plan to that day. "Route & stays" is the second view of the tab; tapping a stop opens its first day.
-- **Map:** the page is exactly the window's height, so the map fills the space between the tabs and the bottom bar and nothing scrolls under a finger on it. It frames the chosen day's places (`StudioState.dayFit`), or the whole route on a day without places; a trip with no places shows a message instead of a world map. Tapping a marker shows a card with the plan and an edit button.
-- **Budget:** the scenario's total, the target and what is left or over, the split by category, and a link to the full budget, in one column.
+- **Daily agenda:** the day strip, then the chosen day's plans as cards (time and type, title, details, price, the booked mark, a menu). Tapping a card opens it for editing; the floating button adds a plan to that day.
+- **Route & stays:** the destinations as compact cards: number, name and dates with the ⋯ menu on the title line (add a stay, edit, remove), then their stays and the journey there, with nothing empty below. Tapping a stop opens its first day; the floating button adds a destination.
 - **No dragging or resizable panels** on phones.
 
 ### Calendar on phones
@@ -167,6 +178,7 @@ Phones are windows **below 768 px** wide (`max-width: 767.98px` in the styleshee
 - **Views:** Agenda (the default) and Month. Day, 3 days, Week and the map are desktop only; crossing the width switches the view.
 - **Agenda:** the day strip, then the chosen day's plans as a list with their times. A journey over several days shows on each of them ("leaves", "on the way", "arrives"). Schedule conflicts are marked in the list, with the notice and its "Adjust times" button above it. Tapping a plan opens it for editing; the floating button adds a plan to the chosen day. Titles wrap instead of being cut.
 - **Month:** the seven days across, one row per week of the month, dots for each day's plans. Tapping a day opens its agenda.
+- **Swipes** (`shared/swipe.directive.ts`): a sideways swipe over the agenda shows the next day (to the left) or the previous one (to the right), within the trip's days; over the month, the next or previous month. The new day or month slides in from that side, and the day strip scrolls to keep the chosen day in view. Only clearly sideways moves count (at least 56 px, 1.6 times more sideways than up or down, under 0.8 s). The listeners are passive, so vertical scrolling is untouched, and touches that start on the day strip are left to it.
 - **No dragging.** The phone styles are in `calendar-mobile.scss`.
 
 ## PDF export

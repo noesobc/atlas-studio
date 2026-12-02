@@ -163,3 +163,25 @@
     top: 10px;
   }
 }
+
+// The ⋯ menu (phones, Home): over the picture, top right.
+.card-menu {
+  position: absolute;
+  z-index: 3;
+  right: 8px;
+  top: 8px;
+
+  .icon-button {
+    background: #ffffffeb;
+  }
+  .menu {
+    right: 0;
+    top: calc(100% + 4px);
+    min-width: 190px;
+
+    button {
+      min-height: 44px;
+      font-size: 14px;
+    }
+  }
+}

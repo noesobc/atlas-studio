@@ -255,6 +255,10 @@
   b {
     font-size: 11px;
     line-height: 1;
+
+    &::after {
+      content: attr(data-more);
+    }
   }
   .mini-transport {
     background: #754d68;
@@ -272,4 +276,38 @@
 
 .mobile-day.selected .mobile-dots i {
   box-shadow: 0 0 0 1.5px white;
+}
+
+// Swipes: the area takes the rest of the screen, so a swipe works below a short list too.
+// The new day or month slides in from the side the finger came from.
+.swipe-area {
+  min-height: calc(100dvh - 420px);
+  overflow-x: clip;
+}
+
+.swipe-page.from-right {
+  animation: swipe-from-right 0.22s ease-out;
+}
+.swipe-page.from-left {
+  animation: swipe-from-left 0.22s ease-out;
+}
+
+@keyframes swipe-from-right {
+  from {
+    opacity: 0.4;
+    transform: translateX(32px);
+  }
+}
+@keyframes swipe-from-left {
+  from {
+    opacity: 0.4;
+    transform: translateX(-32px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swipe-page.from-right,
+  .swipe-page.from-left {
+    animation: none;
+  }
 }

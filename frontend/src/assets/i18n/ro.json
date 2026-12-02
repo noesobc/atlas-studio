@@ -203,6 +203,7 @@
       "main": "Principal",
       "home": "Acasă",
       "trips": "Călătoriile mele",
+      "map": "Hartă",
       "currentTrip": "Călătoria curentă",
       "studio": "Trip Studio",
       "scenarios": "Scenarii",
@@ -563,7 +564,14 @@
       "title": "Nu ai încă nicio călătorie viitoare",
       "message": "Creează prima călătorie și începe să compari planuri, trasee și bugete."
     },
-    "seeAll": "Vezi toate"
+    "seeAll": "Vezi toate",
+    "today": {
+      "title": "Azi",
+      "nothing": "Nimic planificat pentru azi.",
+      "next": "Următorul",
+      "more": "încă {{n}}",
+      "tomorrow": "Mâine"
+    }
   },
   "trips": {
     "title": "Toate călătoriile tale",
@@ -666,6 +674,9 @@
       "title": "Nicio călătorie nu corespunde",
       "message": "Încearcă alt status sau alt termen de căutare.",
       "clear": "Șterge filtrele"
+    },
+    "card": {
+      "optionsFor": "Opțiuni pentru {{name}}"
     }
   },
   "studio": {
@@ -814,22 +825,12 @@
     "mobile": {
       "scenario": "Scenariu",
       "allScenarios": "Toate scenariile",
-      "sections": "Secțiunile Trip Studio",
-      "tabs": {
-        "itinerary": "Itinerar",
-        "map": "Hartă",
-        "budget": "Buget"
-      },
       "noPlaces": "Încă nu sunt locuri pe hartă",
-      "noPlacesMessage": "Adaugă o destinație și locurile ei vor apărea aici.",
-      "ofTarget": "dintr-un obiectiv de {{amount}}",
-      "byCategory": "Pe categorii",
-      "openBudget": "Deschide bugetul complet"
+      "noPlacesMessage": "Adaugă o destinație și locurile ei vor apărea aici."
     }
   },
   "scenarios": {
     "title": "Compară versiuni ale călătoriei",
-    "subtitleSingle": "Călătoria ta are un singur plan. Creează alt scenariu doar dacă vrei să cântărești o versiune diferită a întregii călătorii (alt traseu, alt ritm, alt buget).",
     "viewBudget": "Vezi bugetul",
     "new": "Scenariu nou",
     "newHint": "Gol sau duplicând unul existent",
@@ -1171,5 +1172,12 @@
     "message": "Adresa nu există sau s-a mutat. Verifică linkul sau întoarce-te la început.",
     "home": "Mergi la pagina principală",
     "signIn": "Mergi la autentificare"
+  },
+  "mapPage": {
+    "noTrip": {
+      "title": "Nicio călătorie de afișat",
+      "message": "Alege o călătorie și aici îi vei vedea harta, zi cu zi.",
+      "action": "Alege o călătorie"
+    }
   }
 }

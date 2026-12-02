@@ -495,6 +495,21 @@
     width: 100%;
     margin: 2px 0 0;
   }
+  app-today-card {
+    margin-bottom: var(--card-gap);
+  }
+  // Scenarios and the calendar of the featured trip, under it.
+  .hero-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+
+    .secondary-button {
+      min-height: 44px;
+      justify-content: center;
+    }
+  }
   .home-overview {
     grid-template-columns: 1fr;
     gap: var(--card-gap);

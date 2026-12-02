@@ -6,17 +6,13 @@ import { StripDay } from '../../shared/day-strip.component';
 import { itemIcon } from '../../shared/ui-helpers';
 import { AtlasStore } from '../../state/atlas.store';
 
-/** Sections of Trip Studio on phones, one at a time. */
-export type StudioTab = 'itinerary' | 'map' | 'budget';
-export const STUDIO_TABS: StudioTab[] = ['itinerary', 'map', 'budget'];
-
 export type Selection = { kind: 'item' | 'stay' | 'destination'; id: ID } | null;
 
 export type AgendaEntry =
   | { kind: 'item'; id: ID; time: string; item: ItineraryItem; /** Overnight journey shown on its arrival day. */ arrival?: boolean }
   | { kind: 'stay'; id: ID; time: string; stay: Stay; nights: number; moment: 'in' | 'out'; /** Time set by the user (not the usual default). */ explicit: boolean };
 
-/** View state shared by the Trip Studio panels (provided by StudioPage). */
+/** View state of a trip's day, its agenda and its map: shared by the Trip Studio panels (provided by StudioPage) and the phone Map page. */
 @Injectable()
 export class StudioState {
   private readonly store = inject(AtlasStore);
@@ -25,8 +21,6 @@ export class StudioState {
   readonly mapMode = signal<'day' | 'full'>('day');
   readonly dayIndex = signal(0);
   readonly selection = signal<Selection>(null);
-  /** Phones: the section on screen (desktop shows them all side by side). */
-  readonly tab = signal<StudioTab>('itinerary');
 
   readonly scenario = this.store.activeScenario;
   readonly days = this.store.days;

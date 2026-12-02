@@ -70,8 +70,13 @@
       <a class="nav-item" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" [title]="'shared.nav.home' | transloco">
         <app-icon name="grid" /><span>{{ 'shared.nav.home' | transloco }}</span>
       </a>
-      <a class="nav-item" routerLink="/trips" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" [title]="'shared.nav.trips' | transloco">
+      <!-- Phones are for using a trip: Home · Map · Calendar · Budget · avatar. Planning (My trips,
+           Trip Studio, Scenarios) is reached from Home and stays on the desktop sidebar. -->
+      <a class="nav-item mobile-hidden" routerLink="/trips" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" [title]="'shared.nav.trips' | transloco">
         <app-icon name="compass" /><span>{{ 'shared.nav.trips' | transloco }}</span>
+      </a>
+      <a class="nav-item mobile-only" routerLink="/map" routerLinkActive="active" [title]="'shared.nav.map' | transloco">
+        <app-icon name="map" /><span>{{ 'shared.nav.map' | transloco }}</span>
       </a>
 
       @if (trip(); as t) {
@@ -82,6 +87,7 @@
         @for (item of tripNav(); track item.key) {
           <a
             class="nav-item"
+            [class.mobile-hidden]="item.planning"
             [routerLink]="item.link"
             routerLinkActive="active"
             [title]="'shared.nav.' + item.key | transloco"
@@ -90,34 +96,17 @@
           </a>
         }
       }
-      <!-- Phones: the profile menu (settings, sign out) at the end of the bottom bar. -->
-      <div class="nav-profile mobile-only" (appClickOutside)="profileMenu.set(false)">
-        <button
-          type="button"
-          class="nav-item profile-button"
-          [class.active]="onSettings()"
-          [title]="'shared.shell.userOptions' | transloco"
-          aria-haspopup="menu"
-          [attr.aria-expanded]="profileMenu()"
-          (click)="profileMenu.set(!profileMenu())"
-        >
-          <span class="mini-avatar">
-            @if (user.avatar) {
-              <img [src]="user.avatar" alt="" />
-            } @else {
-              <span aria-hidden="true">{{ initialsOf(user.name) }}</span>
-            }
-          </span>
-          <span class="sr-only">{{ 'shared.shell.userOptions' | transloco }}</span>
-        </button>
-        @if (profileMenu()) {
-          <div class="menu user-menu profile-menu" appMenu [attr.aria-label]="'shared.shell.userOptions' | transloco" (click)="profileMenu.set(false)">
-            <p class="menu-user"><strong>{{ user.name }}</strong><span>{{ user.email }}</span></p>
-            <button type="button" (click)="goTo('/settings')"><app-icon name="settings" /> {{ 'account.settings.title' | transloco }}</button>
-            <button type="button" class="danger" (click)="account.logout()"><app-icon name="logout" /> {{ 'account.logout' | transloco }}</button>
-          </div>
-        }
-      </div>
+      <!-- Phones: the avatar at the end of the bottom bar opens Settings (signing out is there). -->
+      <a class="nav-item profile-button mobile-only" routerLink="/settings" routerLinkActive="active" [title]="'account.settings.title' | transloco">
+        <span class="mini-avatar">
+          @if (user.avatar) {
+            <img [src]="user.avatar" alt="" />
+          } @else {
+            <span aria-hidden="true">{{ initialsOf(user.name) }}</span>
+          }
+        </span>
+        <span class="sr-only">{{ 'account.settings.title' | transloco }}</span>
+      </a>
     </nav>
 
     <div class="sidebar-bottom" (appClickOutside)="userMenu.set(false)">

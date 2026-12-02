@@ -30,6 +30,12 @@ export const routes: Routes = [
         title: 'shared.nav.trips',
         loadComponent: () => import('./features/trips/trips.page').then((m) => m.TripsPage),
       },
+      // Phones: the current trip's map, day by day (bottom bar).
+      {
+        path: 'map',
+        title: 'shared.nav.map',
+        loadComponent: () => import('./features/map/map.page').then((m) => m.MapPage),
+      },
       {
         path: 'trips/:tripId',
         loadComponent: () => import('./features/trips/trip-shell.component').then((m) => m.TripShellComponent),

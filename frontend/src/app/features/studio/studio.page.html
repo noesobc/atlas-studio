@@ -1,7 +1,8 @@
 @let trip = store.currentTrip()!;
 @if (mobile()) {
-<!-- Phones: one section at a time (itinerary, map, budget) under fixed tabs. -->
-<section class="studio-mobile page" [class.on-map]="state.tab() === 'map'">
+<!-- Phones: planning only. The daily agenda and the route & stays, to add, change and remove
+     plans, destinations and stays; the map and the budget have their own pages in the bottom bar. -->
+<section class="studio-mobile page">
   <div class="page-head">
     <div>
       <div class="eyebrow"><span class="status-dot"></span>{{ statusLabels[store.statusOf(trip)] }}</div>
@@ -24,110 +25,7 @@
     <a class="icon-button" [routerLink]="['/trips', trip.id, 'scenarios']" [attr.aria-label]="'studio.mobile.allScenarios' | transloco" [title]="'studio.mobile.allScenarios' | transloco"><app-icon name="layers" /></a>
   </div>
 
-  <div class="studio-tabs" role="tablist" [attr.aria-label]="'studio.mobile.sections' | transloco">
-    @for (tab of tabs; track tab.id) {
-      <button
-        type="button"
-        role="tab"
-        [id]="'studio-tab-' + tab.id"
-        aria-controls="studio-tabpanel"
-        [attr.aria-selected]="state.tab() === tab.id"
-        [attr.tabindex]="state.tab() === tab.id ? 0 : -1"
-        [class.active]="state.tab() === tab.id"
-        (click)="openTab(tab.id)"
-        (keydown.arrowright)="moveTab(1, $event)"
-        (keydown.arrowleft)="moveTab(-1, $event)"
-      >
-        <app-icon [name]="tab.icon" /> {{ 'studio.mobile.tabs.' + tab.id | transloco }}
-      </button>
-    }
-  </div>
-
-  <div class="studio-tabpanel" id="studio-tabpanel" role="tabpanel" [attr.aria-labelledby]="'studio-tab-' + state.tab()">
-    @switch (state.tab()) {
-      @case ('itinerary') {
-        <app-itinerary-panel />
-      }
-      @case ('map') {
-        @if (state.days().length) {
-          <app-day-strip [days]="state.stripDays()" [selected]="state.day()?.date ?? null" (pick)="state.goToDate($event); state.select(null)" />
-        }
-        @if (state.dayFit().length) {
-          <div class="map-frame">
-            <app-trip-map
-              class="mobile-map"
-              [markers]="state.markers()"
-              [route]="state.route()"
-              [links]="state.links()"
-              [fit]="state.dayFit()"
-              [ariaLabel]="'studio.map.label' | transloco: { trip: trip.name }"
-              (markerClick)="onMarker($event)"
-            />
-            @if (selected(); as sel) {
-              <div class="map-card" role="region" [attr.aria-label]="sel.title">
-                <div class="tile" [class]="sel.tile"><app-icon [name]="sel.icon" /></div>
-                <div class="map-card-copy">
-                  <strong>{{ sel.title }}</strong>
-                  <span>{{ sel.detail }}</span>
-                  @if (sel.status && sel.status !== 'estimated') {
-                    <em class="badge" [class]="sel.status">{{ lineLabels[sel.status] }}</em>
-                  }
-                </div>
-                @if (sel.price !== null) {
-                  <b class="map-card-price">{{ sel.price | money: sel.currency }}</b>
-                }
-                <div class="map-card-actions">
-                  <button type="button" class="secondary-button" (click)="editSelected()"><app-icon name="edit" /> {{ 'shared.actions.edit' | transloco }}</button>
-                  <button type="button" class="icon-button plain" (click)="state.select(null)" [attr.aria-label]="'shared.actions.close' | transloco"><app-icon name="close" /></button>
-                </div>
-              </div>
-            }
-          </div>
-        } @else {
-          <div class="empty-state map-empty">
-            <strong>{{ 'studio.mobile.noPlaces' | transloco }}</strong>
-            {{ 'studio.mobile.noPlacesMessage' | transloco }}
-            <button type="button" class="primary-button" (click)="planner.editDestination()"><app-icon name="plus" /> {{ 'studio.route.addDestination' | transloco }}</button>
-          </div>
-        }
-      }
-      @case ('budget') {
-        @if (store.summary(); as s) {
-          <div class="mobile-budget">
-            <article class="card budget-total">
-              <span class="kicker">{{ 'studio.details.estimatedBudget' | transloco: { scenario: store.activeScenario()?.name } }}</span>
-              <strong>{{ s.total | money: trip.currency }}</strong>
-              @if (s.target > 0) {
-                <span class="target-line">{{ 'studio.mobile.ofTarget' | transloco: { amount: (s.target | money: trip.currency) } }}</span>
-                <span class="budget-badge" [class.over]="s.available < 0">{{ (s.available >= 0 ? 'shared.budget.left' : 'shared.budget.over') | transloco: { amount: ((s.available < 0 ? -s.available : s.available) | money: trip.currency) } }}</span>
-              } @else {
-                <span class="budget-badge neutral">{{ 'shared.budget.noTarget' | transloco }}</span>
-              }
-              <div class="budget-bar" role="img" [attr.aria-label]="'studio.details.budgetUsage' | transloco: { percent: (s.usage | pct) }">
-                @for (c of categories; track c) {
-                  <i [class]="'cat-' + c" [style.width.%]="(s.byCategory[c] / (s.target > s.total ? s.target : s.total || 1)) * 100"></i>
-                }
-              </div>
-            </article>
-            <article class="card">
-              <h2 class="kicker">{{ 'studio.mobile.byCategory' | transloco }}</h2>
-              <ul class="category-list">
-                @for (c of categories; track c) {
-                  <li>
-                    <i class="dot" [class]="'cat-' + c"></i>
-                    <span>{{ categoryLabels[c] }}</span>
-                    <b>{{ s.byCategory[c] | money: trip.currency }}</b>
-                    <small>{{ (s.total ? s.byCategory[c] / s.total : 0) | pct }}</small>
-                  </li>
-                }
-              </ul>
-            </article>
-            <a class="secondary-button" [routerLink]="['/trips', trip.id, 'budget']"><app-icon name="wallet" /> {{ 'studio.mobile.openBudget' | transloco }}</a>
-          </div>
-        }
-      }
-    }
-  </div>
+  <app-itinerary-panel />
 </section>
 } @else {
 <section class="studio page">
