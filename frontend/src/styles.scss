@@ -87,6 +87,9 @@ a:focus-visible,
   z-index: 1300;
   left: 12px;
   top: calc(12px + env(safe-area-inset-top));
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
   padding: 10px 14px;
   border-radius: 8px;
   background: var(--navy);

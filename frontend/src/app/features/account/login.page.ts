@@ -20,7 +20,6 @@ import { LanguageSelectComponent } from '../../shared/language-select.component'
       <div class="auth-card">
         <span class="auth-brand"><span class="brand-mark"><app-icon name="compass" /></span>atlas.</span>
         <h1>{{ 'auth.login.heading' | transloco }}</h1>
-        <p class="auth-subtitle">{{ 'auth.login.subtitle' | transloco }}</p>
 
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
           <label class="field">

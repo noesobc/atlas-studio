@@ -4,9 +4,9 @@
     <div>
       <span class="eyebrow">{{ trip.name }} · {{ trip.scenarios.length | plural: 'scenario' }}</span>
       <h1 class="page-title">{{ 'scenarios.title' | transloco }}</h1>
-      <p class="page-subtitle">
-        {{ (trip.scenarios.length === 1 ? 'scenarios.subtitleSingle' : 'scenarios.subtitleMany') | transloco }}
-      </p>
+      @if (trip.scenarios.length === 1) {
+        <p class="page-subtitle">{{ 'scenarios.subtitleSingle' | transloco }}</p>
+      }
     </div>
     <div class="heading-actions">
       <a class="secondary-button" [routerLink]="['/trips', trip.id, 'budget']"><app-icon name="wallet" /> {{ 'scenarios.viewBudget' | transloco }}</a>
@@ -147,6 +147,38 @@
           </tbody>
         </table>
       </div>
+
+      <!-- Phones: the same figures, one card per scenario, instead of the table. -->
+      <ul class="compare-cards">
+        @for (s of compared(); track s.scenario.id) {
+          <li class="compare-card" [class.current]="s.scenario.id === trip.activeScenarioId">
+            <h3>
+              {{ s.scenario.name }}
+              @if (s.scenario.id === trip.activeScenarioId) {
+                <span class="badge confirmed">{{ 'scenarios.active' | transloco }}</span>
+              }
+            </h3>
+            <dl>
+              @for (row of rows; track row.label) {
+                @let bestValue = best(row);
+                @let v = row.values(s);
+                <div>
+                  <dt>{{ row.label | transloco }}</dt>
+                  <dd class="num" [class.best]="bestValue !== null && v === bestValue">{{ v === null ? '—' : row.money ? (v | money: trip.currency) : v }}</dd>
+                </div>
+              }
+              <div class="text">
+                <dt>{{ 'scenarios.compare.route' | transloco }}</dt>
+                <dd>{{ s.route }}</dd>
+              </div>
+              <div class="text">
+                <dt>{{ 'scenarios.compare.stays' | transloco }}</dt>
+                <dd>{{ s.stays }}</dd>
+              </div>
+            </dl>
+          </li>
+        }
+      </ul>
       <p class="footnote"><app-icon name="info" /> {{ 'scenarios.compare.footnote' | transloco }}</p>
     </article>
   }

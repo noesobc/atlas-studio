@@ -450,3 +450,18 @@
     flex: 1 1 220px;
   }
 }
+
+// Phones: touch targets of 44 px for the type tabs and the paid/pending toggle.
+@media (max-width: 760px) {
+  .segmented button {
+    height: 44px;
+  }
+  .switch-field {
+    min-height: 44px;
+  }
+  .payment-item .badge {
+    min-height: 44px;
+    min-width: 44px;
+    justify-content: center;
+  }
+}

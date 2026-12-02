@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
-import { applyAlternative, arrivalDayIssue, arrivalFor, budgetLines, compactRange, DEFAULT_RATES, duplicateScenario, findConflicts, formatDate, formatDuration, formatMoney, inferArrivalDate, itemDuration, itemTimeLabel, itemZoneLabel, MAX_JOURNEY_MINUTES, migrateTripZones, moveItem, rangeLabel, realMinutes, resolveConflicts, stayEvents, summarize, timeToMinutes, Trip, tripCountries, withInferredArrival, zoneAt } from '@atlas/domain';
+import { applyAlternative, arrivalDayIssue, arrivalFor, budgetLines, compactRange, DEFAULT_RATES, duplicateScenario, findConflicts, formatDate, formatDuration, formatMoney, inferArrivalDate, itemDuration, itemTimeLabel, itemZoneLabel, MAX_JOURNEY_MINUTES, migrateTripZones, moveItem, rangeLabel, realMinutes, resolveConflicts, stayEvents, summarize, timeToMinutes, Trip, tripCountries, withInferredArrival, zoneAt, zoneShortName } from '@atlas/domain';
 import en from '../assets/i18n/en.json';
 import { buildSeedTrips, localizeSampleTrips } from './data/seed';
 import { alternativeOptions, groupStatus } from './features/alternatives/alternatives.logic';
@@ -272,7 +272,6 @@ describe('plurals', () => {
   it('selects the form with Intl.PluralRules', () => {
     expect(plural(1, 'scenario')).toBe('1 scenario');
     expect(plural(3, 'scenario')).toBe('3 scenarios');
-    expect(plural(1, 'savedTrip')).toBe('1 trip saved');
     expect(plural(0, 'night')).toBe('0 nights');
     expect(plural(1000, 'night')).toBe('1,000 nights');
     expect(plural(2, 'person')).toBe('2 people');
@@ -354,7 +353,7 @@ describe('arrival day check', () => {
 });
 
 describe('a journey over two days with a layover (San José → Bucharest)', () => {
-  // 9 Jul 15:50 in San José (GMT-6) → 11 Jul 01:05 in Bucharest (EEST): 24 h 15 min.
+  // 9 Jul 15:50 in San José (GMT-6) → 11 Jul 01:05 in Bucharest (GMT+3): 24 h 15 min.
   const journey = {
     ...amalfi().scenarios[0].items[0],
     type: 'transport' as const,
@@ -379,8 +378,10 @@ describe('a journey over two days with a layover (San José → Bucharest)', () 
   it('shows its real duration, the zones and the days it spans', () => {
     expect(realMinutes(journey)).toBe(24 * 60 + 15);
     expect(itemDuration(journey)).toBe('24h 15m');
-    // Zone names as ICU gives them in en-US (Spanish shows GMT-6 → EEST).
-    expect(itemZoneLabel(journey)).toBe('CST → GMT+3 · 24h 15m');
+    // Offsets, not ICU's abbreviations (CST, EEST), in every language.
+    expect(itemZoneLabel(journey)).toBe('GMT-6 → GMT+3 · 24h 15m');
+    expect(zoneShortName('Asia/Kolkata', '2027-07-09')).toBe('GMT+5:30');
+    expect(zoneShortName('Europe/London', '2027-01-09')).toBe('GMT');
     expect(itemTimeLabel(journey)).toBe('15:50 → 01:05 (+2 days)');
   });
 

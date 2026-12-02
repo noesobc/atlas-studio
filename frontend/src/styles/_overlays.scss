@@ -234,12 +234,41 @@ html.dialog-open.cdk-global-scrollblock {
   }
 }
 
+// Phones: every dialog is a sheet that rises from the bottom edge, as wide as
+// the screen and up to its full height, with its actions fixed at the bottom
+// clear of the phone's safe area. Drawers already take the full width.
 @media (max-width: 760px) {
   .modal {
     --modal-pad: 20px;
   }
+  // The overlay centres its pane with inline styles.
+  .cdk-global-overlay-wrapper:has(> .atlas-dialog-panel) {
+    align-items: flex-end !important;
+    justify-content: stretch !important;
+  }
   .atlas-dialog-panel {
-    --dialog-gap: 10px;
+    --dialog-gap: 0px;
+    width: 100%;
+    padding-top: env(safe-area-inset-top);
+  }
+  .atlas-dialog-panel .modal,
+  .atlas-dialog-panel .modal.wide {
+    width: 100%;
+    max-height: calc(100dvh - env(safe-area-inset-top));
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    box-shadow: 0 -12px 40px #0e23333d;
+  }
+  .modal-body:last-child,
+  .modal > [modal-actions] {
+    padding-bottom: calc(var(--modal-pad) + env(safe-area-inset-bottom));
+  }
+  .modal .modal-close {
+    right: 10px;
+    top: 10px;
+  }
+  // The title wraps before the close button instead of running under it.
+  .modal-head h2 {
+    padding-right: 34px;
   }
   .toast-stack {
     left: 12px;

@@ -62,11 +62,6 @@
         "few": "{{count}} trips",
         "other": "{{count}} trips"
       },
-      "savedTrip": {
-        "one": "{{count}} trip saved",
-        "few": "{{count}} trips saved",
-        "other": "{{count}} trips saved"
-      },
       "night": {
         "one": "{{count}} night",
         "few": "{{count}} nights",
@@ -551,7 +546,6 @@
   },
   "trips": {
     "title": "All your trips",
-    "subtitle": "{{trips}} on this device.",
     "create": "Create trip",
     "filterByStatus": "Filter by status",
     "filters": {
@@ -800,7 +794,6 @@
   "scenarios": {
     "title": "Compare versions of the trip",
     "subtitleSingle": "Your trip has a single plan. Create another scenario only if you want to weigh a different version of the whole trip (another route, pace or budget).",
-    "subtitleMany": "Each scenario is an independent version of the trip: its own route, itinerary and budget.",
     "viewBudget": "View budget",
     "new": "New scenario",
     "newHint": "Blank or duplicating an existing one",
@@ -1058,7 +1051,6 @@
     "login": {
       "title": "Sign in",
       "heading": "Welcome back",
-      "subtitle": "Sign in to see and plan your trips.",
       "submit": "Sign in",
       "signingIn": "Signing in…",
       "noAccount": "Don't have an account?",
@@ -1067,7 +1059,6 @@
     "register": {
       "title": "Create account",
       "heading": "Create your account",
-      "subtitle": "Your trips are saved on this device and only you can see them.",
       "submit": "Create account",
       "creating": "Creating account…",
       "haveAccount": "Already have an account?",
@@ -1092,7 +1083,6 @@
     "logout": "Log out",
     "settings": {
       "title": "Settings",
-      "subtitle": "Your profile, preferences and account.",
       "language": "Language",
       "languageHint": "The interface, dates, times and amounts follow the language you choose.",
       "session": "Session"

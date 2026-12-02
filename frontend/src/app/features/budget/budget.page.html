@@ -244,9 +244,9 @@
               <b>{{ l.title }}</b>
               <small>{{ categoryLabels[l.category] }}</small>
             </span>
-            <span>{{ l.dateLabel }}</span>
-            <span>{{ l.unit.amount | money: l.unit.currency : true }}</span>
-            <span>{{ l.quantityLabel }}</span>
+            <span class="date-cell">{{ l.dateLabel }}</span>
+            <span class="price-cell">{{ l.unit.amount | money: l.unit.currency : true }}</span>
+            <span class="qty-cell">{{ l.quantityLabel }}</span>
             <span class="total-cell">
               <strong>{{ l.totalBase | money: trip.currency }}</strong>
               @if (l.total.currency !== trip.currency) {
@@ -256,7 +256,7 @@
                 <small class="estimate-note" [title]="'budget.expenses.changedAfterBooking' | transloco">{{ 'budget.expenses.planEstimate' | transloco: { amount: (l.estimateBase | money: trip.currency) } }}</small>
               }
             </span>
-            <span><em class="badge" [class]="l.status">{{ statusLabels[l.status] }}</em></span>
+            <span class="status-cell"><em class="badge" [class]="l.status">{{ statusLabels[l.status] }}</em></span>
             <span class="row-menu" (click)="$event.stopPropagation()" (appClickOutside)="menuFor() === l.targetId && menuFor.set(null)">
               <button class="icon-button plain" (click)="menuFor.set(menuFor() === l.targetId ? null : l.targetId)" [attr.aria-label]="'studio.route.optionsFor' | transloco: { name: l.title }" aria-haspopup="menu" [attr.aria-expanded]="menuFor() === l.targetId"><app-icon name="dots" /></button>
               @if (menuFor() === l.targetId) {

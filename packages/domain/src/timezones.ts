@@ -1,6 +1,5 @@
 import tzlookup from '@photostructure/tz-lookup';
 import { DateTime } from 'luxon';
-import { activeLocale } from './i18n';
 import { addDays, formatDuration } from './dates';
 import { Destination, GeoPoint, ISODate, ItineraryItem, Place, Scenario, TimeOfDay, Trip } from './models';
 
@@ -57,10 +56,18 @@ export function arrivalFor(date: ISODate, startTime: TimeOfDay, minutes: number,
   return { date: end.toISODate()!, time: end.toFormat('HH:mm') };
 }
 
-/** Short zone name for display, e.g. "GMT-6" or "CEST". */
+/**
+ * Short zone name for display: its offset on that date, e.g. "GMT-6", "GMT+3",
+ * "GMT+5:30" or "GMT". The same in every language: ICU's abbreviations differ
+ * by locale (English shows "CST" and "EEST") and are ambiguous.
+ */
 export function zoneShortName(zone: string | undefined, date: ISODate, time: TimeOfDay = '12:00'): string {
   if (!zone) return '';
-  return toInstant(date, time, zone).setLocale(activeLocale()).toFormat('ZZZZ');
+  const offset = toInstant(date, time, zone).offset;
+  if (!offset) return 'GMT';
+  const minutes = Math.abs(offset);
+  const rest = minutes % 60;
+  return `GMT${offset < 0 ? '-' : '+'}${Math.floor(minutes / 60)}${rest ? ':' + String(rest).padStart(2, '0') : ''}`;
 }
 
 /** "11h 55m" */

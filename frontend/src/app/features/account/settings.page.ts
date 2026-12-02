@@ -23,7 +23,6 @@ import { AccountProfileComponent } from './account-profile.component';
         <div>
           <span class="eyebrow">{{ 'account.eyebrow' | transloco }}</span>
           <h1 class="page-title">{{ 'account.settings.title' | transloco }}</h1>
-          <p class="page-subtitle">{{ 'account.settings.subtitle' | transloco }}</p>
         </div>
       </div>
 

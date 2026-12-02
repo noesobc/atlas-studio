@@ -62,11 +62,6 @@
         "few": "{{count}} călătorii",
         "other": "{{count}} de călătorii"
       },
-      "savedTrip": {
-        "one": "{{count}} călătorie salvată",
-        "few": "{{count}} călătorii salvate",
-        "other": "{{count}} de călătorii salvate"
-      },
       "night": {
         "one": "{{count}} noapte",
         "few": "{{count}} nopți",
@@ -551,7 +546,6 @@
   },
   "trips": {
     "title": "Toate călătoriile tale",
-    "subtitle": "{{trips}} pe acest dispozitiv.",
     "create": "Creează o călătorie",
     "filterByStatus": "Filtrează după stare",
     "filters": {
@@ -800,7 +794,6 @@
   "scenarios": {
     "title": "Compară versiuni ale călătoriei",
     "subtitleSingle": "Călătoria ta are un singur plan. Creează alt scenariu doar dacă vrei să cântărești o versiune diferită a întregii călătorii (alt traseu, alt ritm, alt buget).",
-    "subtitleMany": "Fiecare scenariu este o versiune independentă a călătoriei: cu traseul, itinerarul și bugetul lui.",
     "viewBudget": "Vezi bugetul",
     "new": "Scenariu nou",
     "newHint": "Gol sau duplicând unul existent",
@@ -1058,7 +1051,6 @@
     "login": {
       "title": "Autentificare",
       "heading": "Bine ai revenit",
-      "subtitle": "Autentifică-te ca să-ți vezi și să-ți planifici călătoriile.",
       "submit": "Autentifică-te",
       "signingIn": "Se face autentificarea…",
       "noAccount": "Nu ai cont?",
@@ -1067,7 +1059,6 @@
     "register": {
       "title": "Creează cont",
       "heading": "Creează-ți contul",
-      "subtitle": "Călătoriile tale se salvează pe acest dispozitiv și doar tu le poți vedea.",
       "submit": "Creează contul",
       "creating": "Se creează contul…",
       "haveAccount": "Ai deja cont?",
@@ -1092,7 +1083,6 @@
     "logout": "Deconectare",
     "settings": {
       "title": "Setări",
-      "subtitle": "Profilul, preferințele și contul tău.",
       "language": "Limbă",
       "languageHint": "Interfața, datele, orele și sumele urmează limba aleasă.",
       "session": "Sesiune"

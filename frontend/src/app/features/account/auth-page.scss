@@ -72,12 +72,6 @@ h1 {
   color: var(--ink);
 }
 
-.auth-subtitle {
-  margin: -10px 0 0;
-  color: var(--muted);
-  font-size: 13px;
-}
-
 form {
   display: grid;
   gap: 12px;
@@ -101,15 +95,24 @@ form {
   }
 }
 
-// Narrow screens: room for the language picker above the card.
-@media (max-width: 600px) {
+// Phones: room for the language picker above the card, the page's 16 px side
+// margin, and fields and buttons of 44 px.
+@media (max-width: 760px) {
   .auth-page {
-    padding-top: 68px;
+    padding: 76px var(--page-gutter) 24px;
+  }
+  .auth-card input {
+    height: 44px;
+  }
+  .auth-switch a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 }
 
 @media (max-width: 480px) {
   .auth-card {
-    padding: 22px 18px;
+    padding: 22px 16px;
   }
 }
