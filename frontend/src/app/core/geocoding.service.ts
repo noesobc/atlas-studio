@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { activeLocale } from './i18n/locale';
+import { autocompleteUrl, MapProblem, problemFromStatus } from '../map/map-provider';
 
 export interface GeoResult {
   name: string;
@@ -9,13 +10,21 @@ export interface GeoResult {
   lng: number;
 }
 
-interface NominatimResult {
-  display_name: string;
-  name?: string;
-  lat: string;
-  lon: string;
-  address?: { country?: string };
+/** A place in Stadia's autocomplete answer (GeoJSON, Pelias-compatible). */
+interface StadiaFeature {
+  geometry: { coordinates: [number, number] };
+  properties: { name?: string; label?: string; country?: string };
 }
+
+/** The search service refused or couldn't be reached; `reason` says why. */
+export class GeocodingError extends Error {
+  constructor(readonly reason: MapProblem) {
+    super(`Geocoding unavailable: ${reason}`);
+  }
+}
+
+/** After a refusal, no request is sent for this long (quota) or for the rest of the session (domain). */
+const QUOTA_PAUSE_MS = 5 * 60_000;
 
 /** Offline fallback so common destinations work without network access. */
 const GAZETTEER: GeoResult[] = [
@@ -75,10 +84,18 @@ const GAZETTEER: GeoResult[] = [
 
 const normalize = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-/** Place search backed by OpenStreetMap Nominatim. */
+/**
+ * Place search: the offline list of cities, and Stadia Maps' autocomplete.
+ * The caller waits for a pause in typing and a minimum of characters
+ * (`PlaceSearchComponent`); here answers are cached per language and text,
+ * and only one request runs at a time: a new search cancels the one under way.
+ */
 @Injectable({ providedIn: 'root' })
 export class GeocodingService {
   private readonly cache = new Map<string, GeoResult[]>();
+  private current?: AbortController;
+  /** Set after a refusal: why, and until when (Infinity for the session). */
+  private blocked?: { reason: MapProblem; until: number };
 
   searchOffline(query: string): GeoResult[] {
     const q = normalize(query.trim());
@@ -89,21 +106,42 @@ export class GeocodingService {
   async search(query: string, signal?: AbortSignal): Promise<GeoResult[]> {
     const q = query.trim();
     if (q.length < 2) return [];
-    const cached = this.cache.get(q.toLowerCase());
+    // Stadia takes the language subtag ("es" from "es-ES").
+    const lang = activeLocale().split('-')[0];
+    const key = `${lang}:${q.toLowerCase()}`;
+    const cached = this.cache.get(key);
     if (cached) return cached;
+    if (this.blocked && Date.now() < this.blocked.until) throw new GeocodingError(this.blocked.reason);
 
-    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&accept-language=${activeLocale()}&q=${encodeURIComponent(q)}`;
-    const res = await fetch(url, { signal, headers: { Accept: 'application/json' } });
-    if (!res.ok) throw new Error(`Geocoding ${res.status}`);
-    const data = (await res.json()) as NominatimResult[];
-    const results = data.map((r) => ({
-      name: r.name || r.display_name.split(',')[0],
-      label: r.display_name,
-      country: r.address?.country,
-      lat: Number(r.lat),
-      lng: Number(r.lon),
-    }));
-    this.cache.set(q.toLowerCase(), results);
+    // One request at a time: the previous one is cancelled, as is this one if the caller gives up.
+    this.current?.abort();
+    const controller = new AbortController();
+    this.current = controller;
+    signal?.addEventListener('abort', () => controller.abort(), { once: true });
+
+    let res: Response;
+    try {
+      res = await fetch(autocompleteUrl(q, lang), { signal: controller.signal, headers: { Accept: 'application/json' }, referrerPolicy: 'strict-origin-when-cross-origin' });
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') throw e;
+      throw new GeocodingError('unavailable');
+    } finally {
+      if (this.current === controller) this.current = undefined;
+    }
+    if (!res.ok) {
+      const reason = problemFromStatus(res.status);
+      if (reason) this.blocked = { reason, until: reason === 'quota' ? Date.now() + QUOTA_PAUSE_MS : Infinity };
+      throw new GeocodingError(reason ?? 'unavailable');
+    }
+    const data = (await res.json()) as { features?: StadiaFeature[] };
+    const results = (data.features ?? [])
+      .filter((f) => f.geometry?.coordinates?.length === 2)
+      .map((f) => {
+        const [lng, lat] = f.geometry.coordinates;
+        const label = f.properties.label ?? f.properties.name ?? '';
+        return { name: f.properties.name || label.split(',')[0], label, country: f.properties.country, lat, lng };
+      });
+    this.cache.set(key, results);
     return results;
   }
 }

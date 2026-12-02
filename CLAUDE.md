@@ -31,6 +31,11 @@
     - Trip Studio: tabs Itinerary · Map · Budget (`?tab=`), day strip, compact scenario picker, no dragging or resizing;
     - calendar: Agenda (default) and Month only, no map, no dragging.
   - Time zones show as GMT±N in every language (`zoneShortName`).
+  - Maps and place search: Stadia Maps (`map/map-provider.ts`; frontend/README.md "Maps", docs/deployment.md "Maps and place search"):
+    - Alidade Smooth raster tiles with the Stadia, OpenMapTiles and OpenStreetMap attribution; autocomplete with the existing pause, 3-character minimum, cache and one request at a time; the offline cities stay as the fallback;
+    - the website is authorized by domain (no key); a quota (429) or domain (401/403) refusal shows a notice instead of tiles;
+    - the native app's key comes from `STADIA_API_KEY` at build time (`frontend/scripts/ng.mjs`, `--define`), never written in the repo;
+    - CSP: `img-src` tiles.stadiamaps.com, `connect-src` api.stadiamaps.com and tiles.stadiamaps.com.
   - Scenario PDF export, a summary of one row per day (`features/scenarios/export/`, frontend/README.md "PDF export"):
     - made in the browser with pdfmake, loaded on demand, using the fonts in `public/fonts/`;
     - never includes notes, discarded options or booking details;

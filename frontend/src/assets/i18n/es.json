@@ -233,13 +233,30 @@
     },
     "placeSearch": {
       "placeholder": "Buscar un lugar…",
-      "searching": "Buscando en OpenStreetMap…",
+      "searching": "Buscando…",
       "offline": "Sin conexión con el buscador. Prueba con una ciudad conocida.",
+      "quota": "El buscador de lugares ha llegado a su límite de uso por ahora. Prueba con una ciudad conocida.",
+      "unauthorized": "El buscador de lugares no está habilitado para este sitio. Prueba con una ciudad conocida.",
       "empty": "Sin resultados"
     },
     "map": {
       "label": "Mapa del viaje",
-      "loading": "Cargando mapa…"
+      "loading": "Cargando mapa…",
+      "problemShort": "Mapa no disponible",
+      "problem": {
+        "quota": {
+          "title": "El mapa no se puede cargar ahora",
+          "message": "El servicio de mapas ha llegado a su límite de uso. Tus lugares y rutas se siguen mostrando."
+        },
+        "unauthorized": {
+          "title": "Mapa no habilitado para este sitio",
+          "message": "El servicio de mapas no acepta la dirección de este sitio. Tus lugares y rutas se siguen mostrando."
+        },
+        "unavailable": {
+          "title": "Sin conexión con el servicio de mapas",
+          "message": "Comprueba la conexión. Tus lugares y rutas se siguen mostrando."
+        }
+      }
     },
     "discard": {
       "title": "¿Descartar los cambios?",

@@ -233,13 +233,30 @@
     },
     "placeSearch": {
       "placeholder": "Caută un loc…",
-      "searching": "Se caută în OpenStreetMap…",
+      "searching": "Se caută…",
       "offline": "Serviciul de căutare nu răspunde. Încearcă un oraș cunoscut.",
+      "quota": "Căutarea de locuri a atins limita de utilizare deocamdată. Încearcă un oraș cunoscut.",
+      "unauthorized": "Căutarea de locuri nu este activată pentru acest site. Încearcă un oraș cunoscut.",
       "empty": "Niciun rezultat"
     },
     "map": {
       "label": "Harta călătoriei",
-      "loading": "Se încarcă harta…"
+      "loading": "Se încarcă harta…",
+      "problemShort": "Hartă indisponibilă",
+      "problem": {
+        "quota": {
+          "title": "Harta nu se poate încărca acum",
+          "message": "Serviciul de hărți a atins limita de utilizare. Locurile și traseele tale se afișează în continuare."
+        },
+        "unauthorized": {
+          "title": "Harta nu este activată pentru acest site",
+          "message": "Serviciul de hărți nu acceptă adresa acestui site. Locurile și traseele tale se afișează în continuare."
+        },
+        "unavailable": {
+          "title": "Serviciul de hărți nu răspunde",
+          "message": "Verifică conexiunea. Locurile și traseele tale se afișează în continuare."
+        }
+      }
     },
     "discard": {
       "title": "Renunți la modificări?",

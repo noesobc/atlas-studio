@@ -73,16 +73,20 @@ describe('web app on the same origin', () => {
     const hash = `'sha256-${createHash('sha256').update(LOADER).digest('base64')}'`;
     assert.match(csp, new RegExp(`script-src 'self' ${hash.replace(/[+/]/g, (c) => `\\${c}`)}`), 'the inline loader is allowed by its hash only');
     assert.doesNotMatch(csp, /script-src[^;]*'unsafe-inline'/);
-    for (const source of ['https://fonts.gstatic.com', 'https://tile.openstreetmap.org', 'https://nominatim.openstreetmap.org', "frame-ancestors 'none'"]) {
+    for (const source of ['https://fonts.gstatic.com', "frame-ancestors 'none'"]) {
       assert.ok(csp.includes(source), source);
     }
-    // The tile server is the bare host: the a/b/c subdomains are deprecated (and *.tile… would not match it).
-    assert.doesNotMatch(csp, /\*\.tile\.openstreetmap\.org/);
+    // Stadia Maps: tiles as images; its API (place search) and the tile host (reading why a tile failed) as connections.
+    assert.match(csp, /img-src [^;]*https:\/\/tiles\.stadiamaps\.com/);
+    assert.match(csp, /connect-src [^;]*https:\/\/api\.stadiamaps\.com/);
+    assert.match(csp, /connect-src [^;]*https:\/\/tiles\.stadiamaps\.com/);
+    // OpenStreetMap's tile server and Nominatim are no longer used.
+    assert.doesNotMatch(csp, /openstreetmap/);
     assert.doesNotMatch(csp, /upgrade-insecure-requests/);
     assert.equal((await page('/api/health')).csp, "default-src 'none';frame-ancestors 'none'");
   });
 
-  it('lets the pages send their origin as Referer (OpenStreetMap requires it), and keeps the API at no-referrer', async () => {
+  it('lets the pages send their origin as Referer (Stadia Maps authenticates by domain), and keeps the API at no-referrer', async () => {
     for (const path of ['/', '/trips/trp_123/studio']) {
       assert.equal((await page(path)).headers.get('referrer-policy'), 'strict-origin-when-cross-origin', path);
     }

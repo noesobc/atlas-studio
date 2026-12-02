@@ -1,11 +1,15 @@
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, output, signal, untracked } from '@angular/core';
-import { GeocodingService, GeoResult } from '../core/geocoding.service';
+import { GeocodingError, GeocodingService, GeoResult } from '../core/geocoding.service';
+import type { MapProblem } from '../map/map-provider';
 import { IconComponent } from './icon.component';
 
 let nextListId = 0;
 
-/** Text input with place suggestions (offline gazetteer + OpenStreetMap Nominatim). */
+/**
+ * Text input with place suggestions: the offline list of cities at once, then
+ * Stadia Maps' autocomplete after a pause in typing (3 characters or more).
+ */
 @Component({
   selector: 'app-place-search',
   imports: [TranslocoPipe, IconComponent],
@@ -72,8 +76,8 @@ let nextListId = 0;
         }
         @if (loading()) {
           <div class="state" role="status">{{ 'shared.placeSearch.searching' | transloco }}</div>
-        } @else if (error() && !results().length) {
-          <div class="state" role="status">{{ 'shared.placeSearch.offline' | transloco }}</div>
+        } @else if (error(); as error) {
+          <div class="state" role="status">{{ 'shared.placeSearch.' + (error === 'unavailable' ? 'offline' : error) | transloco }}</div>
         } @else if (!results().length) {
           <div class="state" role="status">{{ 'shared.placeSearch.empty' | transloco }}</div>
         }
@@ -106,7 +110,8 @@ export class PlaceSearchComponent {
   protected readonly results = signal<GeoResult[]>([]);
   protected readonly open = signal(false);
   protected readonly loading = signal(false);
-  protected readonly error = signal(false);
+  /** Why the online search failed; the offline cities still show. */
+  protected readonly error = signal<MapProblem | null>(null);
   protected readonly highlighted = signal(0);
 
   private timer?: ReturnType<typeof setTimeout>;
@@ -130,6 +135,7 @@ export class PlaceSearchComponent {
   protected onInput(value: string): void {
     this.text.set(value);
     this.highlighted.set(0);
+    this.error.set(null);
     const offline = this.geo.searchOffline(value);
     this.results.set(offline);
     this.open.set(value.trim().length > 1);
@@ -139,13 +145,13 @@ export class PlaceSearchComponent {
     this.timer = setTimeout(async () => {
       this.abort = new AbortController();
       this.loading.set(true);
-      this.error.set(false);
+      this.error.set(null);
       try {
         const online = await this.geo.search(value, this.abort.signal);
         const seen = new Set(offline.map((o) => o.name.toLowerCase()));
         this.results.set([...offline, ...online.filter((o) => !seen.has(o.name.toLowerCase()))].slice(0, 7));
       } catch (e) {
-        if ((e as Error).name !== 'AbortError') this.error.set(true);
+        if ((e as Error).name !== 'AbortError') this.error.set(e instanceof GeocodingError ? e.reason : 'unavailable');
       } finally {
         this.loading.set(false);
       }

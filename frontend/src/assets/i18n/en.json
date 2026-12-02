@@ -233,13 +233,30 @@
     },
     "placeSearch": {
       "placeholder": "Search for a place…",
-      "searching": "Searching OpenStreetMap…",
+      "searching": "Searching…",
       "offline": "Can't reach the search service. Try a well-known city.",
+      "quota": "Place search has reached its usage limit for now. Try a well-known city.",
+      "unauthorized": "Place search isn't enabled for this site. Try a well-known city.",
       "empty": "No results"
     },
     "map": {
       "label": "Trip map",
-      "loading": "Loading map…"
+      "loading": "Loading map…",
+      "problemShort": "Map unavailable",
+      "problem": {
+        "quota": {
+          "title": "The map can't load right now",
+          "message": "The map service's usage limit has been reached. Your places and routes are still shown."
+        },
+        "unauthorized": {
+          "title": "Map not enabled for this site",
+          "message": "The map service doesn't accept this site's address. Your places and routes are still shown."
+        },
+        "unavailable": {
+          "title": "Can't reach the map service",
+          "message": "Check your connection. Your places and routes are still shown."
+        }
+      }
     },
     "discard": {
       "title": "Discard changes?",

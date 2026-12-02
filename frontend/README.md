@@ -2,7 +2,7 @@
 
 A visual travel planner: organize trips, compare itineraries and manage budgets. Built for independent travelers and small agencies.
 
-Angular 22 (standalone components, Signals, Reactive Forms), Angular CDK (drag & drop, dialogs), Leaflet + OpenStreetMap and Transloco. Accounts and trips live on the Atlas Studio API ([backend/](../backend/README.md)); development builds also keep a demo account locally in IndexedDB.
+Angular 22 (standalone components, Signals, Reactive Forms), Angular CDK (drag & drop, dialogs), Leaflet with Stadia Maps (tiles and place search) and Transloco. Accounts and trips live on the Atlas Studio API ([backend/](../backend/README.md)); development builds also keep a demo account locally in IndexedDB.
 
 ## Getting started
 
@@ -123,6 +123,11 @@ Data access goes through **asynchronous repository interfaces** in `data/reposit
 ## Maps
 
 `TripMapComponent` (`map/trip-map.component.ts`) draws every map: Trip Studio, the calendar and the previews on Home and the trip cards.
+
+- **Provider:** Stadia Maps (`map/map-provider.ts`). Raster tiles in the Alidade Smooth style, with the attribution Stadia requires (Stadia Maps, OpenMapTiles, OpenStreetMap). The website is authorized by its domain, with no key; `localhost` works as is. The tiles join the map only once it is framed on the trip, so no request goes to a starting view nobody sees.
+- **When the service refuses:** a failed tile is fetched again to read why. A spent quota (429), a domain or key not allowed (401/403) or no connection hides the tiles on every map and shows a notice saying which; pins and routes stay.
+- **Place search** (`core/geocoding.service.ts`, `shared/place-search.component.ts`): the offline list of cities at once, then Stadia's autocomplete after a 450 ms pause, from 3 characters, one request at a time, cached per language and text. A refusal shows its reason under the offline cities and pauses the searches (five minutes for the quota, the session for the domain).
+- **API key (native app):** `npm run build`, `start` and `watch` go through `scripts/ng.mjs`, which passes the `STADIA_API_KEY` environment variable to the build as a constant. Unset, no key is sent (the website). It is never written in the repository: see [docs/deployment.md](../docs/deployment.md), "Maps and place search".
 
 - **Never past the world:** the map can't be dragged beyond the world's edges (`maxBounds`), and its lowest zoom is the one where the world still covers the whole map, worked out again whenever the map changes size. No grey bands show above, below or beside it.
 - **Framing:** Trip Studio frames the chosen day's places (its destination, stay and plans, with both ends of a journey), and the calendar frames the chosen day's destination and plans. A map framed before it had a size (a tab or panel laid out late) frames again once it has one. The right side keeps more room, because labels sit to the right of their pins.

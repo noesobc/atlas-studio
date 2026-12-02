@@ -58,7 +58,7 @@ export function isApiPath(path: string): boolean {
 
 /**
  * Content-Security-Policy of the app's pages: its own files, the inline scripts
- * of its index (by hash), Google Fonts, OpenStreetMap tiles and place search,
+ * of its index (by hash), Google Fonts, Stadia Maps (tiles and place search),
  * and images as data URLs (photos) or blobs (PDF export). Styles allow inline
  * ones: Angular adds component styles in <style> elements.
  */
@@ -68,9 +68,10 @@ export function webAppDirectives(web: WebApp): Record<string, string[]> {
     scriptSrc: ["'self'", ...web.scriptHashes],
     styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
     fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-    // OpenStreetMap's tile server; its a/b/c subdomains are deprecated.
-    imgSrc: ["'self'", 'data:', 'blob:', 'https://tile.openstreetmap.org'],
-    connectSrc: ["'self'", 'https://nominatim.openstreetmap.org'],
+    // Stadia Maps: tiles are images; the place search calls its API, and a failed tile is fetched
+    // again to read why (quota, domain) so the map can say so.
+    imgSrc: ["'self'", 'data:', 'blob:', 'https://tiles.stadiamaps.com'],
+    connectSrc: ["'self'", 'https://api.stadiamaps.com', 'https://tiles.stadiamaps.com'],
     objectSrc: ["'none'"],
     baseUri: ["'self'"],
     formAction: ["'self'"],
