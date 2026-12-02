@@ -491,7 +491,7 @@
       "choose": "Elegir idioma"
     },
     "arrivalCheck": {
-      "mismatch": "El día de llegada elegido ({{chosen}}) no coincide con el calculado por las zonas horarias ({{expected}}).",
+      "tooLong": "Con el día de llegada que elegiste ({{chosen}}), el trayecto duraría {{duration}}, más de 72 horas. Revisa el día y las horas.",
       "use": "Usar {{date}}"
     },
     "states": {
@@ -752,7 +752,10 @@
       "freeDay": "Día libre",
       "freeDayMessage": "Todavía no hay planes para este día.",
       "addToItinerary": "Añadir al itinerario",
-      "arrivalMismatch": "El día de llegada no coincide con las zonas horarias ({{date}})"
+      "arrivalIssue": {
+        "tooLong": "Dura {{duration}} con este día de llegada (más de 72 h)",
+        "beforeDeparture": "Con este día de llegada, llega antes de salir"
+      }
     },
     "route": {
       "title": "Ruta y estancias",
@@ -933,6 +936,7 @@
     },
     "openDay": "Abrir el {{date}}",
     "arrivesAt": "Llega {{time}} · {{title}}",
+    "onTheWay": "{{title}} · en camino",
     "resizeMap": "Ajustar ancho del mapa",
     "locations": "UBICACIONES",
     "spansDays": "Abarca varios días: edítalo para cambiar fechas u horas",

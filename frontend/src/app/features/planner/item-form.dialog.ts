@@ -4,7 +4,7 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, Signal, signal } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { GeoResult } from '../../core/geocoding.service';
-import { addDays, arrivalDayMismatch, CurrencyCode, formatDate, formatMinutes, formatMoney, ID, inferArrivalDate, ISODate, ITEM_TYPE_LABELS, ItemType, ItineraryItem, Place, realMinutes, TRANSPORT_MODE_LABELS, TransportMode, zoneAt, zoneShortName } from '@atlas/domain';
+import { addDays, arrivalDayIssue, CurrencyCode, formatDate, formatMinutes, formatMoney, ID, inferArrivalDate, ISODate, ITEM_TYPE_LABELS, ItemType, ItineraryItem, Place, realMinutes, TRANSPORT_MODE_LABELS, TransportMode, zoneAt, zoneShortName } from '@atlas/domain';
 import { DialogService } from '../../shared/dialog/dialog.service';
 import { DirtyAware } from '../../shared/dialog/close-guard';
 import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.component';
@@ -161,11 +161,12 @@ const cents = (n: number) => Math.round(n * 100) / 100;
         @if (duration(); as d) {
           <p class="duration-note"><app-icon name="clock" /> {{ d }}</p>
         }
-        @if (!form.errors?.['timeOrder'] && arrivalMismatch(); as m) {
+        <!-- Arriving before leaving is the time error below; a journey over 72 hours is the only other issue. -->
+        @if (!form.errors?.['timeOrder'] && arrivalIssue(); as m) {
           <p class="notice arrival-mismatch" role="status">
             <app-icon name="warning" />
-            <span>{{ 'shared.arrivalCheck.mismatch' | transloco: { chosen: (m.chosen | day: 'medium'), expected: (m.expected | day: 'medium') } }}</span>
-            <button type="button" class="link-button" (click)="useInferredArrival()">{{ 'shared.arrivalCheck.use' | transloco: { date: (m.expected | day: 'medium') } }}</button>
+            <span>{{ 'shared.arrivalCheck.tooLong' | transloco: { chosen: (m.chosen | day: 'medium'), duration: m.duration } }}</span>
+            <button type="button" class="link-button" (click)="useSuggestedArrival()">{{ 'shared.arrivalCheck.use' | transloco: { date: (m.suggested | day: 'medium') } }}</button>
           </p>
         }
         @if (showTimeError()) {
@@ -478,22 +479,26 @@ export class ItemFormDialog implements DirtyAware {
     this.form.updateValueAndValidity();
   }
 
-  /** A hand-picked arrival day that the time zones don't agree with. */
-  protected readonly arrivalMismatch = computed(() => {
+  /**
+   * An arrival day that makes the journey longer than 72 hours. Any later day
+   * with a plausible duration is fine: a long-haul flight with a layover
+   * arrives a day after the first guess (see arrivalDayIssue).
+   */
+  protected readonly arrivalIssue = computed(() => {
     const v = this.values();
     if (v.type !== 'transport' || !v.date || !v.startTime || !v.endTime) return null;
     const { start, end } = this.zones();
-    const expected = arrivalDayMismatch({ type: 'transport', date: v.date, endDate: v.endDate || undefined, startTime: v.startTime, endTime: v.endTime, startZone: start, endZone: end });
-    return expected ? { expected, chosen: v.endDate || v.date } : null;
+    const issue = arrivalDayIssue({ type: 'transport', date: v.date, endDate: v.endDate || undefined, startTime: v.startTime, endTime: v.endTime, startZone: start, endZone: end });
+    return issue?.reason === 'tooLong' ? { ...issue, chosen: v.endDate || v.date, duration: formatMinutes(issue.minutes) } : null;
   });
 
-  protected useInferredArrival(): void {
-    const m = this.arrivalMismatch();
+  protected useSuggestedArrival(): void {
+    const m = this.arrivalIssue();
     const date = this.form.controls.date.value;
     if (!m || !date) return;
     this.endDateManual = false;
     this.inferring = true;
-    this.form.controls.endDate.setValue(m.expected > date ? m.expected : '');
+    this.form.controls.endDate.setValue(m.suggested > date ? m.suggested : '');
     this.inferring = false;
     this.form.controls.endDate.markAsDirty();
   }

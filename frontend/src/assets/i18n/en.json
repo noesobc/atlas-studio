@@ -491,7 +491,7 @@
       "choose": "Choose language"
     },
     "arrivalCheck": {
-      "mismatch": "The arrival day you chose ({{chosen}}) doesn't match the one from the time zones ({{expected}}).",
+      "tooLong": "With the arrival day you chose ({{chosen}}), this journey would take {{duration}}, more than 72 hours. Check the day and the times.",
       "use": "Use {{date}}"
     },
     "states": {
@@ -752,7 +752,10 @@
       "freeDay": "Free day",
       "freeDayMessage": "No plans for this day yet.",
       "addToItinerary": "Add to itinerary",
-      "arrivalMismatch": "Arrival day differs from the time zones ({{date}})"
+      "arrivalIssue": {
+        "tooLong": "Takes {{duration}} with this arrival day (over 72 h)",
+        "beforeDeparture": "Arrives before it leaves with this arrival day"
+      }
     },
     "route": {
       "title": "Route & stays",
@@ -933,6 +936,7 @@
     },
     "openDay": "Open {{date}}",
     "arrivesAt": "Arrives {{time}} · {{title}}",
+    "onTheWay": "{{title}} · on the way",
     "resizeMap": "Resize the map",
     "locations": "LOCATIONS",
     "spansDays": "Spans several days: edit it to change dates or times",

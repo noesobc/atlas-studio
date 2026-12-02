@@ -7,6 +7,7 @@ import {
   compactRange,
   destinationById,
   diffDays,
+  endsOnLaterDay,
   ExchangeRates,
   ExpenseCategory,
   formatDate,
@@ -198,19 +199,23 @@ export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: Excha
 
   const placeOf = (destinationId: ID | undefined) => destinationById(scenario, destinationId)?.name ?? '';
 
-  const planOf = (item: ItineraryItem): ReportPlan => ({
-    text: item.type === 'transport' && item.startTime ? `${formatTime(item.startTime)} ${item.title}` : item.title,
-    booked: booked(item.id),
-  });
+  /** How a plan reads on `date`: a journey over several days is "on the way" between its ends and "arrives" on the last. */
+  const planOf = (item: ItineraryItem, date?: ISODate): ReportPlan => {
+    let text = item.type === 'transport' && item.startTime ? `${formatTime(item.startTime)} ${item.title}` : item.title;
+    if (date && item.date && item.date !== date) {
+      text = item.endDate === date ? t('calendar.arrivesAt', { time: formatTime(item.endTime), title: item.title }) : t('calendar.onTheWay', { title: item.title });
+    }
+    return { text, booked: booked(item.id) };
+  };
 
   const moreLabel = (count: number) => (count > 0 ? t(key('more'), { count }) : '');
 
   /** As many plans as fit on one line, measured in points; the rest become "+N more". */
-  const fit = (items: ItineraryItem[]): Pick<ReportDay, 'plans' | 'more'> => {
+  const fit = (items: ItineraryItem[], date?: ISODate): Pick<ReportDay, 'plans' | 'more'> => {
     const plans: ReportPlan[] = [];
     let used = 0;
     for (const item of items) {
-      const plan = planOf(item);
+      const plan = planOf(item, date);
       const left = items.length - plans.length - 1;
       const reserve = left > 0 ? textWidth(MORE_GAP + moreLabel(left)) : 0;
       const width = textWidth(plan.text, plan.booked) + (plans.length ? textWidth(SEPARATOR) : 0);
@@ -232,7 +237,10 @@ export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: Excha
   const days: ReportDay[] = [...dates].sort().map((date, index) => {
     const day = tripDays.find((d) => d.date === date);
     const items = scenario.items.filter((i) => i.date === date);
-    const main = items.filter((i) => MAIN_TYPES.has(i.type)).sort((a, b) => (a.startTime ?? '').localeCompare(b.startTime ?? ''));
+    // Journeys over several days also show on the days they are under way and on their arrival day.
+    const travelling = scenario.items.filter((i) => i.type === 'transport' && endsOnLaterDay(i) && i.date! < date && i.endDate! >= date);
+    const at = (i: ItineraryItem) => (i.date === date ? i.startTime : i.endDate === date ? i.endTime : '') ?? '';
+    const main = [...travelling, ...items.filter((i) => MAIN_TYPES.has(i.type))].sort((a, b) => at(a).localeCompare(at(b)));
     // A stay costs its share per night, so the days add up to the total.
     const night = scenario.stays
       .filter((s) => date >= s.checkIn && date < s.checkOut)
@@ -242,7 +250,7 @@ export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: Excha
       number: String(index + 1),
       date: formatDate(date, { weekday: 'short', day: 'numeric', month: 'short' }),
       place: day?.destinationName ?? placeOf(items.find((i) => i.destinationId)?.destinationId),
-      ...fit(main),
+      ...fit(main, date),
       cost: includePrices && dayCost > 0 ? money(dayCost) : undefined,
     };
   });

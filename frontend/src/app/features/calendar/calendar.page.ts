@@ -214,10 +214,14 @@ export class CalendarPage {
     const weeks = Math.ceil((diffDays(start, lastOfMonth) + 1) / 7);
     return Array.from({ length: weeks * 7 }, (_, i) => {
       const date = addDays(start, i);
-      // Overnight journeys also appear on their arrival day.
+      // Journeys over several days also appear on the days they are under way and on their arrival day.
       const items = scenario.items
-        .filter((it) => it.date === date || (endsOnLaterDay(it) && it.endDate === date))
-        .sort((a, b) => (a.date === date ? a.startTime ?? '' : a.endTime ?? '').localeCompare(b.date === date ? b.startTime ?? '' : b.endTime ?? ''));
+        .filter((it) => it.date === date || (endsOnLaterDay(it) && it.date! < date && it.endDate! >= date))
+        // By the time shown that day: departure, arrival, or none for a day spent travelling (first).
+        .sort((a, b) => {
+          const at = (it: ItineraryItem) => (it.date === date ? it.startTime : it.endDate === date ? it.endTime : '') ?? '';
+          return at(a).localeCompare(at(b));
+        });
       return {
         date,
         day: Number(date.slice(8)),

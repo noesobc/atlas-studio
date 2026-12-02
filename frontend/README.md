@@ -172,6 +172,10 @@ src/assets/i18n/
   - Names and symbols of added currencies come from `Intl.DisplayNames` and `Intl.NumberFormat` in the active language.
   - Every currency select lists `AtlasStore.currencyOptions`: the built-in ones, the added ones, and any a trip already uses.
 - **Time zones.** Every time is the local time of its place. Destinations and plans store their IANA zone (`Destination.timeZone`, `ItineraryItem.startZone` / `endZone`), derived offline from the coordinates with `@photostructure/tz-lookup`. A transport also stores its `origin`. Durations, arrival days and plan moves are computed with Luxon (`packages/domain/src/timezones.ts`). Trips saved before zones existed are migrated when the app opens.
+- **Arrival day of a transport.** It starts as the first day on which the arrival time comes after the departure (`inferArrivalDate`), but that is only a guess. A flight with a layover, for example San José 9 Jul 15:50 → Bucharest 11 Jul 01:05 (24 h 15 min), arrives a day later.
+  - The user can pick the day, and any day that gives a positive duration of up to 72 hours is accepted (`arrivalDayIssue`, `MAX_JOURNEY_MINUTES`).
+  - Only an arrival before the departure (the form's time error) or a journey over 72 hours is flagged, with its reason and the closest valid day to switch to.
+  - Journeys over several days show in the calendar (week and month) and in the PDF on each day: leaves, on the way, arrives.
 - All routes render on the client (`RenderMode.Client`): the data lives in the browser and Leaflet needs the DOM.
 
 ## Internationalization

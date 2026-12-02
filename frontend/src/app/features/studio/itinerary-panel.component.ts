@@ -2,7 +2,7 @@ import { t } from '../../core/i18n/locale';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { arrivalDayMismatch, budgetLines, compactRange, Destination, durationLabel, ID, itemTimeLabel, itemZoneLabel, LINE_STATUS_LABELS, LineStatus, stayNights, totalNights } from '@atlas/domain';
+import { arrivalDayIssue, formatMinutes, budgetLines, compactRange, Destination, durationLabel, ID, itemTimeLabel, itemZoneLabel, LINE_STATUS_LABELS, LineStatus, stayNights, totalNights } from '@atlas/domain';
 import { ClickOutsideDirective } from '../../shared/click-outside.directive';
 import { MenuDirective } from '../../shared/menu.directive';
 import { IconComponent } from '../../shared/icon.component';
@@ -99,7 +99,9 @@ export class ItineraryPanelComponent {
 
   protected icon = itemIcon;
   protected timeLabel = itemTimeLabel;
-  protected arrivalMismatch = arrivalDayMismatch;
+  /** Only an arrival before the departure, or a journey over 72 hours: a later day with a layover is fine. */
+  protected arrivalIssue = arrivalDayIssue;
+  protected duration = formatMinutes;
   protected stayTitle = (place: string) => t('studio.agenda.stayIn', { place });
   protected zoneLabel = itemZoneLabel;
 

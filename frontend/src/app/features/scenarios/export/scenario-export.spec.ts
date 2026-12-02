@@ -8,7 +8,7 @@ import { FileExport } from '../../../core/file-export.service';
 import { Language, setActiveLanguage } from '../../../core/i18n/locale';
 import { buildSeedTrips } from '../../../data/seed';
 import { scenarioDocument } from './scenario-pdf';
-import { buildScenarioReport, dayLineWidth, plansColumnWidth, slug, textWidth } from './scenario-report';
+import { buildScenarioReport, dayLineWidth, plansColumnWidth, ReportDay, slug, textWidth } from './scenario-report';
 
 const SECRET = 'INTERNAL-NOTE-42';
 
@@ -287,6 +287,39 @@ describe('scenario PDF export', () => {
     const plain = scenarioDocument(buildScenarioReport(unbooked, scenario, DEFAULT_RATES, { includePrices: false })).content as Block[];
     expect(JSON.stringify(plain)).not.toContain('Plans in bold green are booked.');
     expect(plain.find((b) => b.table?.body.some((row) => row[1].text === 'Wed, Sep 12'))!.table!.body.length).toBe(1 + 8 + 1);
+  });
+
+  it('shows a journey over three days on each of them: leaves, on the way, arrives', () => {
+    // Like San José 15:50 → Bucharest 01:05 two days later (24 h 15 min with a layover).
+    const { trip, scenario } = sample();
+    const journey = {
+      ...scenario.items[0],
+      id: 'itm_layover',
+      type: 'transport' as const,
+      title: 'SJO → OTP',
+      date: '2029-09-13',
+      endDate: '2029-09-15',
+      startTime: '15:50',
+      endTime: '01:05',
+      startZone: 'America/Costa_Rica',
+      endZone: 'Europe/Bucharest',
+      cost: { amount: 900, currency: 'EUR' as const },
+      quantity: 1,
+    };
+    const withJourney = { ...scenario, items: [...scenario.items, journey] };
+    const days = buildScenarioReport({ ...trip, scenarios: [withJourney] }, withJourney, DEFAULT_RATES, { includePrices: false }).days;
+    const line = (date: string) => days.find((d) => d.date === date)!.plans.map((p) => p.text);
+    expect(line('Thu, Sep 13')).toContain('15:50 SJO → OTP');
+    expect(line('Fri, Sep 14')[0]).toBe('SJO → OTP · on the way');
+    expect(line('Sat, Sep 15')[0]).toBe('Arrives 01:05 · SJO → OTP');
+
+    // Its cost counts once, on the day it leaves.
+    const priced = buildScenarioReport({ ...trip, scenarios: [withJourney] }, withJourney, DEFAULT_RATES, { includePrices: true }).days;
+    const without = buildScenarioReport(trip, scenario, DEFAULT_RATES, { includePrices: true }).days;
+    const amount = (d: ReportDay | undefined) => Number((d?.cost ?? '0').replace(/[^\d.]/g, ''));
+    expect(amount(priced[1]) - amount(without[1])).toBe(900);
+    expect(amount(priced[2])).toBe(amount(without[2]));
+    expect(amount(priced[3])).toBe(amount(without[3]));
   });
 
   it('names files safely', () => {

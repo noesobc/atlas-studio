@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
-import { applyAlternative, arrivalDayMismatch, arrivalFor, budgetLines, compactRange, DEFAULT_RATES, duplicateScenario, findConflicts, formatDate, formatDuration, formatMoney, inferArrivalDate, itemTimeLabel, itemZoneLabel, migrateTripZones, moveItem, rangeLabel, realMinutes, resolveConflicts, stayEvents, summarize, timeToMinutes, Trip, tripCountries, withInferredArrival, zoneAt } from '@atlas/domain';
+import { applyAlternative, arrivalDayIssue, arrivalFor, budgetLines, compactRange, DEFAULT_RATES, duplicateScenario, findConflicts, formatDate, formatDuration, formatMoney, inferArrivalDate, itemDuration, itemTimeLabel, itemZoneLabel, MAX_JOURNEY_MINUTES, migrateTripZones, moveItem, rangeLabel, realMinutes, resolveConflicts, stayEvents, summarize, timeToMinutes, Trip, tripCountries, withInferredArrival, zoneAt } from '@atlas/domain';
 import en from '../assets/i18n/en.json';
 import { buildSeedTrips, localizeSampleTrips } from './data/seed';
 import { alternativeOptions, groupStatus } from './features/alternatives/alternatives.logic';
@@ -317,23 +317,76 @@ describe('arrival day check', () => {
     endZone: 'Europe/Zurich',
   };
 
-  it('agrees when the stored day is the one the time zones give', () => {
-    expect(arrivalDayMismatch({ ...flight, endDate: '2027-09-17' })).toBeNull();
+  it('accepts the day the time zones give first', () => {
+    expect(arrivalDayIssue({ ...flight, endDate: '2027-09-17' })).toBeNull();
   });
 
-  it('flags a hand-picked day that the time zones do not support', () => {
-    expect(arrivalDayMismatch({ ...flight, endDate: '2027-09-18' })).toBe('2027-09-17');
-    expect(arrivalDayMismatch({ ...flight, endDate: undefined })).toBe('2027-09-17');
+  it('accepts a later day chosen by hand while the journey stays within 72 hours', () => {
+    // 35 h and 59 h: possible with layovers, so no warning.
+    expect(arrivalDayIssue({ ...flight, endDate: '2027-09-18' })).toBeNull();
+    expect(arrivalDayIssue({ ...flight, endDate: '2027-09-19' })).toBeNull();
+  });
+
+  it('flags an arrival before the departure, suggesting the first day after it', () => {
+    expect(arrivalDayIssue({ ...flight, endDate: undefined })).toEqual({ reason: 'beforeDeparture', minutes: -13 * 60, suggested: '2027-09-17' });
+  });
+
+  it('flags a journey over 72 hours, suggesting the last day within them', () => {
+    expect(MAX_JOURNEY_MINUTES).toBe(72 * 60);
+    expect(arrivalDayIssue({ ...flight, endDate: '2027-09-20' })).toEqual({ reason: 'tooLong', minutes: 83 * 60, suggested: '2027-09-19' });
   });
 
   it('ignores untimed items and non-transport plans', () => {
-    expect(arrivalDayMismatch({ ...flight, endTime: undefined, endDate: '2027-09-20' })).toBeNull();
-    expect(arrivalDayMismatch({ ...flight, type: 'activity', endDate: '2027-09-20' })).toBeNull();
+    expect(arrivalDayIssue({ ...flight, endTime: undefined, endDate: '2027-09-25' })).toBeNull();
+    expect(arrivalDayIssue({ ...flight, type: 'activity', endDate: '2027-09-25' })).toBeNull();
   });
 
-  it('can switch to the computed day', () => {
-    expect(withInferredArrival({ ...flight, endDate: '2027-09-19' }).endDate).toBe('2027-09-17');
-    const sameDay = { ...flight, startTime: '08:00', endTime: '09:00', startZone: 'Europe/Zurich', endDate: '2027-09-17' };
-    expect(withInferredArrival(sameDay).endDate).toBeUndefined();
+  it('moves only an arrival day with an issue to the suggested one', () => {
+    expect(withInferredArrival({ ...flight, endDate: '2027-09-21' }).endDate).toBe('2027-09-19');
+    expect(withInferredArrival({ ...flight, endDate: undefined }).endDate).toBe('2027-09-17');
+    expect(withInferredArrival({ ...flight, endDate: '2027-09-18' }).endDate).toBe('2027-09-18');
+    // Arriving before leaving on the same day is fixed by the same day: no end date.
+    const sameDay = { ...flight, startTime: '08:00', endTime: '07:00', startZone: 'Europe/Zurich' };
+    expect(withInferredArrival({ ...sameDay, endDate: undefined }).endDate).toBe('2027-09-17');
+    // 16 Sep 08:00 → 21 Sep 09:00 is 121 h; the 19th would still be 73 h, the 18th is 49 h.
+    expect(withInferredArrival({ ...sameDay, endTime: '09:00', endDate: '2027-09-21' }).endDate).toBe('2027-09-18');
+  });
+});
+
+describe('a journey over two days with a layover (San José → Bucharest)', () => {
+  // 9 Jul 15:50 in San José (GMT-6) → 11 Jul 01:05 in Bucharest (EEST): 24 h 15 min.
+  const journey = {
+    ...amalfi().scenarios[0].items[0],
+    type: 'transport' as const,
+    title: 'SJO → OTP',
+    date: '2027-07-09',
+    endDate: '2027-07-11',
+    startTime: '15:50',
+    endTime: '01:05',
+    startZone: 'America/Costa_Rica',
+    endZone: 'Europe/Bucharest',
+  };
+
+  it('is a valid arrival day, though not the first guess', () => {
+    // The first day the arrival time falls after the departure gives a 15-minute "flight".
+    expect(inferArrivalDate(journey.date, journey.startTime, journey.endTime, journey.startZone, journey.endZone)).toBe('2027-07-10');
+    expect(realMinutes({ ...journey, endDate: '2027-07-10' })).toBe(15);
+    // The day the user chose is fine: no warning, and nothing to switch.
+    expect(arrivalDayIssue(journey)).toBeNull();
+    expect(withInferredArrival(journey)).toBe(journey);
+  });
+
+  it('shows its real duration, the zones and the days it spans', () => {
+    expect(realMinutes(journey)).toBe(24 * 60 + 15);
+    expect(itemDuration(journey)).toBe('24h 15m');
+    // Zone names as ICU gives them in en-US (Spanish shows GMT-6 → EEST).
+    expect(itemZoneLabel(journey)).toBe('CST → GMT+3 · 24h 15m');
+    expect(itemTimeLabel(journey)).toBe('15:50 → 01:05 (+2 days)');
+  });
+
+  it('warns only beyond 72 hours, and then suggests the last day within them', () => {
+    expect(arrivalDayIssue({ ...journey, endDate: '2027-07-12' })).toBeNull(); // 48 h 15 min
+    expect(arrivalDayIssue({ ...journey, endDate: '2027-07-13' })).toEqual({ reason: 'tooLong', minutes: 72 * 60 + 15, suggested: '2027-07-12' });
+    expect(arrivalDayIssue({ ...journey, endDate: undefined })).toEqual({ reason: 'beforeDeparture', minutes: -(23 * 60 + 45), suggested: '2027-07-10' });
   });
 });
