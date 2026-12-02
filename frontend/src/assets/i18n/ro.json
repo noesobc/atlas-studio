@@ -491,7 +491,7 @@
       "choose": "Alege limba"
     },
     "arrivalCheck": {
-      "mismatch": "Ziua de sosire aleasă ({{chosen}}) nu corespunde cu cea calculată după fusurile orare ({{expected}}).",
+      "tooLong": "Cu ziua de sosire aleasă ({{chosen}}), călătoria ar dura {{duration}}, peste 72 de ore. Verifică ziua și orele.",
       "use": "Folosește {{date}}"
     },
     "states": {
@@ -752,7 +752,10 @@
       "freeDay": "Zi liberă",
       "freeDayMessage": "Încă nu există planuri pentru această zi.",
       "addToItinerary": "Adaugă în itinerar",
-      "arrivalMismatch": "Ziua sosirii diferă de fusurile orare ({{date}})"
+      "arrivalIssue": {
+        "tooLong": "Durează {{duration}} cu această zi de sosire (peste 72 h)",
+        "beforeDeparture": "Cu această zi de sosire, ajunge înainte de plecare"
+      }
     },
     "route": {
       "title": "Traseu și șederi",
@@ -933,6 +936,7 @@
     },
     "openDay": "Deschide {{date}}",
     "arrivesAt": "Sosește {{time}} · {{title}}",
+    "onTheWay": "{{title}} · pe drum",
     "resizeMap": "Ajustează lățimea hărții",
     "locations": "LOCAȚII",
     "spansDays": "Se întinde pe mai multe zile: editează-l ca să schimbi datele sau orele",

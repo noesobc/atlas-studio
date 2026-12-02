@@ -43,12 +43,12 @@
               @if (zoneLabel(entry.item); as z) {
                 <span class="zone-line">{{ z }}</span>
               }
-              @if (arrivalMismatch(entry.item); as expected) {
+              @if (arrivalIssue(entry.item); as issue) {
                 <span class="arrival-warning">
                   <app-icon name="warning" />
-                  <span>{{ 'studio.agenda.arrivalMismatch' | transloco: { date: (expected | day: 'medium') } }}</span>
+                  <span>{{ 'studio.agenda.arrivalIssue.' + issue.reason | transloco: { duration: duration(issue.minutes) } }}</span>
                   <button type="button" class="link-button" (click)="$event.stopPropagation(); store.useInferredArrival(entry.item.id)" (keydown.enter)="$event.stopPropagation()">
-                    {{ 'shared.arrivalCheck.use' | transloco: { date: (expected | day: 'medium') } }}
+                    {{ 'shared.arrivalCheck.use' | transloco: { date: (issue.suggested | day: 'medium') } }}
                   </button>
                 </span>
               }

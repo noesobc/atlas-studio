@@ -1,7 +1,7 @@
 import tzlookup from '@photostructure/tz-lookup';
 import { DateTime } from 'luxon';
 import { activeLocale } from './i18n';
-import { formatDuration } from './dates';
+import { addDays, formatDuration } from './dates';
 import { Destination, GeoPoint, ISODate, ItineraryItem, Place, Scenario, TimeOfDay, Trip } from './models';
 
 /**
@@ -37,6 +37,8 @@ export function realMinutes(item: Pick<ItineraryItem, 'date' | 'endDate' | 'star
 /**
  * First local arrival date (in the arrival zone) on which arriving at `endTime`
  * comes after departing — e.g. 15:45 in Costa Rica → 10:30 in Zurich is the next day.
+ * Only a first guess: without the real duration it cannot tell a 15-minute hop
+ * from a 24-hour journey with a layover, so the user may pick a later day.
  */
 export function inferArrivalDate(date: ISODate, startTime: TimeOfDay, endTime: TimeOfDay, startZone?: string, endZone?: string): ISODate {
   const start = toInstant(date, startTime, startZone);
@@ -116,19 +118,55 @@ export function migrateTripZones(trip: Trip): { trip: Trip; changed: boolean } {
   return { trip: changed ? { ...trip, scenarios } : trip, changed };
 }
 
-/**
- * For a timed transport, the arrival day worked out from the time zones when it
- * differs from the stored one (a day chosen by hand); null when they agree.
- */
-export function arrivalDayMismatch(item: Pick<ItineraryItem, 'type' | 'date' | 'endDate' | 'startTime' | 'endTime' | 'startZone' | 'endZone'>): ISODate | null {
-  if (item.type !== 'transport' || !item.date || !item.startTime || !item.endTime) return null;
-  const expected = inferArrivalDate(item.date, item.startTime, item.endTime, item.startZone, item.endZone);
-  return expected !== (item.endDate ?? item.date) ? expected : null;
+/** Longest journey taken as plausible (long-haul flights with layovers, overnight trains). */
+export const MAX_JOURNEY_MINUTES = 72 * 60;
+
+export type ArrivalIssueReason = 'beforeDeparture' | 'tooLong';
+
+/** Why a transport's arrival day cannot be right, with the duration it gives and the day to suggest. */
+export interface ArrivalIssue {
+  reason: ArrivalIssueReason;
+  /** Real minutes from departure to arrival with the stored day (negative: arrives before it leaves). */
+  minutes: number;
+  /**
+   * The valid day closest to the chosen one: the first day the arrival comes
+   * after the departure (arriving too early), or the last one within 72 hours
+   * (arriving too late).
+   */
+  suggested: ISODate;
 }
 
-/** The item with its arrival day set to the one the time zones give. */
+/**
+ * Checks the arrival day of a timed transport against the time zones. Any day
+ * that gives a positive duration of up to 72 hours is accepted: the first such
+ * day is only a guess, and a journey with a layover (San José 9 Jul 15:50 →
+ * Bucharest 11 Jul 01:05, 24h 15m) arrives a day later than it. Only a journey
+ * that ends before it starts, or takes longer than 72 hours, is an issue.
+ */
+export function arrivalDayIssue(item: Pick<ItineraryItem, 'type' | 'date' | 'endDate' | 'startTime' | 'endTime' | 'startZone' | 'endZone'>): ArrivalIssue | null {
+  if (item.type !== 'transport' || !item.date || !item.startTime || !item.endTime) return null;
+  const minutes = realMinutes(item);
+  if (minutes === null) return null;
+  const reason: ArrivalIssueReason | null = minutes <= 0 ? 'beforeDeparture' : minutes > MAX_JOURNEY_MINUTES ? 'tooLong' : null;
+  if (!reason) return null;
+  const first = inferArrivalDate(item.date, item.startTime, item.endTime, item.startZone, item.endZone);
+  let suggested = first;
+  if (reason === 'tooLong') {
+    // Step back from the chosen day to the last one that still fits in 72 hours.
+    for (let day = item.endDate ?? item.date; day > first; day = addDays(day, -1)) {
+      const m = realMinutes({ ...item, endDate: day });
+      if (m !== null && m > 0 && m <= MAX_JOURNEY_MINUTES) {
+        suggested = day;
+        break;
+      }
+    }
+  }
+  return { reason, minutes, suggested };
+}
+
+/** The item with its arrival day moved to the suggested one, when its current day is an issue. */
 export function withInferredArrival<T extends ItineraryItem>(item: T): T {
-  const expected = arrivalDayMismatch(item);
-  if (!expected) return item;
-  return { ...item, endDate: expected > item.date! ? expected : undefined };
+  const issue = arrivalDayIssue(item);
+  if (!issue) return item;
+  return { ...item, endDate: issue.suggested > item.date! ? issue.suggested : undefined };
 }

@@ -211,8 +211,10 @@
                   (click)="selectItem(item, $event)"
                   (dblclick)="edit(item, $event)"
                 >
-                  @if (item.date !== cell.date) {
+                  @if (item.endDate === cell.date && item.date !== cell.date) {
                     {{ 'calendar.arrivesAt' | transloco: { time: (item.endTime | time), title: item.title } }}
+                  } @else if (item.date !== cell.date) {
+                    {{ 'calendar.onTheWay' | transloco: { title: item.title } }}
                   } @else {
                     {{ item.startTime ? (item.startTime | time) + ' · ' : '' }}{{ item.title }}
                   }
