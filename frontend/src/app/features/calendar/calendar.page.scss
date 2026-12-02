@@ -622,6 +622,8 @@
 .month-calendar {
   display: grid;
   grid-template-columns: repeat(7, minmax(96px, 1fr));
+  // The weekday names keep their own height; only the weeks share the rest.
+  grid-template-rows: auto;
   grid-auto-rows: minmax(104px, 1fr);
   min-width: 700px;
   min-height: 100%;

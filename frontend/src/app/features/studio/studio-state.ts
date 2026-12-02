@@ -3,6 +3,7 @@ import { computed, effect, inject, Injectable, signal, untracked } from '@angula
 import { endsOnLaterDay, formatTime, GeoPoint, ID, itemsForDate, ItineraryItem, Stay, stayEvents, stayNights, today } from '@atlas/domain';
 import { MapMarker } from '../../map/trip-map.component';
 import { StripDay } from '../../shared/day-strip.component';
+import { itemIcon } from '../../shared/ui-helpers';
 import { AtlasStore } from '../../state/atlas.store';
 
 /** Sections of Trip Studio on phones, one at a time. */
@@ -126,6 +127,7 @@ export class StudioState {
           lat: origin.lat,
           lng: origin.lng,
           label: origin.name,
+          icon: itemIcon(entry.item),
           sublabel: entry.item.startTime ? t('studio.map.departureAt', { time: formatTime(entry.item.startTime) }) : t('studio.map.departure'),
           active: sel?.kind === 'item' && sel.id === entry.item.id,
         });
@@ -140,6 +142,7 @@ export class StudioState {
         lng: loc.lng,
         label: entry.item.title,
         sublabel: formatTime(entry.item.startTime) || loc.name,
+        icon: itemIcon(entry.item),
         active: sel?.kind === 'item' && sel.id === entry.item.id,
       });
     }

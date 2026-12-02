@@ -104,7 +104,7 @@ Data access goes through **asynchronous repository interfaces** in `data/reposit
 | `/trips` | **My trips**: create (2-step wizard), edit, filter and delete |
 | `/trips/:id/studio` | **Trip Studio**: route and stays, daily agenda, map and budget. Each flight, stay or activity can have alternative options, compared in a side panel (optional) |
 | `/trips/:id/scenarios` | **Scenarios** (optional): complete versions of the trip compared side by side, each one exportable as a PDF |
-| `/trips/:id/calendar` | **Calendar**: day / 3-day / week / month views with drag & drop and conflict detection |
+| `/trips/:id/calendar` | **Calendar**: day / 3-day / week / month views with drag & drop and conflict detection. Every view opens on today if it falls within the trip, else on the trip's first day; a date in the URL is kept only inside the trip |
 | `/trips/:id/budget` | **Budgets**: categories, limits, bookings, pending payments and currencies |
 
 ## Scrolling and dialogs
@@ -119,6 +119,14 @@ Data access goes through **asynchronous repository interfaces** in `data/reposit
   - **Footer:** the element marked `modal-actions`. A form's buttons live there, outside the `<form>`, and submit it with `[attr.form]="formId"` (`dialogFormId()`). Inside `@if`, the footer must be the only root element of its block so it reaches the slot.
 - **While a dialog is open** (`DialogService`), the page does not scroll and hides its scrollbar, padded by the same width so nothing moves. The backdrop then darkens and blurs the whole window evenly; the overlay panel has no background of its own.
 - **On phones** (below 768px), a dialog is a bottom sheet: full width, anchored to the bottom edge, up to the full height. Its actions stay at the bottom, above the safe area (`env(safe-area-inset-bottom)`). Drawers are bottom sheets too, as tall as their content.
+
+## Maps
+
+`TripMapComponent` (`map/trip-map.component.ts`) draws every map: Trip Studio, the calendar and the previews on Home and the trip cards.
+
+- **Never past the world:** the map can't be dragged beyond the world's edges (`maxBounds`), and its lowest zoom is the one where the world still covers the whole map, worked out again whenever the map changes size. No grey bands show above, below or beside it.
+- **Framing:** Trip Studio frames the chosen day's places (its destination, stay and plans, with both ends of a journey), and the calendar frames the chosen day's destination and plans. A map framed before it had a size (a tab or panel laid out late) frames again once it has one. The right side keeps more room, because labels sit to the right of their pins.
+- **Pins:** the marker is a point on the place itself. The dot is centred on it and the label starts beside the dot, so neither the dot's size (smaller when zoomed out) nor the label's height moves it. A plan's pin shows its type (a plane for a flight, a train, a fork for food…, from `itemIcon`); a stay shows a bed and a stop its number.
 
 ## Phones
 

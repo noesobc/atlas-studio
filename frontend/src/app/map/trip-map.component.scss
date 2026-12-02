@@ -25,24 +25,36 @@
   z-index: 1;
 }
 
-// Pins drawn by Leaflet (outside Angular's view, hence no encapsulation)
+// Pins drawn by Leaflet (outside Angular's view, hence no encapsulation). The marker
+// element is a zero-size point on the place: the dot is centred on it and the label
+// starts beside the dot, so neither the dot's size (it shrinks with the zoom) nor the
+// label's height moves the dot off its place.
 .atlas-pin-wrap {
   background: none;
   border: 0;
 }
 
 .atlas-pin {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  white-space: nowrap;
+  --dot: 26px;
+  --dot-scale: 1;
+  position: absolute;
+  left: 0;
+  top: 0;
   transition: opacity 0.2s ease;
   cursor: pointer;
 
+  &.poi,
+  &.stay {
+    --dot: 24px;
+  }
+
   .pin-dot {
-    width: 26px;
-    height: 26px;
-    flex: 0 0 26px;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--dot);
+    height: var(--dot);
+    transform: translate(-50%, -50%) scale(var(--dot-scale));
     background: var(--navy);
     color: white;
     border: 3px solid white;
@@ -56,22 +68,31 @@
       background-color 0.2s ease,
       box-shadow 0.2s ease;
 
+    svg {
+      width: 62%;
+      height: 62%;
+    }
+
     &.poi {
       border-radius: 7px;
       background: #fff4df;
       color: #7d5c33;
       border-width: 2px;
-      font-size: 11px;
     }
 
     &.stay {
       background: #f4ecde;
       color: #7d5c33;
-      font-size: 13px;
+      border-width: 2px;
     }
   }
 
   label {
+    position: absolute;
+    left: calc(var(--dot) / 2 + 6px);
+    top: 0;
+    transform: translateY(-50%);
+    white-space: nowrap;
     font: 700 11px var(--font-body);
     color: var(--ink);
     background: white;
@@ -93,10 +114,11 @@
   }
 
   &.active {
+    --dot-scale: 1.18;
+
     .pin-dot {
       background: var(--teal-700);
       color: white;
-      transform: scale(1.18);
       box-shadow: 0 0 0 6px #18a9992e, 0 5px 12px #17324d35;
     }
     label {
@@ -126,19 +148,14 @@
 }
 
 .trip-map[data-zoom='far'] .atlas-pin {
+  --dot: 20px;
+
   .pin-dot {
-    width: 20px;
-    height: 20px;
-    flex-basis: 20px;
     border-width: 2px;
-    font-size: 11px;
   }
-  &.poi .pin-dot,
-  &.stay .pin-dot {
-    width: 16px;
-    height: 16px;
-    flex-basis: 16px;
-    font-size: 11px;
+  &.poi,
+  &.stay {
+    --dot: 18px;
   }
   &:not(.active):not(:hover) label {
     display: none;
@@ -149,7 +166,6 @@
 }
 
 .atlas-pin:hover {
-  position: relative;
   z-index: 1;
 }
 
@@ -241,8 +257,8 @@
     filter: saturate(0.35) brightness(1.06) contrast(0.88);
   }
 
-  .atlas-pin .pin-dot {
-    transform: scale(0.8);
+  .atlas-pin {
+    --dot-scale: 0.8;
   }
 }
 

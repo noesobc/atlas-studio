@@ -65,11 +65,16 @@ export class CalendarPage {
 
   protected readonly trip = this.store.currentTrip;
   private readonly query = initialQueryParams();
+  /**
+   * Every view opens on today if it falls within the trip, else on its first
+   * day. A date in the URL (a reload) is kept only inside the trip: an old link,
+   * or dates changed since, would otherwise open on days outside it.
+   */
   private readonly initialDate = (() => {
-    const fromUrl = this.query('date');
-    if (fromUrl && /^\d{4}-\d{2}-\d{2}$/.test(fromUrl)) return fromUrl;
     const t = this.trip()!;
-    return isBetween(today(), t.startDate, t.endDate) ? today() : t.startDate;
+    const fromUrl = this.query('date');
+    if (fromUrl && /^\d{4}-\d{2}-\d{2}$/.test(fromUrl) && isBetween(fromUrl, t.startDate, t.endDate)) return fromUrl;
+    return this.startDate();
   })();
 
   /** Phones: the agenda and month views, a day strip, no map and no dragging. */
@@ -104,6 +109,16 @@ export class CalendarPage {
         const view = this.view();
         if (mobile && view !== 'month' && view !== 'agenda') this.view.set('agenda');
         if (!mobile && view === 'agenda') this.setView('week');
+      });
+    });
+    // New trip dates that leave the chosen day outside the trip start over from today or the first day.
+    let range = '';
+    effect(() => {
+      const { startDate, endDate } = this.trip()!;
+      untracked(() => {
+        const changed = !!range && range !== `${startDate}/${endDate}`;
+        range = `${startDate}/${endDate}`;
+        if (changed && !isBetween(this.selectedDate(), startDate, endDate)) this.goToday();
       });
     });
   }
@@ -384,6 +399,7 @@ export class CalendarPage {
         lng: item.location!.lng,
         label: item.title,
         sublabel: formatTime(item.startTime),
+        icon: itemIcon(item),
         active: item.id === this.selectedItemId(),
       });
     }
@@ -391,8 +407,15 @@ export class CalendarPage {
   });
 
   protected readonly mapRoute = computed(() => this.visibleDestinations());
-  /** Frame what is on screen: the visible destinations plus the selected day's plans. */
-  protected readonly mapFit = computed(() => this.mapMarkers().map((m) => ({ lat: m.lat, lng: m.lng })));
+  /**
+   * Frame the chosen day's places: its destination and the plans with a place
+   * that day. A day without any frames the destinations on screen instead.
+   */
+  protected readonly mapFit = computed(() => {
+    const markers = this.mapMarkers();
+    const day = markers.filter((m) => m.active || m.kind !== 'stop');
+    return (day.length ? day : markers).map((m) => ({ lat: m.lat, lng: m.lng }));
+  });
   protected readonly mapFocus = computed(() => this.selectedItem()?.location ?? null);
 
   protected readonly selectedDayNumber = computed(() => diffDays(this.trip()!.startDate, this.selectedDate()) + 1);
@@ -428,8 +451,14 @@ export class CalendarPage {
     if (v !== 'month') this.selectedDate.set(this.anchor());
   }
 
+  /** Today if it falls within the trip, else the trip's first day. */
+  private startDate(): ISODate {
+    const t = this.trip()!;
+    return isBetween(today(), t.startDate, t.endDate) ? today() : t.startDate;
+  }
+
   protected goToday(): void {
-    const target = this.todayInTrip() ? today() : this.trip()!.startDate;
+    const target = this.startDate();
     this.selectedDate.set(target);
     this.anchor.set(this.view() === 'week' ? this.weekAnchor(target) : target);
   }

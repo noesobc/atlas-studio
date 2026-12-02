@@ -1,8 +1,9 @@
 import { ExpenseCategory, GeoPoint, ItineraryItem, Trip, visitedDestinations } from '@atlas/domain';
-import type { MapMarker } from '../map/trip-map.component';
+import type { MapMarker, PinIcon } from '../map/trip-map.component';
 import { IconName } from './icon.component';
 
-export function itemIcon(item: Pick<ItineraryItem, 'type' | 'transportMode'>): IconName {
+/** The plan's icon, in lists and on map pins. */
+export function itemIcon(item: Pick<ItineraryItem, 'type' | 'transportMode'>): IconName & PinIcon {
   if (item.type === 'transport') {
     switch (item.transportMode) {
       case 'flight':
