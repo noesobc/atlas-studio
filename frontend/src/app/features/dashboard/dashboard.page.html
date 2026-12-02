@@ -9,7 +9,7 @@
 <section class="dashboard">
   <div class="dashboard-head">
     <h1 class="sr-only">{{ 'shared.nav.home' | transloco }}</h1>
-    <button class="primary-button" (click)="actions.create()"><app-icon name="plus" /> {{ 'trips.create' | transloco }}</button>
+    <button class="primary-button collapse-mobile" (click)="actions.create()"><app-icon name="plus" /> {{ 'trips.create' | transloco }}</button>
   </div>
 
   @if (next(); as trip) {

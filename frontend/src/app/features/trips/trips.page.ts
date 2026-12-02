@@ -8,16 +8,23 @@ import { SkeletonComponent } from '../../shared/states/skeleton.component';
 import { AtlasStore } from '../../state/atlas.store';
 import { TripActions } from './trip-actions.service';
 import { TripCardComponent } from './trip-card.component';
+import { ScrollEdgesDirective } from '../../shared/scroll-edges.directive';
 
 type Filter = 'all' | TripStatus;
 
 @Component({
   selector: 'app-trips-page',
-  imports: [TranslocoPipe, IconComponent, TripCardComponent, SkeletonComponent, LoadErrorComponent],
+  imports: [TranslocoPipe, IconComponent, ScrollEdgesDirective, TripCardComponent, SkeletonComponent, LoadErrorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
-    .filters { display: flex; gap: 3px; background: white; border: 1px solid var(--line); padding: 4px; border-radius: 10px; box-shadow: var(--shadow-sm); overflow-x: auto; }
+    .filters-wrap { position: relative; min-width: 0; background: white; border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow-sm); }
+    .filters { display: flex; gap: 3px; padding: 4px; border-radius: 9px; overflow-x: auto; }
+    /* While tabs are hidden past an edge, that edge fades out: the strip scrolls. */
+    .filters-wrap::before, .filters-wrap::after { content: ""; position: absolute; z-index: 1; top: 0; bottom: 0; width: 40px; pointer-events: none; opacity: 0; transition: opacity .2s; }
+    .filters-wrap::before { left: 0; border-radius: 9px 0 0 9px; background: linear-gradient(to right, white 20%, #ffffff00); }
+    .filters-wrap::after { right: 0; border-radius: 0 9px 9px 0; background: linear-gradient(to left, white 20%, #ffffff00); }
+    .filters-wrap:has(> .more-start)::before, .filters-wrap:has(> .more-end)::after { opacity: 1; }
     .filters button { padding: 7px 12px; border-radius: 7px; font-size: 12px; color: var(--muted); white-space: nowrap; }
     .filters button.active { background: var(--navy); color: white; }
     .filters button span { opacity: .6; margin-left: 4px; }
@@ -75,12 +82,14 @@ type Filter = 'all' | TripStatus;
         </div>
       } @else {
       <div class="toolbar">
-        <div class="filters" role="group" [attr.aria-label]="'trips.filterByStatus' | transloco">
-          @for (f of filters; track f) {
-            <button type="button" [class.active]="filter() === f" [attr.aria-pressed]="filter() === f" (click)="filter.set(f)">
-              {{ 'trips.filters.' + f | transloco }}<span>{{ count(f) }}</span>
-            </button>
-          }
+        <div class="filters-wrap">
+          <div class="filters" appScrollEdges role="group" [attr.aria-label]="'trips.filterByStatus' | transloco">
+            @for (f of filters; track f) {
+              <button type="button" [class.active]="filter() === f" [attr.aria-pressed]="filter() === f" (click)="filter.set(f)">
+                {{ 'trips.filters.' + f | transloco }}<span>{{ count(f) }}</span>
+              </button>
+            }
+          </div>
         </div>
         <label class="search">
           <app-icon name="search" />
