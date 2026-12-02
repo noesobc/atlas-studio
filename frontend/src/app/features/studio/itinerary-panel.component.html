@@ -1,15 +1,18 @@
 @let trip = store.currentTrip()!;
 <div class="planning-tabs" role="group" [attr.aria-label]="'studio.agenda.modeLabel' | transloco">
-  <button type="button" [class.active]="state.mode() === 'route'" [attr.aria-pressed]="state.mode() === 'route'" (click)="state.mode.set('route'); state.mapMode.set('full')">
-    <app-icon name="route" /> {{ 'studio.route.title' | transloco }}
-  </button>
-  <button type="button" [class.active]="state.mode() === 'agenda'" [attr.aria-pressed]="state.mode() === 'agenda'" (click)="state.mode.set('agenda'); state.mapMode.set('day')">
-    <app-icon name="calendar" /> {{ 'studio.agenda.title' | transloco }}
-  </button>
+  @for (m of modes(); track m.mode) {
+    <button type="button" [class.active]="state.mode() === m.mode" [attr.aria-pressed]="state.mode() === m.mode" (click)="setMode(m.mode)">
+      <app-icon [name]="m.icon" /> {{ m.label | transloco }}
+    </button>
+  }
 </div>
 
 @if (state.mode() === 'agenda') {
   @if (state.day(); as day) {
+    @if (mobile()) {
+      <app-day-strip [days]="state.stripDays()" [selected]="day.date" (pick)="state.goToDate($event)" />
+      <h2 class="mobile-day">{{ day.date | day: 'long' }}<small>{{ day.destinationName ?? ('studio.agenda.noDestination' | transloco) }}</small></h2>
+    } @else {
     <div class="panel-head">
       <div>
         <span class="kicker">{{ 'studio.agenda.title' | transloco }}</span>
@@ -26,11 +29,12 @@
       </div>
       <button (click)="state.goToDay(state.dayIndex() + 1)" [disabled]="state.dayIndex() >= state.days().length - 1" [attr.aria-label]="'studio.agenda.nextDay' | transloco"><app-icon name="chevron" /></button>
     </div>
+    }
 
     <div class="timeline">
       @for (entry of state.agenda(); track entry.id; let last = $last) {
         <article class="event" [class.map-linked]="isSelected(entry)" (click)="selectEntry(entry)" tabindex="0" (keydown.enter)="selectEntry(entry)">
-          <span class="time" [class.approx]="entry.kind === 'stay' && !entry.explicit" [title]="entry.kind === 'stay' && !entry.explicit ? ('studio.agenda.usualTime' | transloco) : ''">{{ (entry.time | time) || '—' }}</span>
+          <span class="time" [class.approx]="entry.kind === 'stay' && !entry.explicit" [title]="entry.kind === 'stay' && !entry.explicit ? ('studio.agenda.usualTime' | transloco) : ''">{{ (entry.time | time) || '—' }}@if (mobile()) {<span class="type-label"> · {{ entry.kind === 'item' ? typeLabels[entry.item.type] : categoryLabels.stay }}</span>}</span>
           @if (entry.kind === 'item') {
             <div class="tile" [class]="entry.item.type"><app-icon [name]="icon(entry.item)" /></div>
             <div class="event-copy">
@@ -132,9 +136,13 @@
       }
     </div>
 
+    @if (mobile()) {
+      <button class="primary-button collapse-mobile" (click)="addToDay()"><app-icon name="plus" /> {{ 'studio.agenda.addToDayLabel' | transloco }}</button>
+    } @else {
     <button class="dashed-add" (click)="addToDay()"><app-icon name="plus" /> {{ 'studio.agenda.addToItinerary' | transloco }}</button>
+    }
 
-    @for (p of previews(); track p.day.date) {
+    @for (p of mobile() ? [] : previews(); track p.day.date) {
       <button class="day-preview" (click)="state.goToDay(p.day.index)">
         <div><span>{{ p.day.date | day: 'short' }}</span><strong>{{ p.day.destinationName ?? ('studio.dayNumber' | transloco: { n: p.day.index + 1 }) }}</strong></div>
         <span>{{ p.count | plural: 'plan' }}</span>
@@ -156,10 +164,11 @@
       <div
         class="route-stop"
         cdkDrag
+        [cdkDragDisabled]="mobile()"
         [class.active]="state.selection()?.id === stop.destination.id"
-        (click)="state.focusDestination(stop.destination.id)"
+        (click)="openStop(stop.destination.id)"
         tabindex="0"
-        (keydown.enter)="state.focusDestination(stop.destination.id)"
+        (keydown.enter)="openStop(stop.destination.id)"
       >
         <span class="stop-index" cdkDragHandle [title]="'trips.form.dragToReorder' | transloco">{{ i + 1 }}</span>
         <div class="stop-body">
@@ -199,7 +208,7 @@
     }
   </div>
 
-  <button class="dashed-add" (click)="planner.editDestination()"><app-icon name="plus" /> {{ 'studio.route.addDestination' | transloco }}</button>
+  <button class="dashed-add" [class.primary-button]="mobile()" [class.collapse-mobile]="mobile()" [class.dashed-add]="!mobile()" (click)="planner.editDestination()"><app-icon name="plus" /> {{ 'studio.route.addDestination' | transloco }}</button>
   @if (trip.scenarios.length > 1) {
     <p class="hint"><app-icon name="info" /> {{ 'studio.route.scenarioHint' | transloco: { scenario: scenario()?.name } }}</p>
   }

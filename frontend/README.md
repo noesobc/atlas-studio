@@ -104,7 +104,7 @@ Data access goes through **asynchronous repository interfaces** in `data/reposit
 | `/trips` | **My trips**: create (2-step wizard), edit, filter and delete |
 | `/trips/:id/studio` | **Trip Studio**: route and stays, daily agenda, map and budget. Each flight, stay or activity can have alternative options, compared in a side panel (optional) |
 | `/trips/:id/scenarios` | **Scenarios** (optional): complete versions of the trip compared side by side, each one exportable as a PDF |
-| `/trips/:id/calendar` | **Calendar**: day / 3-day / week / month views with drag & drop and conflict detection |
+| `/trips/:id/calendar` | **Calendar**: day / 3-day / week / month views with drag & drop and conflict detection. Every view opens on today if it falls within the trip, else on the trip's first day; a date in the URL is kept only inside the trip |
 | `/trips/:id/budget` | **Budgets**: categories, limits, bookings, pending payments and currencies |
 
 ## Scrolling and dialogs
@@ -118,11 +118,19 @@ Data access goes through **asynchronous repository interfaces** in `data/reposit
   - **Body:** everything else.
   - **Footer:** the element marked `modal-actions`. A form's buttons live there, outside the `<form>`, and submit it with `[attr.form]="formId"` (`dialogFormId()`). Inside `@if`, the footer must be the only root element of its block so it reaches the slot.
 - **While a dialog is open** (`DialogService`), the page does not scroll and hides its scrollbar, padded by the same width so nothing moves. The backdrop then darkens and blurs the whole window evenly; the overlay panel has no background of its own.
-- **On phones** (760px or narrower), a dialog is a bottom sheet: full width, anchored to the bottom edge, up to the full height. Its actions stay at the bottom, above the safe area (`env(safe-area-inset-bottom)`). Drawers already take the full width.
+- **On phones** (below 768px), a dialog is a bottom sheet: full width, anchored to the bottom edge, up to the full height. Its actions stay at the bottom, above the safe area (`env(safe-area-inset-bottom)`). Drawers are bottom sheets too, as tall as their content.
+
+## Maps
+
+`TripMapComponent` (`map/trip-map.component.ts`) draws every map: Trip Studio, the calendar and the previews on Home and the trip cards.
+
+- **Never past the world:** the map can't be dragged beyond the world's edges (`maxBounds`), and its lowest zoom is the one where the world still covers the whole map, worked out again whenever the map changes size. No grey bands show above, below or beside it.
+- **Framing:** Trip Studio frames the chosen day's places (its destination, stay and plans, with both ends of a journey), and the calendar frames the chosen day's destination and plans. A map framed before it had a size (a tab or panel laid out late) frames again once it has one. The right side keeps more room, because labels sit to the right of their pins.
+- **Pins:** the marker is a point on the place itself. The dot is centred on it and the label starts beside the dot, so neither the dot's size (smaller when zoomed out) nor the label's height moves it. A plan's pin shows its type (a plane for a flight, a train, a fork for food…, from `itemIcon`); a stay shows a bed and a stop its number.
 
 ## Phones
 
-Checked at 390×844 and 360×740, in portrait, with Android Chrome emulation (touch, mobile mode). Trip Studio and Calendar have their own layout, but the calendar legend wraps instead of being cut, and on wide screens its hint takes its own line.
+Phones are windows **below 768 px** wide (`max-width: 767.98px` in the stylesheets, `MOBILE_QUERY` and the `Viewport` service in `core/viewport.ts` in code). The bottom bar and the phone layouts of Trip Studio and the calendar switch at that width; from 768 px up the desktop layouts are unchanged. Checked at 390×844, 360×740 and 768 px with Android Chrome emulation (touch, mobile mode), with a long trip and an empty one.
 
 - **Same margins everywhere:** pages have a 16px side margin (`--page-gutter`), and the cards on a page are 12px apart (`--card-gap`). Both are set in `styles/_utilities.scss`.
 - **Touch targets:** buttons, icon buttons, tabs, selects, menu items and checkbox rows are at least 44×44px.
@@ -132,11 +140,29 @@ Checked at 390×844 and 360×740, in portrait, with Android Chrome emulation (to
   - **Main action** ("+", or "Create trip" on Home): a button marked `collapse-mobile` becomes a round floating button at the bottom right, 16px above the bottom bar, in the same place on every page. Pages leave room for it after their last content.
   - **Secondary actions** (like the currency on Budget): on the title line, on its right. The heading is a grid: the eyebrow, then the title with those actions, then the subtitle at full width.
   - **Hidden on phones:** links that the bottom bar already gives, like "View budget" on Scenarios.
-- **Bottom bar:** it sits above the safe area, and `.main` is padded by its height (`--bottom-bar`), so it never covers the end of a page.
+- **Bottom bar:** Home, My trips, the trip's Trip Studio, Scenarios, Calendar and Budget, then the user's avatar, which opens the profile menu (Settings, sign out). It sits above the safe area, and `.main` is padded by its height (`--bottom-bar`), so it never covers the end of a page.
+- **Dialogs and drawers** are bottom sheets (see "Scrolling and dialogs"); the alternatives panel too.
 - **Tables become cards:**
   - **Scenarios:** the comparison shows one card per scenario, with the same figures.
   - **Budget:** each expense is a card with its concept, category, date, total, status and menu. The four figures sit in a 2×2 grid, and the filters go under the title, full width.
   - **My trips:** the filter tabs scroll sideways with no visible bar. An edge with hidden tabs fades out (`ScrollEdgesDirective`), so it shows that it scrolls. Each card has its picture on top, with the status on the left and the edit and delete buttons on the right, clear of the title.
+- **Day strip** (`shared/day-strip.component.ts`): the trip's days in a row that scrolls sideways, the chosen one highlighted and kept in view, a dot on days with plans. Trip Studio and the calendar use it.
+
+### Trip Studio on phones
+
+- **Heading:** the trip's name with an edit button, then a compact scenario picker (a select, plus a button to the Scenarios page) instead of the scenario bar.
+- **Three tabs fixed at the top:** Itinerary, Map and Budget, one at a time. It opens on Itinerary; the active tab is in the URL (`?tab=`, only on phones).
+- **Itinerary:** the day strip, then the chosen day's plans as cards (time and type, title, details, price, the booked mark, a menu). Tapping a card opens it for editing; the floating button adds a plan to that day. "Route & stays" is the second view of the tab; tapping a stop opens its first day.
+- **Map:** the page is exactly the window's height, so the map fills the space between the tabs and the bottom bar and nothing scrolls under a finger on it. It frames the chosen day's places (`StudioState.dayFit`), or the whole route on a day without places; a trip with no places shows a message instead of a world map. Tapping a marker shows a card with the plan and an edit button.
+- **Budget:** the scenario's total, the target and what is left or over, the split by category, and a link to the full budget, in one column.
+- **No dragging or resizable panels** on phones.
+
+### Calendar on phones
+
+- **Views:** Agenda (the default) and Month. Day, 3 days, Week and the map are desktop only; crossing the width switches the view.
+- **Agenda:** the day strip, then the chosen day's plans as a list with their times. A journey over several days shows on each of them ("leaves", "on the way", "arrives"). Schedule conflicts are marked in the list, with the notice and its "Adjust times" button above it. Tapping a plan opens it for editing; the floating button adds a plan to the chosen day. Titles wrap instead of being cut.
+- **Month:** the seven days across, one row per week of the month, dots for each day's plans. Tapping a day opens its agenda.
+- **No dragging.** The phone styles are in `calendar-mobile.scss`.
 
 ## PDF export
 

@@ -2,7 +2,7 @@ import { t } from '../../core/i18n/locale';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { arrivalDayIssue, formatMinutes, budgetLines, compactRange, Destination, durationLabel, ID, itemTimeLabel, itemZoneLabel, LINE_STATUS_LABELS, LineStatus, stayNights, totalNights } from '@atlas/domain';
+import { CATEGORY_LABELS, ITEM_TYPE_LABELS, arrivalDayIssue, formatMinutes, budgetLines, compactRange, Destination, durationLabel, ID, itemTimeLabel, itemZoneLabel, LINE_STATUS_LABELS, LineStatus, stayNights, totalNights } from '@atlas/domain';
 import { ClickOutsideDirective } from '../../shared/click-outside.directive';
 import { MenuDirective } from '../../shared/menu.directive';
 import { IconComponent } from '../../shared/icon.component';
@@ -13,6 +13,9 @@ import { AlternativeActions } from '../alternatives/alternative-actions.service'
 import { describeGroup } from '../alternatives/alternatives.logic';
 import { PlannerActions } from '../planner/planner-actions.service';
 import { AgendaEntry, StudioState } from './studio-state';
+import { Viewport } from '../../core/viewport';
+import { DayStripComponent } from '../../shared/day-strip.component';
+import { IconName } from '../../shared/icon.component';
 
 /** Distance in km between two points (haversine). */
 function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
@@ -25,7 +28,7 @@ function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: numb
 
 @Component({
   selector: 'app-itinerary-panel',
-  imports: [TimePipe, TranslocoPipe, PluralPipe, IconComponent, MoneyPipe, DayPipe, CdkDropList, CdkDrag, CdkDragHandle, ClickOutsideDirective, MenuDirective],
+  imports: [TimePipe, TranslocoPipe, PluralPipe, IconComponent, MoneyPipe, DayPipe, CdkDropList, CdkDrag, CdkDragHandle, ClickOutsideDirective, MenuDirective, DayStripComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './itinerary-panel.component.scss',
   templateUrl: './itinerary-panel.component.html',
@@ -36,7 +39,19 @@ export class ItineraryPanelComponent {
   protected readonly planner = inject(PlannerActions);
   protected readonly alternatives = inject(AlternativeActions);
   protected readonly statusLabels = LINE_STATUS_LABELS;
+  protected readonly typeLabels = ITEM_TYPE_LABELS;
+  protected readonly categoryLabels = CATEGORY_LABELS;
   protected readonly menuFor = signal<ID | null>(null);
+  /** Phones: day strip, tap to edit, a floating add button, no dragging. */
+  protected readonly mobile = inject(Viewport).mobile;
+  /** The two views; on phones the agenda comes first (route and stays second). */
+  protected readonly modes = computed(() => {
+    const modes: { mode: 'route' | 'agenda'; icon: IconName; label: string }[] = [
+      { mode: 'route', icon: 'route', label: 'studio.route.title' },
+      { mode: 'agenda', icon: 'calendar', label: 'studio.agenda.title' },
+    ];
+    return this.mobile() ? modes.reverse() : modes;
+  });
 
   protected readonly trip = this.store.currentTrip;
   protected readonly scenario = this.store.activeScenario;
@@ -110,8 +125,22 @@ export class ItineraryPanelComponent {
     return !!sel && sel.id === entry.id;
   }
 
+  /** Desktop: selects it (details and map). Phones: opens it for editing. */
   protected selectEntry(entry: AgendaEntry): void {
-    this.state.select({ kind: entry.kind, id: entry.id });
+    if (!this.mobile()) this.state.select({ kind: entry.kind, id: entry.id });
+    else if (entry.kind === 'item') void this.planner.editItem({ item: entry.item });
+    else void this.planner.editStay({ stay: entry.stay });
+  }
+
+  protected setMode(mode: 'route' | 'agenda'): void {
+    this.state.mode.set(mode);
+    this.state.mapMode.set(mode === 'route' ? 'full' : 'day');
+  }
+
+  /** Route list: desktop selects the stop; phones open its first day in the agenda. */
+  protected openStop(id: ID): void {
+    this.state.focusDestination(id);
+    if (this.mobile()) this.state.mode.set('agenda');
   }
 
   protected reorder(event: CdkDragDrop<Destination[]>): void {

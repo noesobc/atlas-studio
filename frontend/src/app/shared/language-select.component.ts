@@ -14,7 +14,7 @@ import { IconComponent } from './icon.component';
     label { position: relative; display: inline-flex; align-items: center; }
     .icon { position: absolute; left: 10px; width: 15px; color: var(--teal-700); pointer-events: none; }
     select { height: 36px; padding: 0 30px 0 32px; border: 1px solid var(--line); border-radius: 9px; background-color: white; font-size: 13px; color: var(--ink); }
-    @media (max-width: 760px) { select { height: 44px; } }
+    @media (max-width: 767.98px) { select { height: 44px; } }
   `,
   template: `
     <label>

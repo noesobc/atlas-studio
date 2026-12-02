@@ -237,7 +237,7 @@ html.dialog-open.cdk-global-scrollblock {
 // Phones: every dialog is a sheet that rises from the bottom edge, as wide as
 // the screen and up to its full height, with its actions fixed at the bottom
 // clear of the phone's safe area. Drawers already take the full width.
-@media (max-width: 760px) {
+@media (max-width: 767.98px) {
   .modal {
     --modal-pad: 20px;
   }
@@ -257,6 +257,25 @@ html.dialog-open.cdk-global-scrollblock {
     max-height: calc(100dvh - env(safe-area-inset-top));
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     box-shadow: 0 -12px 40px #0e23333d;
+  }
+  // Drawers (alternatives, expense) become bottom sheets too, as tall as their
+  // content, leaving a strip of the page in view above them.
+  .cdk-global-overlay-wrapper:has(> .atlas-drawer-panel) {
+    align-items: flex-end !important;
+    justify-content: stretch !important;
+  }
+  .atlas-drawer-panel {
+    width: 100% !important;
+    height: auto !important;
+    max-height: calc(100dvh - env(safe-area-inset-top) - 24px);
+  }
+  .modal.drawer {
+    width: 100%;
+    height: auto;
+    max-height: calc(100dvh - env(safe-area-inset-top) - 24px);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    box-shadow: 0 -12px 40px #0e23333d;
+    animation: rise 0.25s;
   }
   .modal-body:last-child,
   .modal > [modal-actions] {

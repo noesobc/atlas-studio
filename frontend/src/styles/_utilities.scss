@@ -657,7 +657,7 @@ body.is-resizing {
 // Phones: one side margin and one gap between cards on every page, touch
 // targets of at least 44 × 44 px, and fields with 16 px text so the browser does
 // not zoom in when one is tapped.
-@media (max-width: 760px) {
+@media (max-width: 767.98px) {
   :root {
     --page-gutter: 16px;
     --card-gap: 12px;

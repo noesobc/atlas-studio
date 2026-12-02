@@ -24,9 +24,40 @@ export interface MapMarker extends GeoPoint {
   kind: 'stop' | 'poi' | 'stay';
   /** Number drawn inside stop pins. */
   order?: number;
+  /** What a plan or stay pin shows: the plan's type (a plane for a flight…); a star or a bed by default. */
+  icon?: PinIcon;
   active?: boolean;
   muted?: boolean;
 }
+
+/**
+ * Drawings for pins, the same as `app-icon`'s (Leaflet draws pins as plain
+ * HTML, outside Angular, so they can't use the component).
+ */
+const PIN_ICONS = {
+  plane: '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
+  train: '<rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 10h14M9 20l-2 2M15 20l2 2M8 16l-1 4h10l-1-4"/>',
+  bus: '<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 18v3M16 18v3"/>',
+  car: '<path d="M5 17H3v-5l2-5h14l2 5v5h-2"/><path d="M3 12h18"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/>',
+  ferry: '<path d="M2 20c2 1 4 1 6 0s4-1 6 0 4 1 6 0"/><path d="M4 17 3 12h18l-2 5"/><path d="M6 12V8h12v4M12 8V4"/>',
+  route: '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/>',
+  food: '<path d="M4 3v8a3 3 0 0 0 6 0V3M7 3v18M17 21V3c-2 0-4 2-4 6v5h4"/>',
+  activity: '<circle cx="12" cy="12" r="9"/><path d="m12 7 1.7 3.3L17 12l-3.3 1.7L12 17l-1.7-3.3L7 12l3.3-1.7Z"/>',
+  receipt: '<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2Z"/><path d="M9 8h6M9 12h6"/>',
+  hotel: '<path d="M3 20V7M21 20V10a3 3 0 0 0-3-3H9v13M3 15h18"/><path d="M6 7V4h3v3"/>',
+  star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/>',
+} as const;
+
+export type PinIcon = keyof typeof PIN_ICONS;
+
+const pinSvg = (icon: PinIcon) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PIN_ICONS[icon]}</svg>`;
+
+/** The whole world, as far north and south as the map's tiles go. */
+const WORLD: [[number, number], [number, number]] = [
+  [-85.0511, -180],
+  [85.0511, 180],
+];
 
 type LeafletLib = typeof Leaflet;
 
@@ -113,12 +144,19 @@ export class TripMapComponent {
         zoomAnimation: !this.reducedMotion(),
         fadeAnimation: !this.reducedMotion(),
         markerZoomAnimation: !this.reducedMotion(),
+        // Never past the world's edges: no grey bands above, below or beside it.
+        maxBounds: WORLD,
+        maxBoundsViscosity: 1,
+        worldCopyJump: false,
       }).setView([41.9, 12.5], 5);
+      this.fitWorld();
       // OpenStreetMap's tile usage policy (operations.osmfoundation.org/policies/tiles): one host (the
       // a/b/c subdomains are deprecated), a Referer identifying the app (sent as its origin only, whatever
       // the page's own policy), visible attribution, and no prefetching beyond what Leaflet shows.
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 18,
+        noWrap: true,
+        bounds: WORLD,
         referrerPolicy: 'strict-origin-when-cross-origin',
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       }).addTo(this.map);
@@ -134,10 +172,14 @@ export class TripMapComponent {
       this.map.on('zoomend', updateZoomBand);
       updateZoomBand();
 
-      // A preview is framed again when its box settles (cards can lay out after the map starts).
+      // When the box settles or changes size, the world limit follows it. A preview is framed again
+      // (cards can lay out after the map starts), and so is a map framed while it had no size yet
+      // (a tab opening, a panel laid out late), instead of staying on the first view.
       const observer = new ResizeObserver(() => {
-        this.map?.invalidateSize();
-        if (this.preview()) this.frame(L, this.lastFit);
+        if (!this.map) return;
+        this.map.invalidateSize();
+        this.fitWorld();
+        if (this.preview() || this.framePending) this.frame(L, this.lastFit);
       });
       observer.observe(this.canvas().nativeElement);
       this.destroyRef.onDestroy(() => {
@@ -168,6 +210,17 @@ export class TripMapComponent {
     });
   }
 
+  /**
+   * The lowest zoom is the one where the world (256 px × 2^zoom) still covers
+   * the whole map, so zooming out never shows grey beyond it.
+   */
+  private fitWorld(): void {
+    if (!this.map) return;
+    const size = this.map.getSize();
+    if (!size.x || !size.y) return;
+    this.map.setMinZoom(Math.max(0, Math.ceil(Math.log2(Math.max(size.x, size.y) / 256))));
+  }
+
   private reducedMotion(): boolean {
     return typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
@@ -188,17 +241,14 @@ export class TripMapComponent {
     }
 
     for (const m of markers) {
-      const inner =
-        m.kind === 'poi'
-          ? `<span class="pin-dot poi">★</span>`
-          : m.kind === 'stay'
-            ? `<span class="pin-dot stay">⌂</span>`
-            : `<span class="pin-dot">${m.order ?? ''}</span>`;
-      const html = `<div class="atlas-pin ${m.kind}${m.active ? ' active' : ''}${m.muted ? ' muted' : ''}">${inner}<label>${escape(m.label)}${
+      const inner = m.kind === 'stop' ? `${m.order ?? ''}` : pinSvg(m.icon ?? (m.kind === 'stay' ? 'hotel' : 'star'));
+      // The dot is centred on the place itself and the label sits beside it (see .atlas-pin),
+      // whatever the dot's size at this zoom or the label's height.
+      const html = `<div class="atlas-pin ${m.kind}${m.active ? ' active' : ''}${m.muted ? ' muted' : ''}"><span class="pin-dot ${m.kind}">${inner}</span><label>${escape(m.label)}${
         m.sublabel ? `<small>${escape(m.sublabel)}</small>` : ''
       }</label></div>`;
       const marker = L.marker([m.lat, m.lng], {
-        icon: L.divIcon({ html, className: 'atlas-pin-wrap', iconSize: [0, 0], iconAnchor: [13, 13] }),
+        icon: L.divIcon({ html, className: 'atlas-pin-wrap', iconSize: [0, 0], iconAnchor: [0, 0] }),
         keyboard: !this.preview(),
         interactive: !this.preview(),
         title: this.preview() ? '' : m.label,
@@ -217,14 +267,24 @@ export class TripMapComponent {
   }
 
   private lastFit: GeoPoint[] = [];
+  /** The last framing waited for the map to have a size. */
+  private framePending = false;
 
   private frame(L: LeafletLib, framed: GeoPoint[]): void {
     this.lastFit = framed;
     if (!this.map || !framed.length) return;
     const size = this.map.getSize();
-    if (!size.x || !size.y) return;
+    this.framePending = !size.x || !size.y;
+    if (this.framePending) return;
+    this.fitWorld();
     const preview = this.preview();
-    const [top, right, bottom, left] = (this.framePadding() ?? (preview ? [0.2, 0.12, 0.2, 0.12] : null))?.map((f, i) => Math.round(f * (i % 2 ? size.x : size.y))) ?? [56, 56, 56, 56];
+    // Labels sit to the right of their pins, so the right side keeps room for them.
+    const [top, right, bottom, left] = (this.framePadding() ?? (preview ? [0.2, 0.12, 0.2, 0.12] : null))?.map((f, i) => Math.round(f * (i % 2 ? size.x : size.y))) ?? [
+      56,
+      Math.max(56, Math.min(150, Math.round(size.x * 0.4))),
+      56,
+      48,
+    ];
     const points = framed.map((p) => [p.lat, p.lng] as [number, number]);
     const bounds = L.latLngBounds(points);
     const options = { paddingTopLeft: L.point(left, top), paddingBottomRight: L.point(right, bottom), maxZoom: preview ? 8 : points.length === 1 ? 12 : 13, animate: !this.reducedMotion() && !preview };

@@ -2,7 +2,7 @@ import { t } from '../../core/i18n/locale';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { CdkScrollable } from '@angular/cdk/scrolling';
-import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
 import { addDays, addMonths, budgetLines, diffDays, endsOnLaterDay, formatDate, formatHour, formatTime, ID, isBetween, ISODate, itemTimeLabel, itemZoneLabel, ItineraryItem, LINE_STATUS_LABELS, minutesToTime, monthLabel, rangeLabel, sentenceDayLabel, shortDayLabel, startOfMonth, startOfWeek, StayEvent, stayEventAsItem, stayEvents, timeToMinutes, today, tripCountries } from '@atlas/domain';
 import { ToastService } from '../../core/toast.service';
 import { MapMarker, TripMapComponent } from '../../map/trip-map.component';
@@ -15,8 +15,21 @@ import { AtlasStore } from '../../state/atlas.store';
 import { PlannerActions } from '../planner/planner-actions.service';
 import { initialQueryParams, syncQueryParams } from '../../shared/query-state';
 import { DaySegment, layoutDay, offsetToTime, PositionedEvent } from './calendar-layout';
+import { Viewport } from '../../core/viewport';
+import { DayStripComponent, StripDay } from '../../shared/day-strip.component';
 
-type View = 'day' | 'three' | 'week' | 'month';
+/** `agenda` is the phone view (one day as a list); phones offer only it and `month`. */
+type View = 'day' | 'three' | 'week' | 'month' | 'agenda';
+
+/** One line of the phone agenda: a plan, a check-in/out, or part of a journey over several days. */
+export interface AgendaRow {
+  item: ItineraryItem;
+  /** Time shown: departure, arrival, check-in/out; empty for a day spent travelling. */
+  time: string;
+  part: DaySegment['part'] | null;
+  stay?: StayEvent;
+  conflict: boolean;
+}
 
 const HOUR_PX = 52;
 /** Narrowest readable day column in week view. */
@@ -24,9 +37,9 @@ const WEEK_COLUMN_MIN = 120;
 
 @Component({
   selector: 'app-calendar-page',
-  imports: [TimePipe, TranslocoPipe, PluralPipe, IconComponent, MoneyPipe, DayPipe, RangePipe, TripMapComponent, CdkDropListGroup, CdkDropList, CdkDrag, CdkScrollable, ResizeHandleDirective],
+  imports: [TimePipe, TranslocoPipe, PluralPipe, IconComponent, MoneyPipe, DayPipe, RangePipe, TripMapComponent, CdkDropListGroup, CdkDropList, CdkDrag, CdkScrollable, ResizeHandleDirective, DayStripComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './calendar.page.scss',
+  styleUrls: ['./calendar.page.scss', './calendar-mobile.scss'],
   templateUrl: './calendar.page.html',
 })
 export class CalendarPage {
@@ -35,7 +48,7 @@ export class CalendarPage {
   private readonly toast = inject(ToastService);
   protected readonly layout = inject(LayoutPrefsService);
   protected readonly defaults = LAYOUT_DEFAULTS;
-  private readonly layoutEl = viewChild.required<ElementRef<HTMLElement>>('layoutEl');
+  private readonly layoutEl = viewChild<ElementRef<HTMLElement>>('layoutEl');
 
   protected readonly hourPx = HOUR_PX;
   protected readonly statusLabels = LINE_STATUS_LABELS;
@@ -52,14 +65,32 @@ export class CalendarPage {
 
   protected readonly trip = this.store.currentTrip;
   private readonly query = initialQueryParams();
+  /**
+   * Every view opens on today if it falls within the trip, else on its first
+   * day. A date in the URL (a reload) is kept only inside the trip: an old link,
+   * or dates changed since, would otherwise open on days outside it.
+   */
   private readonly initialDate = (() => {
-    const fromUrl = this.query('date');
-    if (fromUrl && /^\d{4}-\d{2}-\d{2}$/.test(fromUrl)) return fromUrl;
     const t = this.trip()!;
-    return isBetween(today(), t.startDate, t.endDate) ? today() : t.startDate;
+    const fromUrl = this.query('date');
+    if (fromUrl && /^\d{4}-\d{2}-\d{2}$/.test(fromUrl) && isBetween(fromUrl, t.startDate, t.endDate)) return fromUrl;
+    return this.startDate();
   })();
 
-  protected readonly view = signal<View>((['day', 'three', 'week', 'month'] as View[]).find((v) => v === this.query('view')) ?? 'week');
+  /** Phones: the agenda and month views, a day strip, no map and no dragging. */
+  protected readonly mobile = inject(Viewport).mobile;
+  protected readonly view = signal<View>(
+    this.mobile()
+      ? ((['agenda', 'month'] as View[]).find((v) => v === this.query('view')) ?? 'agenda')
+      : ((['day', 'three', 'week', 'month'] as View[]).find((v) => v === this.query('view')) ?? 'week'),
+  );
+  /** The view on screen: on phones anything but the month is the agenda. */
+  protected readonly shownView = computed<View>(() => {
+    const view = this.view();
+    if (this.mobile()) return view === 'month' ? 'month' : 'agenda';
+    return view === 'agenda' ? 'week' : view;
+  });
+  protected readonly mobileViews: View[] = ['agenda', 'month'];
   protected readonly anchor = signal<ISODate>(this.view() === 'week' ? this.weekAnchor(this.initialDate) : this.initialDate);
   protected readonly selectedDate = signal<ISODate>(this.initialDate);
   protected readonly selectedItemId = signal<ID | null>(null);
@@ -69,8 +100,27 @@ export class CalendarPage {
   private viewChosen = !!this.query('view');
 
   constructor() {
-    syncQueryParams(() => ({ view: this.view(), date: this.selectedDate() }));
+    syncQueryParams(() => ({ view: this.shownView(), date: this.selectedDate() }));
     afterNextRender(() => this.fitWeekToSpace());
+    // Crossing the phone width (a rotation, a resized window) swaps to the views it offers.
+    effect(() => {
+      const mobile = this.mobile();
+      untracked(() => {
+        const view = this.view();
+        if (mobile && view !== 'month' && view !== 'agenda') this.view.set('agenda');
+        if (!mobile && view === 'agenda') this.setView('week');
+      });
+    });
+    // New trip dates that leave the chosen day outside the trip start over from today or the first day.
+    let range = '';
+    effect(() => {
+      const { startDate, endDate } = this.trip()!;
+      untracked(() => {
+        const changed = !!range && range !== `${startDate}/${endDate}`;
+        range = `${startDate}/${endDate}`;
+        if (changed && !isBetween(this.selectedDate(), startDate, endDate)) this.goToday();
+      });
+    });
   }
 
   protected readonly countries = computed(() => tripCountries(this.trip()!));
@@ -80,7 +130,7 @@ export class CalendarPage {
   /** With the map open, a week that would need horizontal scrolling starts as three days instead. */
   private fitWeekToSpace(): void {
     if (this.viewChosen || this.view() !== 'week' || !this.mapOpen()) return;
-    const calendar = this.layoutEl().nativeElement.querySelector<HTMLElement>('.week-calendar');
+    const calendar = this.layoutEl()?.nativeElement.querySelector<HTMLElement>('.week-calendar');
     if (!calendar || calendar.clientWidth >= 56 + 7 * WEEK_COLUMN_MIN) return;
     this.view.set('three');
     this.anchor.set(this.selectedDate());
@@ -109,12 +159,14 @@ export class CalendarPage {
   });
 
   protected readonly visibleDates = computed<ISODate[]>(() => {
-    const count = { day: 1, three: 3, week: 7, month: 0 }[this.view()];
+    const count = { day: 1, three: 3, week: 7, month: 0, agenda: 1 }[this.view()];
     return Array.from({ length: count }, (_, i) => addDays(this.anchor(), i));
   });
 
   protected readonly heading = computed(() => {
-    switch (this.view()) {
+    switch (this.shownView()) {
+      case 'agenda':
+        return t('calendar.heading.agenda');
       case 'day':
         return t('calendar.heading.day');
       case 'three':
@@ -234,6 +286,69 @@ export class CalendarPage {
     });
   });
 
+  // ----------------------------------------------------------------- phones
+
+  /** The trip's days, with a dot on those that have plans. */
+  protected readonly stripDays = computed<StripDay[]>(() => {
+    const scenario = this.store.activeScenario()!;
+    return this.store.days().map((d) => ({
+      date: d.date,
+      n: d.index + 1,
+      place: d.destinationName ?? undefined,
+      plans: scenario.items.filter((i) => i.date === d.date || (endsOnLaterDay(i) && i.date! < d.date && i.endDate! >= d.date)).length,
+    }));
+  });
+
+  /**
+   * The chosen day as a list: its plans and check-ins/outs by time, and a
+   * journey over several days on each of them (leaves, on the way, arrives),
+   * the days spent travelling first.
+   */
+  protected readonly agendaRows = computed<AgendaRow[]>(() => {
+    const scenario = this.store.activeScenario()!;
+    const date = this.selectedDate();
+    const conflicts = this.conflictIds();
+    const rows: AgendaRow[] = [];
+    for (const item of scenario.items) {
+      const spans = endsOnLaterDay(item);
+      if (item.date === date) rows.push({ item, time: item.startTime ?? '', part: spans ? 'departure' : null, conflict: conflicts.has(item.id) });
+      else if (spans && item.date! < date && item.endDate! > date) rows.push({ item, time: '', part: 'through', conflict: false });
+      else if (spans && item.date! < date && item.endDate === date) rows.push({ item, time: item.endTime ?? '', part: 'arrival', conflict: false });
+    }
+    for (const e of stayEvents(scenario, date)) {
+      const item = stayEventAsItem(e);
+      rows.push({ item, time: e.time, part: null, stay: e, conflict: conflicts.has(item.id) });
+    }
+    const key = (r: AgendaRow) => (r.part === 'through' ? '' : r.time || '99');
+    return rows.sort((a, b) => key(a).localeCompare(key(b)));
+  });
+
+  protected readonly dayConflicts = computed(() => this.store.conflicts().filter((c) => c.date === this.selectedDate()));
+
+  protected setMobileView(view: View): void {
+    this.viewChosen = true;
+    this.view.set(view);
+    if (view === 'month') this.anchor.set(this.selectedDate());
+  }
+
+  /** Month (phones): a day opens its agenda. */
+  protected openAgenda(date: ISODate): void {
+    this.selectedDate.set(date);
+    this.view.set('agenda');
+  }
+
+  /** Phones: a plan opens for editing; a check-in/out opens its stay. */
+  protected openRow(row: AgendaRow): void {
+    if (row.stay) void this.planner.editStay({ stay: row.stay.stay });
+    else void this.planner.editItem({ item: row.item });
+  }
+
+  /** The month in rows of seven days (phones). */
+  protected readonly monthWeeks = computed(() => {
+    const cells = this.monthCells();
+    return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
+  });
+
   protected readonly selectedItem = computed(() => {
     const id = this.selectedItemId();
     return id ? this.store.activeScenario()?.items.find((i) => i.id === id) : undefined;
@@ -284,6 +399,7 @@ export class CalendarPage {
         lng: item.location!.lng,
         label: item.title,
         sublabel: formatTime(item.startTime),
+        icon: itemIcon(item),
         active: item.id === this.selectedItemId(),
       });
     }
@@ -291,15 +407,22 @@ export class CalendarPage {
   });
 
   protected readonly mapRoute = computed(() => this.visibleDestinations());
-  /** Frame what is on screen: the visible destinations plus the selected day's plans. */
-  protected readonly mapFit = computed(() => this.mapMarkers().map((m) => ({ lat: m.lat, lng: m.lng })));
+  /**
+   * Frame the chosen day's places: its destination and the plans with a place
+   * that day. A day without any frames the destinations on screen instead.
+   */
+  protected readonly mapFit = computed(() => {
+    const markers = this.mapMarkers();
+    const day = markers.filter((m) => m.active || m.kind !== 'stop');
+    return (day.length ? day : markers).map((m) => ({ lat: m.lat, lng: m.lng }));
+  });
   protected readonly mapFocus = computed(() => this.selectedItem()?.location ?? null);
 
   protected readonly selectedDayNumber = computed(() => diffDays(this.trip()!.startDate, this.selectedDate()) + 1);
 
   /** Dragging the splitter left widens the map; the calendar keeps at least 420 px. */
   protected resizeMap(dx: number): void {
-    const total = this.layoutEl().nativeElement.getBoundingClientRect().width;
+    const total = this.layoutEl()?.nativeElement.getBoundingClientRect().width ?? 0;
     const next = this.layout.calendarMap() - dx;
     this.layout.calendarMap.set(Math.round(Math.max(260, Math.min(next, total - 420))));
   }
@@ -324,12 +447,18 @@ export class CalendarPage {
   protected shift(direction: 1 | -1): void {
     const v = this.view();
     if (v === 'month') this.anchor.set(addMonths(this.anchor(), direction));
-    else this.anchor.set(addDays(this.anchor(), direction * { day: 1, three: 3, week: 7 }[v]));
+    else this.anchor.set(addDays(this.anchor(), direction * { day: 1, three: 3, week: 7, agenda: 1 }[v]));
     if (v !== 'month') this.selectedDate.set(this.anchor());
   }
 
+  /** Today if it falls within the trip, else the trip's first day. */
+  private startDate(): ISODate {
+    const t = this.trip()!;
+    return isBetween(today(), t.startDate, t.endDate) ? today() : t.startDate;
+  }
+
   protected goToday(): void {
-    const target = this.todayInTrip() ? today() : this.trip()!.startDate;
+    const target = this.startDate();
     this.selectedDate.set(target);
     this.anchor.set(this.view() === 'week' ? this.weekAnchor(target) : target);
   }
