@@ -831,7 +831,6 @@
   },
   "scenarios": {
     "title": "Compare versions of the trip",
-    "subtitleSingle": "Your trip has a single plan. Create another scenario only if you want to weigh a different version of the whole trip (another route, pace or budget).",
     "viewBudget": "View budget",
     "new": "New scenario",
     "newHint": "Blank or duplicating an existing one",

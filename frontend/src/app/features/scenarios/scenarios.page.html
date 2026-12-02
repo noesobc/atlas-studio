@@ -4,9 +4,6 @@
     <div>
       <span class="eyebrow">{{ trip.name }} · {{ trip.scenarios.length | plural: 'scenario' }}</span>
       <h1 class="page-title">{{ 'scenarios.title' | transloco }}</h1>
-      @if (trip.scenarios.length === 1) {
-        <p class="page-subtitle">{{ 'scenarios.subtitleSingle' | transloco }}</p>
-      }
     </div>
     <div class="heading-actions">
       <a class="secondary-button" [routerLink]="['/trips', trip.id, 'budget']"><app-icon name="wallet" /> {{ 'scenarios.viewBudget' | transloco }}</a>

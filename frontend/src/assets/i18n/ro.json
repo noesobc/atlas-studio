@@ -831,7 +831,6 @@
   },
   "scenarios": {
     "title": "Compară versiuni ale călătoriei",
-    "subtitleSingle": "Călătoria ta are un singur plan. Creează alt scenariu doar dacă vrei să cântărești o versiune diferită a întregii călătorii (alt traseu, alt ritm, alt buget).",
     "viewBudget": "Vezi bugetul",
     "new": "Scenariu nou",
     "newHint": "Gol sau duplicând unul existent",

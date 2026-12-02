@@ -831,7 +831,6 @@
   },
   "scenarios": {
     "title": "Compara versiones del viaje",
-    "subtitleSingle": "Tu viaje tiene un único plan. Crea otro escenario solo si quieres valorar una versión distinta del viaje completo (otra ruta, otro ritmo, otro presupuesto).",
     "viewBudget": "Ver presupuesto",
     "new": "Nuevo escenario",
     "newHint": "En blanco o duplicando uno existente",
