@@ -1,0 +1,89 @@
+// The page is exactly the window's height (minus the bottom bar on phones) and the
+// map takes what the heading and the day strip leave, so nothing scrolls under a
+// finger on it.
+.map-page.page {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: calc(100dvh - var(--bottom-bar, 0px));
+  padding-bottom: 12px;
+  // Fade in without the usual 4px slide.
+  animation-name: fade;
+
+  > :not(.map-frame) {
+    flex: none;
+  }
+  .page-head {
+    margin-bottom: 0;
+  }
+}
+
+.map-frame {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 220px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.mobile-map {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  min-height: 0;
+}
+
+// The tapped marker's plan, over the bottom of the map, above the attribution
+// (Stadia Maps, OpenMapTiles and OpenStreetMap must stay visible).
+.map-card {
+  position: absolute;
+  z-index: 700;
+  left: 8px;
+  right: 8px;
+  bottom: 30px;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  align-items: start;
+  padding: 12px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px #0e23333d;
+
+  .map-card-copy {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+
+    strong {
+      font: 600 15px/1.3 var(--font-display);
+    }
+    span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .badge {
+      justify-self: start;
+      margin-top: 2px;
+    }
+  }
+
+  .map-card-price {
+    font-size: 14px;
+  }
+
+  .map-card-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 8px;
+
+    .secondary-button {
+      flex: 1;
+    }
+  }
+}
+
+.map-empty {
+  background: white;
+}

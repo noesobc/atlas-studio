@@ -203,6 +203,7 @@
       "main": "Principal",
       "home": "Inicio",
       "trips": "Mis viajes",
+      "map": "Mapa",
       "currentTrip": "Viaje actual",
       "studio": "Trip Studio",
       "scenarios": "Escenarios",
@@ -563,7 +564,14 @@
       "title": "Aún no tienes viajes próximos",
       "message": "Crea tu primer viaje y empieza a comparar planes, rutas y presupuestos."
     },
-    "seeAll": "Ver todos"
+    "seeAll": "Ver todos",
+    "today": {
+      "title": "Hoy",
+      "nothing": "Nada planeado para hoy.",
+      "next": "Siguiente",
+      "more": "+{{n}} más",
+      "tomorrow": "Mañana"
+    }
   },
   "trips": {
     "title": "Todos tus viajes",
@@ -666,6 +674,9 @@
       "title": "Ningún viaje coincide",
       "message": "Prueba con otro estado u otra búsqueda.",
       "clear": "Quitar filtros"
+    },
+    "card": {
+      "optionsFor": "Opciones de {{name}}"
     }
   },
   "studio": {
@@ -814,17 +825,8 @@
     "mobile": {
       "scenario": "Escenario",
       "allScenarios": "Todos los escenarios",
-      "sections": "Secciones de Trip Studio",
-      "tabs": {
-        "itinerary": "Itinerario",
-        "map": "Mapa",
-        "budget": "Presupuesto"
-      },
       "noPlaces": "Aún no hay lugares en el mapa",
-      "noPlacesMessage": "Añade un destino y sus lugares aparecerán aquí.",
-      "ofTarget": "de un objetivo de {{amount}}",
-      "byCategory": "Por categoría",
-      "openBudget": "Abrir el presupuesto completo"
+      "noPlacesMessage": "Añade un destino y sus lugares aparecerán aquí."
     }
   },
   "scenarios": {
@@ -1171,5 +1173,12 @@
     "message": "La dirección no existe o ha cambiado. Revisa el enlace o vuelve al inicio.",
     "home": "Ir al inicio",
     "signIn": "Ir a iniciar sesión"
+  },
+  "mapPage": {
+    "noTrip": {
+      "title": "No hay ningún viaje que mostrar",
+      "message": "Elige un viaje y aquí verás su mapa, día a día.",
+      "action": "Elegir un viaje"
+    }
   }
 }

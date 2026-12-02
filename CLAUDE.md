@@ -27,9 +27,12 @@
     - tables shown as cards;
     - the main action (`collapse-mobile`) as a floating button above the bottom bar, secondary actions on the title line;
     - `text-size-adjust: 100%`, and no font size based on the window size.
-    - bottom bar with Scenarios; Settings in the profile menu (avatar);
-    - Trip Studio: tabs Itinerary · Map · Budget (`?tab=`), day strip, compact scenario picker, no dragging or resizing;
-    - calendar: Agenda (default) and Month only, no map, no dragging.
+    - desktop is for planning, phones for using the trip during it;
+    - bottom bar: Home · Map · Calendar · Budget · avatar (opens Settings, where signing out is); My trips, Trip Studio and Scenarios are reached from Home (featured trip, ⋯ menu of each card, "See all");
+    - Home: a "Today" card on top while the current trip is under way (today's plans and the next one, opening the calendar on today);
+    - Map page (`/map`): day strip and the day's map with the same framing as Trip Studio (`StudioState`), a card with Edit on marker tap;
+    - Trip Studio: planning only (Daily agenda, Route & stays with compact destination cards), no map or budget tabs, day strip, compact scenario picker, no dragging or resizing;
+    - calendar: Agenda (default) and Month only, no map, no dragging; sideways swipes change the day or month (`SwipeDirective`, passive listeners, not on the day strip).
   - Time zones show as GMT±N in every language (`zoneShortName`).
   - Maps and place search: Stadia Maps (`map/map-provider.ts`; frontend/README.md "Maps", docs/deployment.md "Maps and place search"):
     - Alidade Smooth raster tiles with the Stadia, OpenMapTiles and OpenStreetMap attribution; autocomplete with the existing pause, 3-character minimum, cache and one request at a time; the offline cities stay as the fallback;

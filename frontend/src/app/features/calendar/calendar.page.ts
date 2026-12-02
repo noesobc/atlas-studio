@@ -17,6 +17,7 @@ import { initialQueryParams, syncQueryParams } from '../../shared/query-state';
 import { DaySegment, layoutDay, offsetToTime, PositionedEvent } from './calendar-layout';
 import { Viewport } from '../../core/viewport';
 import { DayStripComponent, StripDay } from '../../shared/day-strip.component';
+import { SwipeDirective } from '../../shared/swipe.directive';
 
 /** `agenda` is the phone view (one day as a list); phones offer only it and `month`. */
 type View = 'day' | 'three' | 'week' | 'month' | 'agenda';
@@ -37,7 +38,7 @@ const WEEK_COLUMN_MIN = 120;
 
 @Component({
   selector: 'app-calendar-page',
-  imports: [TimePipe, TranslocoPipe, PluralPipe, IconComponent, MoneyPipe, DayPipe, RangePipe, TripMapComponent, CdkDropListGroup, CdkDropList, CdkDrag, CdkScrollable, ResizeHandleDirective, DayStripComponent],
+  imports: [TimePipe, TranslocoPipe, PluralPipe, IconComponent, MoneyPipe, DayPipe, RangePipe, TripMapComponent, CdkDropListGroup, CdkDropList, CdkDrag, CdkScrollable, ResizeHandleDirective, DayStripComponent, SwipeDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./calendar.page.scss', './calendar-mobile.scss'],
   templateUrl: './calendar.page.html',
@@ -326,13 +327,37 @@ export class CalendarPage {
   protected readonly dayConflicts = computed(() => this.store.conflicts().filter((c) => c.date === this.selectedDate()));
 
   protected setMobileView(view: View): void {
+    this.swipeFrom.set('none');
     this.viewChosen = true;
     this.view.set(view);
     if (view === 'month') this.anchor.set(this.selectedDate());
   }
 
+  /** Which side the new day or month slides in from after a swipe (phones). */
+  protected readonly swipeFrom = signal<'right' | 'left' | 'none'>('none');
+
+  /**
+   * Phones: a swipe to the left shows the next day of the trip (agenda) or the
+   * next month; to the right, the previous one. The agenda stops at the trip's
+   * first and last days.
+   */
+  protected swipe(step: 1 | -1): void {
+    if (this.shownView() === 'month') {
+      this.swipeFrom.set(step > 0 ? 'right' : 'left');
+      this.shift(step);
+      return;
+    }
+    const days = this.stripDays();
+    const index = days.findIndex((d) => d.date === this.selectedDate());
+    const next = index < 0 ? (step > 0 ? 0 : days.length - 1) : index + step;
+    if (!days[next]) return;
+    this.swipeFrom.set(step > 0 ? 'right' : 'left');
+    this.selectedDate.set(days[next].date);
+  }
+
   /** Month (phones): a day opens its agenda. */
   protected openAgenda(date: ISODate): void {
+    this.swipeFrom.set('none');
     this.selectedDate.set(date);
     this.view.set('agenda');
   }

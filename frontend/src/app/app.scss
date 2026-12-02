@@ -329,7 +329,7 @@
   }
 }
 
-// Phone-only parts of the bottom bar (the profile button and its menu).
+// Phone-only entries of the bottom bar (the map and the avatar).
 .mobile-only {
   display: none;
 }
@@ -482,8 +482,8 @@
     width: 100%;
     overflow: visible;
   }
-  // Up to seven entries (Home, My trips, the trip's four sections, profile)
-  // share the width, each at least 44 px.
+  // Five entries (Home, Map, Calendar, Budget, the avatar) share the width,
+  // each at least 44 px.
   .main-nav {
     gap: 2px;
   }
@@ -503,43 +503,16 @@
       bottom: 3px;
     }
   }
-  .nav-profile {
-    position: relative;
-    flex: 1 1 0;
-    max-width: 64px;
-    justify-content: center;
+  // The avatar opens Settings.
+  .app-shell .profile-button {
+    padding: 7px 0;
 
-    .profile-button {
-      width: 100%;
-      padding: 7px 0;
-      max-width: none;
-    }
     .mini-avatar {
       width: 30px;
       height: 30px;
     }
-  }
-  .profile-menu {
-    position: absolute;
-    left: auto;
-    right: 0;
-    bottom: calc(100% + 12px);
-    min-width: 220px;
-
-    .menu-user {
-      display: grid;
-      gap: 2px;
-      margin: 0;
-      padding: 8px 9px 10px;
-      border-bottom: 1px solid var(--line);
-      margin-bottom: 4px;
-      font-size: 13px;
-
-      span {
-        font-size: 12px;
-        color: var(--muted);
-        overflow-wrap: anywhere;
-      }
+    &.active .mini-avatar {
+      box-shadow: 0 0 0 2px var(--teal);
     }
   }
   .app-shell {

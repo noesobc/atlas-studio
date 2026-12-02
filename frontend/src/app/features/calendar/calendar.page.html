@@ -17,97 +17,110 @@
     </div>
     @if (shownView() === 'month') {
       <div class="month-nav">
-        <button type="button" class="icon-button" (click)="shift(-1)" [attr.aria-label]="'calendar.previous' | transloco"><app-icon name="chevron-left" /></button>
+        <button type="button" class="icon-button" (click)="swipe(-1)" [attr.aria-label]="'calendar.previous' | transloco"><app-icon name="chevron-left" /></button>
         <strong>{{ navLabel() }}</strong>
-        <button type="button" class="icon-button" (click)="shift(1)" [attr.aria-label]="'calendar.next' | transloco"><app-icon name="chevron" /></button>
+        <button type="button" class="icon-button" (click)="swipe(1)" [attr.aria-label]="'calendar.next' | transloco"><app-icon name="chevron" /></button>
       </div>
     }
   </div>
 
   @if (shownView() === 'agenda') {
-    <app-day-strip [days]="stripDays()" [selected]="selectedDate()" (pick)="selectedDate.set($event)" />
-    <h2 class="agenda-day">
-      {{ selectedDate() | day: 'long' }}
-      @if (selectedDayNumber() > 0 && selectedDayNumber() <= stripDays().length) {
-        <small>{{ 'studio.dayNumber' | transloco: { n: selectedDayNumber() } }}{{ stripDays()[selectedDayNumber() - 1]?.place ? ' · ' + stripDays()[selectedDayNumber() - 1].place : '' }}</small>
-      }
-    </h2>
+    <app-day-strip [days]="stripDays()" [selected]="selectedDate()" (pick)="swipeFrom.set('none'); selectedDate.set($event)" />
+    <!-- A sideways swipe moves to the next or previous day (vertical scrolling is untouched). -->
+    <div class="swipe-area" appSwipe (swipeLeft)="swipe(1)" (swipeRight)="swipe(-1)">
+      @for (date of [selectedDate()]; track date) {
+        <div class="swipe-page" [class]="'from-' + swipeFrom()">
+          <h2 class="agenda-day">
+            {{ selectedDate() | day: 'long' }}
+            @if (selectedDayNumber() > 0 && selectedDayNumber() <= stripDays().length) {
+              <small>{{ 'studio.dayNumber' | transloco: { n: selectedDayNumber() } }}{{ stripDays()[selectedDayNumber() - 1]?.place ? ' · ' + stripDays()[selectedDayNumber() - 1].place : '' }}</small>
+            }
+          </h2>
 
-    @for (c of dayConflicts(); track c.first.id + c.second.id) {
-      <div class="conflict-notice mobile" role="note">
-        <app-icon name="warning" />
-        <div>
-          <strong>{{ 'calendar.conflict.title' | transloco: { date: (c.date | day: 'sentence') } }}</strong>
-          <span>{{ 'calendar.conflict.message' | transloco: { first: c.first.title, end: (c.first.endTime | time), second: c.second.title, start: (c.second.startTime | time) } }}</span>
-        </div>
-        <span class="conflict-actions">
-          @if (stayEventOf(c.first) ?? stayEventOf(c.second); as se) {
-            <button type="button" (click)="planner.editStay({ stay: se.stay })">{{ (se.moment === 'in' ? 'calendar.conflict.changeCheckIn' : 'calendar.conflict.changeCheckOut') | transloco }}</button>
+          @for (c of dayConflicts(); track c.first.id + c.second.id) {
+            <div class="conflict-notice mobile" role="note">
+              <app-icon name="warning" />
+              <div>
+                <strong>{{ 'calendar.conflict.title' | transloco: { date: (c.date | day: 'sentence') } }}</strong>
+                <span>{{ 'calendar.conflict.message' | transloco: { first: c.first.title, end: (c.first.endTime | time), second: c.second.title, start: (c.second.startTime | time) } }}</span>
+              </div>
+              <span class="conflict-actions">
+                @if (stayEventOf(c.first) ?? stayEventOf(c.second); as se) {
+                  <button type="button" (click)="planner.editStay({ stay: se.stay })">{{ (se.moment === 'in' ? 'calendar.conflict.changeCheckIn' : 'calendar.conflict.changeCheckOut') | transloco }}</button>
+                }
+                <button type="button" (click)="store.resolveConflicts(c.date)">{{ 'calendar.conflict.resolve' | transloco }}</button>
+              </span>
+            </div>
           }
-          <button type="button" (click)="store.resolveConflicts(c.date)">{{ 'calendar.conflict.resolve' | transloco }}</button>
-        </span>
-      </div>
-    }
 
-    <ul class="agenda-list">
-      @for (row of agendaRows(); track row.item.id) {
-        <li>
-          <button type="button" class="agenda-row" [class]="row.stay ? 'ev-stay' : eventClass(row.item)" [class.conflict]="row.conflict" (click)="openRow(row)">
-            <span class="agenda-time">{{ row.time ? (row.time | time) : '—' }}</span>
-            <span class="agenda-copy">
-              <strong><app-icon [name]="row.stay ? 'hotel' : icon(row.item)" />{{ row.item.title }}</strong>
-              <span>
-                @switch (row.part) {
-                  @case ('departure') { {{ 'calendar.segment.departure' | transloco: { time: (row.item.startTime | time), date: (row.item.endDate | day: 'short') } }} }
-                  @case ('arrival') { {{ 'calendar.segment.arrival' | transloco: { time: (row.item.endTime | time), date: (row.item.date | day: 'short') } }} }
-                  @case ('through') { {{ 'calendar.segment.through' | transloco }} }
-                  @default { {{ timeLabel(row.item) }}{{ row.item.location && !row.stay ? ' · ' + row.item.location.name : '' }} }
-                }
-              </span>
-              @if (row.conflict) {
-                <em class="conflict-badge"><app-icon name="warning" /> {{ 'calendar.conflict.badge' | transloco }}</em>
-              }
-            </span>
-            <app-icon name="chevron" class="agenda-go" />
-          </button>
-        </li>
-      } @empty {
-        <li class="empty-state agenda-empty">
-          <strong>{{ 'calendar.agenda.empty' | transloco }}</strong>
-          {{ 'calendar.agenda.emptyMessage' | transloco }}
-        </li>
+          <ul class="agenda-list">
+            @for (row of agendaRows(); track row.item.id) {
+              <li>
+                <button type="button" class="agenda-row" [class]="row.stay ? 'ev-stay' : eventClass(row.item)" [class.conflict]="row.conflict" (click)="openRow(row)">
+                  <span class="agenda-time">{{ row.time ? (row.time | time) : '—' }}</span>
+                  <span class="agenda-copy">
+                    <strong><app-icon [name]="row.stay ? 'hotel' : icon(row.item)" />{{ row.item.title }}</strong>
+                    <span>
+                      @switch (row.part) {
+                        @case ('departure') { {{ 'calendar.segment.departure' | transloco: { time: (row.item.startTime | time), date: (row.item.endDate | day: 'short') } }} }
+                        @case ('arrival') { {{ 'calendar.segment.arrival' | transloco: { time: (row.item.endTime | time), date: (row.item.date | day: 'short') } }} }
+                        @case ('through') { {{ 'calendar.segment.through' | transloco }} }
+                        @default { {{ timeLabel(row.item) }}{{ row.item.location && !row.stay ? ' · ' + row.item.location.name : '' }} }
+                      }
+                    </span>
+                    @if (row.conflict) {
+                      <em class="conflict-badge"><app-icon name="warning" /> {{ 'calendar.conflict.badge' | transloco }}</em>
+                    }
+                  </span>
+                  <app-icon name="chevron" class="agenda-go" />
+                </button>
+              </li>
+            } @empty {
+              <li class="empty-state agenda-empty">
+                <strong>{{ 'calendar.agenda.empty' | transloco }}</strong>
+                {{ 'calendar.agenda.emptyMessage' | transloco }}
+              </li>
+            }
+          </ul>
+        </div>
       }
-    </ul>
+    </div>
   } @else {
-    <div class="mobile-month">
-      <div class="mobile-month-row">
-        @for (d of weekdays(); track d) {
-          <span class="mobile-weekday" aria-hidden="true">{{ d }}</span>
-        }
-      </div>
-      @for (week of monthWeeks(); track week[0].date) {
-        <div class="mobile-month-row">
-          @for (cell of week; track cell.date) {
-            <button
-              type="button"
-              class="mobile-day"
-              [class.outside]="cell.outside"
-              [class.trip-range]="cell.inTrip"
-              [class.selected]="cell.date === selectedDate()"
-              [class.is-today]="cell.isToday"
-              [attr.aria-label]="('calendar.openDay' | transloco: { date: (cell.date | day: 'sentence') }) + ' · ' + (cell.items.length + cell.more | plural: 'plan')"
-              (click)="openAgenda(cell.date)"
-            >
-              <span class="mobile-day-num">{{ cell.day }}</span>
-              <span class="mobile-dots" aria-hidden="true">
-                @for (item of cell.items; track item.id) {
-                  <i [class]="'mini-' + item.type"></i>
-                }
-                @if (cell.more) {
-                  <b>+{{ cell.more }}</b>
-                }
-              </span>
-            </button>
+    <!-- A sideways swipe moves to the next or previous month. -->
+    <div class="swipe-area" appSwipe (swipeLeft)="swipe(1)" (swipeRight)="swipe(-1)">
+      @for (month of [anchor().slice(0, 7)]; track month) {
+        <div class="mobile-month swipe-page" [class]="'from-' + swipeFrom()">
+          <div class="mobile-month-row">
+            @for (d of weekdays(); track d) {
+              <span class="mobile-weekday" aria-hidden="true">{{ d }}</span>
+            }
+          </div>
+          @for (week of monthWeeks(); track week[0].date) {
+            <div class="mobile-month-row">
+              @for (cell of week; track cell.date) {
+                <button
+                  type="button"
+                  class="mobile-day"
+                  [class.outside]="cell.outside"
+                  [class.trip-range]="cell.inTrip"
+                  [class.selected]="cell.date === selectedDate()"
+                  [class.is-today]="cell.isToday"
+                  [attr.aria-label]="('calendar.openDay' | transloco: { date: (cell.date | day: 'sentence') }) + ' · ' + (cell.items.length + cell.more | plural: 'plan')"
+                  (click)="openAgenda(cell.date)"
+                >
+                  <span class="mobile-day-num">{{ cell.day }}</span>
+                  <span class="mobile-dots" aria-hidden="true">
+                    @for (item of cell.items; track item.id) {
+                      <i [class]="'mini-' + item.type"></i>
+                    }
+                    @if (cell.more) {
+                      <!-- Drawn by CSS: the button's name already counts the plans. -->
+                      <b [attr.data-more]="'+' + cell.more"></b>
+                    }
+                  </span>
+                </button>
+              }
+            </div>
           }
         </div>
       }

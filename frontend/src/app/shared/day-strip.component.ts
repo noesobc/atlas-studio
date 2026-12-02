@@ -65,7 +65,9 @@ export class DayStripComponent {
   private readonly strip = viewChild.required<ElementRef<HTMLElement>>('strip');
 
   constructor() {
-    // Keep the chosen day in view, centred when the strip scrolls.
+    // Keep the chosen day in view, centred when the strip scrolls. It follows a new choice
+    // (a tap, a swipe over the agenda) smoothly; the first placement is instant.
+    let placed = false;
     afterRenderEffect(() => {
       const date = this.selected();
       const strip = this.strip().nativeElement;
@@ -73,7 +75,9 @@ export class DayStripComponent {
       const button = strip.children[index] as HTMLElement | undefined;
       if (!button) return;
       const left = button.offsetLeft - (strip.clientWidth - button.offsetWidth) / 2;
-      strip.scrollTo({ left: Math.max(0, left), behavior: 'instant' });
+      const smooth = placed && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      placed = true;
+      strip.scrollTo({ left: Math.max(0, left), behavior: smooth ? 'smooth' : 'instant' });
     });
   }
 

@@ -13,10 +13,12 @@ import { SkeletonComponent } from '../../shared/states/skeleton.component';
 import { AtlasStore } from '../../state/atlas.store';
 import { TripActions } from '../trips/trip-actions.service';
 import { TripCardComponent } from '../trips/trip-card.component';
+import { Viewport } from '../../core/viewport';
+import { TodayCardComponent } from './today-card.component';
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [TranslocoPipe, PluralPipe, RouterLink, IconComponent, MoneyPipe, RangePipe, TripCardComponent, TripMapComponent, SkeletonComponent, LoadErrorComponent],
+  imports: [TranslocoPipe, PluralPipe, RouterLink, IconComponent, MoneyPipe, RangePipe, TripCardComponent, TripMapComponent, SkeletonComponent, LoadErrorComponent, TodayCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard.page.html',
   styleUrl: './dashboard.page.scss',
@@ -27,6 +29,8 @@ export class DashboardPage {
   protected readonly actions = inject(TripActions);
   protected readonly statusLabels = STATUS_LABELS;
   protected readonly newTask = signal('');
+  /** Phones: Home is where a trip is used from (today's card, links to its sections). */
+  protected readonly mobile = inject(Viewport).mobile;
 
   /** Hero trip: the one being planned right now, or else the next upcoming one. */
   protected readonly next = computed(() => {

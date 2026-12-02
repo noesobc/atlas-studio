@@ -203,6 +203,7 @@
       "main": "Main",
       "home": "Home",
       "trips": "My trips",
+      "map": "Map",
       "currentTrip": "Current trip",
       "studio": "Trip Studio",
       "scenarios": "Scenarios",
@@ -563,7 +564,14 @@
       "title": "No upcoming trips yet",
       "message": "Create your first trip and start comparing plans, routes and budgets."
     },
-    "seeAll": "See all"
+    "seeAll": "See all",
+    "today": {
+      "title": "Today",
+      "nothing": "Nothing planned for today.",
+      "next": "Next",
+      "more": "+{{n}} more",
+      "tomorrow": "Tomorrow"
+    }
   },
   "trips": {
     "title": "All your trips",
@@ -666,6 +674,9 @@
       "title": "No trips match",
       "message": "Try another status or search term.",
       "clear": "Clear filters"
+    },
+    "card": {
+      "optionsFor": "Options for {{name}}"
     }
   },
   "studio": {
@@ -814,17 +825,8 @@
     "mobile": {
       "scenario": "Scenario",
       "allScenarios": "All scenarios",
-      "sections": "Trip Studio sections",
-      "tabs": {
-        "itinerary": "Itinerary",
-        "map": "Map",
-        "budget": "Budget"
-      },
       "noPlaces": "No places on the map yet",
-      "noPlacesMessage": "Add a destination and its places will show up here.",
-      "ofTarget": "of a {{amount}} target",
-      "byCategory": "By category",
-      "openBudget": "Open the full budget"
+      "noPlacesMessage": "Add a destination and its places will show up here."
     }
   },
   "scenarios": {
@@ -1171,5 +1173,12 @@
     "message": "The address doesn't exist or has moved. Check the link or go back to the start.",
     "home": "Go to home",
     "signIn": "Go to sign in"
+  },
+  "mapPage": {
+    "noTrip": {
+      "title": "No trip to show",
+      "message": "Choose a trip and its map, day by day, will show up here.",
+      "action": "Choose a trip"
+    }
   }
 }

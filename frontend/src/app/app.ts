@@ -1,8 +1,6 @@
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { filter, map } from 'rxjs';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
 import { t } from './core/i18n/locale';
 import { AccountActions } from './features/account/account-actions.service';
@@ -37,24 +35,12 @@ export class App {
   protected readonly query = signal('');
   protected readonly searchOpen = signal(false);
   protected readonly userMenu = signal(false);
-  /** Phones: the profile menu at the end of the bottom bar. */
-  protected readonly profileMenu = signal(false);
   protected readonly auth = inject(AuthService);
   protected readonly account = inject(AccountActions);
   protected readonly initialsOf = initials;
 
-  /** Settings has no tab of its own on phones: the profile button shows it is open. */
-  protected readonly onSettings = toSignal(
-    this.router.events.pipe(
-      filter((e) => e instanceof NavigationEnd),
-      map(() => this.router.url.startsWith('/settings')),
-    ),
-    { initialValue: this.router.url.startsWith('/settings') },
-  );
-
   protected goTo(path: string): void {
     this.userMenu.set(false);
-    this.profileMenu.set(false);
     void this.router.navigateByUrl(path);
   }
   protected readonly highlighted = signal(0);
@@ -66,11 +52,12 @@ export class App {
     const trip = this.trip();
     if (!trip) return [];
     const base = ['/trips', trip.id];
+    // Planning sections leave the bottom bar on phones (reached from Home instead).
     return [
-      { key: 'studio', icon: 'map' as IconName, link: [...base, 'studio'] },
-      { key: 'scenarios', icon: 'layers' as IconName, link: [...base, 'scenarios'] },
-      { key: 'calendar', icon: 'calendar' as IconName, link: [...base, 'calendar'] },
-      { key: 'budget', icon: 'wallet' as IconName, link: [...base, 'budget'] },
+      { key: 'studio', icon: 'map' as IconName, link: [...base, 'studio'], planning: true },
+      { key: 'scenarios', icon: 'layers' as IconName, link: [...base, 'scenarios'], planning: true },
+      { key: 'calendar', icon: 'calendar' as IconName, link: [...base, 'calendar'], planning: false },
+      { key: 'budget', icon: 'wallet' as IconName, link: [...base, 'budget'], planning: false },
     ];
   });
 
