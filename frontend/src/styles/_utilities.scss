@@ -156,7 +156,9 @@
 
 .page {
   padding: 24px 28px 28px;
-  animation: pageIn 0.24s ease both;
+  // backwards, not both: a transform kept after the animation would make the page
+  // the containing block of the fixed action button.
+  animation: pageIn 0.24s ease backwards;
 }
 
 .page-head {
@@ -667,6 +669,39 @@ body.is-resizing {
     gap: 12px;
     margin-bottom: 16px;
   }
+  // The heading as a grid: the eyebrow on its own line, then the title with
+  // any secondary actions on its right, then the subtitle at full width. The
+  // main action is the floating button below. (Trip Studio keeps its own.)
+  .page-head:not(.trip-heading) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 12px;
+
+    > div:first-child {
+      display: contents;
+    }
+    .eyebrow {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      justify-self: start;
+      max-width: 100%;
+    }
+    .page-title {
+      grid-column: 1;
+      grid-row: 2;
+      min-width: 0;
+    }
+    .page-subtitle {
+      grid-column: 1 / -1;
+      grid-row: 3;
+    }
+    > .heading-actions {
+      grid-column: 2;
+      grid-row: 2;
+      flex-wrap: nowrap;
+    }
+  }
   .primary-button,
   .secondary-button,
   .danger-button,
@@ -698,11 +733,32 @@ body.is-resizing {
   textarea {
     font-size: 16px !important;
   }
-  .page-head .primary-button.collapse-mobile {
-    width: 44px;
-    padding: 0;
-    font-size: 0;
+  // A page's main action ("+") is a round floating button at the bottom right,
+  // above the bottom bar, in the same place on every page. Its label stays as
+  // the accessible name; gap 0 keeps the icon centred.
+  .primary-button.collapse-mobile {
+    position: fixed;
+    z-index: 40;
+    right: var(--page-gutter);
+    bottom: calc(var(--bottom-bar, 0px) + 16px);
+    width: 56px;
+    height: 56px;
     min-width: 0;
+    padding: 0;
+    gap: 0;
+    font-size: 0;
+    border-radius: 50%;
+    box-shadow: 0 8px 22px #0e23334d;
+
+    .icon {
+      width: 24px;
+      height: 24px;
+    }
+  }
+  // Pages with that button keep room for it after their last content.
+  .page:has(.collapse-mobile),
+  .dashboard:has(.collapse-mobile) {
+    padding-bottom: calc(24px + 72px);
   }
   .form-row.three {
     grid-template-columns: 1fr 1fr;

@@ -309,9 +309,10 @@
 .calendar-legend {
   min-height: 32px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
-  padding: 0 14px 0 60px;
+  gap: 4px 14px;
+  padding: 6px 14px 6px 60px;
   border-bottom: 1px solid var(--line);
   font-size: 11px;
   color: var(--muted);
@@ -329,9 +330,11 @@
     height: 8px;
     border-radius: 2px;
   }
+  // The hint takes its own line at full width.
   small {
-    margin-left: auto;
+    flex: 1 0 100%;
     font-size: 11px;
+    line-height: 1.4;
   }
 }
 
@@ -770,14 +773,31 @@
   .calendar-toolbar {
     padding: 0 8px;
   }
+  // Its actions get a row of their own: next to the tabs they would run off the edge.
+  .calendar-toolbar-actions {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    padding-bottom: 8px;
+  }
   .view-tabs button {
     padding: 7px 8px;
   }
   .calendar-layout {
     min-height: 300px;
   }
-  .calendar-legend small {
-    display: none;
+  .calendar-legend {
+    padding: 6px 12px;
+    gap: 4px 12px;
+
+    small {
+      display: none;
+    }
+  }
+  // Room for the floating "+" button under the calendar.
+  .calendar-page.page {
+    padding-bottom: 88px;
   }
   .calendar-empty {
   display: flex;

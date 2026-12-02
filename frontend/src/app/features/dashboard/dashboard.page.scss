@@ -1,6 +1,8 @@
 .dashboard {
   padding: 36px 5vw 46px;
-  animation: pageIn 0.24s ease both;
+  // backwards, not both: a transform kept after the animation would make the page
+  // the containing block of the fixed action button.
+  animation: pageIn 0.24s ease backwards;
 }
 
 .dashboard-head {
@@ -467,10 +469,11 @@
 // under half the screen, and touch targets of 44 px.
 @media (max-width: 760px) {
   .dashboard {
-    padding: 18px var(--page-gutter) 24px;
+    // The bottom leaves room for the floating "Create trip" button.
+    padding: 18px var(--page-gutter) 96px;
   }
   .dashboard-head {
-    margin-bottom: var(--card-gap);
+    margin-bottom: 0;
   }
   .hero-trip {
     height: clamp(230px, 40svh, 290px);

@@ -18,6 +18,12 @@ body {
 
 :root {
   color-scheme: light;
+  // Text keeps the sizes set here. Without this, mobile browsers enlarge text
+  // in wide blocks (Chrome's text autosizing) and recalculate it when the
+  // address bar shows or hides, so text changes size while scrolling.
+  -webkit-text-size-adjust: 100%;
+  -moz-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
