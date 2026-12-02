@@ -114,8 +114,12 @@ export class TripMapComponent {
         fadeAnimation: !this.reducedMotion(),
         markerZoomAnimation: !this.reducedMotion(),
       }).setView([41.9, 12.5], 5);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      // OpenStreetMap's tile usage policy (operations.osmfoundation.org/policies/tiles): one host (the
+      // a/b/c subdomains are deprecated), a Referer identifying the app (sent as its origin only, whatever
+      // the page's own policy), visible attribution, and no prefetching beyond what Leaflet shows.
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 18,
+        referrerPolicy: 'strict-origin-when-cross-origin',
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       }).addTo(this.map);
       if (!preview) L.control.zoom({ position: 'topright', zoomInTitle: 'Acercar', zoomOutTitle: 'Alejar' }).addTo(this.map);

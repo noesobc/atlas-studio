@@ -34,8 +34,12 @@ Details: [backend/README.md](../backend/README.md#authentication).
 ### HTTP security headers
 
 - **Helmet** (`backend/src/app.setup.ts`) sends its headers on every response:
-  - `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options`, `Referrer-Policy: no-referrer` and the `Cross-Origin-*` policies;
+  - `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options`, `Referrer-Policy` and the `Cross-Origin-*` policies;
   - it also removes `X-Powered-By`.
+- **Referrer-Policy.**
+  - The API and Swagger use `no-referrer`.
+  - The app's pages use `strict-origin-when-cross-origin`. OpenStreetMap's tile and Nominatim servers require a `Referer` from web apps and answer "403 Access blocked" without one. Other sites only receive the app's origin (`https://<service>.onrender.com/`), never its paths (trip ids) or query strings.
+  - Leaflet sets the same policy on the map tiles.
 - **Content Security Policy.**
   - API responses are JSON only, so their policy allows nothing to load or frame them: `default-src 'none'; frame-ancestors 'none'`.
   - Swagger UI (development only) gets Helmet's default policy, which lets it load its own scripts, styles and images.
@@ -43,7 +47,7 @@ Details: [backend/README.md](../backend/README.md#authentication).
     - scripts: its own files, plus the index page's inline stylesheet loader, allowed by its SHA-256 hash, computed when the API starts (no `'unsafe-inline'` for scripts);
     - styles: its own and inline ones (Angular adds component styles in `<style>` elements);
     - fonts: Google Fonts;
-    - images: data URLs, blobs and OpenStreetMap tiles;
+    - images: data URLs, blobs and OpenStreetMap tiles (`tile.openstreetmap.org`);
     - connections: the API and Nominatim (place search);
     - `frame-ancestors 'none'`.
 

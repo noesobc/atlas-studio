@@ -73,6 +73,31 @@ Paste it into `JWT_SECRET` in Render, and keep no other copy. Changing it later 
 - **Resources.** 0.1 CPU and 512 MB of memory: enough for a personal planner, not for heavy use.
 - **Neon sleeps too.** On Neon's free plan the database compute also suspends when idle, and wakes up on the first query in about a second.
 
+## Map tiles and place search (OpenStreetMap)
+
+The map loads its tiles from OpenStreetMap's servers, and place search uses Nominatim. Both are run by volunteers, with usage policies ([tiles](https://operations.osmfoundation.org/policies/tiles/), [Nominatim](https://operations.osmfoundation.org/policies/nominatim/)), and requests that break them get "403 Access blocked".
+
+### What the app does
+
+- **Referer.** The pages send `Referrer-Policy: strict-origin-when-cross-origin`, and the tiles declare the same policy, so tile and Nominatim requests carry the app's origin (`https://<service>.onrender.com/`). Under Helmet's default `no-referrer` they carried nothing, which is what OSM blocks.
+- **One tile host.** Tiles come from `tile.openstreetmap.org`; the `a/b/c` subdomains are deprecated.
+- **Attribution.** Full maps show "© OpenStreetMap" linked to its copyright page. The small previews (trip cards, Home) show "© OpenStreetMap" on the map.
+- **No bulk downloads.** Leaflet only loads the tiles in view, up to zoom 18. There is no prefetching or offline download, and the browser caches tiles as the server allows.
+- **Searches.** The app searches after a 450 ms pause, from 3 letters, with at most one request in flight and results cached for the session.
+
+### What could still get it blocked
+
+- **Search as you type.** Nominatim's policy forbids client-side autocomplete. The place search sends one query per pause in typing, which is close to that.
+  - With real traffic, Nominatim may throttle or block it.
+  - Safer options: search on Enter or with a button, or use a geocoder that allows autocomplete (Photon, or a commercial one with a key).
+- **Volume.** OpenStreetMap's tile servers are meant for light use. If the app grows, switch to a tile provider with an API key, such as MapTiler, Stadia Maps or Thunderforest. Their free tiers suit a small app.
+- **The Capacitor app.** Inside the native app, requests come from a WebView, not from the website:
+  - **Android:** the app's origin is `https://localhost`, so the `Referer` is `https://localhost/`. That does not identify the app, and OSM may refuse it.
+  - **iOS:** the origin is `capacitor://localhost`. The WebView may send no `Referer` at all for that scheme, which is exactly what gets blocked.
+  - **User-Agent:** OSM asks apps to identify themselves with a User-Agent that names them. A WebView sends a browser's. Capacitor's `appendUserAgent` can add the app's name, but that does not fix the `Referer`.
+
+  Plan the native app with a tile provider whose API key is restricted to the app, or with tiles served through the API, which would send a proper User-Agent and cache them, within OSM's limits. The same goes for place search.
+
 ## Running the production build locally
 
 To try exactly what Render runs, with `NODE_ENV=production` and the Neon strings in the environment:
