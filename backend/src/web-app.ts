@@ -68,7 +68,8 @@ export function webAppDirectives(web: WebApp): Record<string, string[]> {
     scriptSrc: ["'self'", ...web.scriptHashes],
     styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
     fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-    imgSrc: ["'self'", 'data:', 'blob:', 'https://*.tile.openstreetmap.org'],
+    // OpenStreetMap's tile server; its a/b/c subdomains are deprecated.
+    imgSrc: ["'self'", 'data:', 'blob:', 'https://tile.openstreetmap.org'],
     connectSrc: ["'self'", 'https://nominatim.openstreetmap.org'],
     objectSrc: ["'none'"],
     baseUri: ["'self'"],

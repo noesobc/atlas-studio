@@ -34,13 +34,24 @@ export function configureApp(app: NestExpressApplication, config: AppConfig): vo
  *   its own scripts, styles and images;
  * - the app's pages (when the built frontend is served) get a policy for what
  *   the app loads: see webAppDirectives.
+ *
+ * Referrer-Policy: `no-referrer` (Helmet's default) for the API and Swagger.
+ * The app's pages use `strict-origin-when-cross-origin`: OpenStreetMap's tile
+ * and Nominatim servers require a Referer from web apps and block requests
+ * without one ("Access blocked"). Other sites only see the app's origin, never
+ * its paths (trip ids) or query strings.
  */
 function useSecurityHeaders(app: NestExpressApplication, withDocs: boolean, web: WebApp | null): void {
   const api = helmet({ contentSecurityPolicy: { useDefaults: false, directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } } });
   const docs = helmet();
   // No upgrade-insecure-requests: the app only loads relative URLs and https hosts (Render serves it over
   // HTTPS), and the directive would break running the production build on http://localhost.
-  const page = web ? helmet({ contentSecurityPolicy: { useDefaults: true, directives: { ...webAppDirectives(web), upgradeInsecureRequests: null } } }) : api;
+  const page = web
+    ? helmet({
+        contentSecurityPolicy: { useDefaults: true, directives: { ...webAppDirectives(web), upgradeInsecureRequests: null } },
+        referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+      })
+    : api;
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (withDocs && req.path.startsWith(`/${DOCS_PATH}`)) return docs(req, res, next);
     return (isApiPath(req.path) ? api : page)(req, res, next);

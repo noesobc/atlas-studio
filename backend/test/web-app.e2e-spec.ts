@@ -31,7 +31,7 @@ describe('web app on the same origin', () => {
   // t.request is rooted at /api; pages and files are fetched from the origin itself.
   const page = async (path: string, method = 'GET') => {
     const res = await fetch(`${await t.app.getUrl()}${path}`, { method });
-    return { status: res.status, type: res.headers.get('content-type') ?? '', cache: res.headers.get('cache-control') ?? '', csp: res.headers.get('content-security-policy') ?? '', body: await res.text() };
+    return { status: res.status, headers: res.headers, type: res.headers.get('content-type') ?? '', cache: res.headers.get('cache-control') ?? '', csp: res.headers.get('content-security-policy') ?? '', body: await res.text() };
   };
 
   it('opens the app at / and at any route of it, so reloading /trips/… works', async () => {
@@ -73,11 +73,24 @@ describe('web app on the same origin', () => {
     const hash = `'sha256-${createHash('sha256').update(LOADER).digest('base64')}'`;
     assert.match(csp, new RegExp(`script-src 'self' ${hash.replace(/[+/]/g, (c) => `\\${c}`)}`), 'the inline loader is allowed by its hash only');
     assert.doesNotMatch(csp, /script-src[^;]*'unsafe-inline'/);
-    for (const source of ['https://fonts.gstatic.com', 'https://*.tile.openstreetmap.org', 'https://nominatim.openstreetmap.org', "frame-ancestors 'none'"]) {
+    for (const source of ['https://fonts.gstatic.com', 'https://tile.openstreetmap.org', 'https://nominatim.openstreetmap.org', "frame-ancestors 'none'"]) {
       assert.ok(csp.includes(source), source);
     }
+    // The tile server is the bare host: the a/b/c subdomains are deprecated (and *.tile… would not match it).
+    assert.doesNotMatch(csp, /\*\.tile\.openstreetmap\.org/);
     assert.doesNotMatch(csp, /upgrade-insecure-requests/);
     assert.equal((await page('/api/health')).csp, "default-src 'none';frame-ancestors 'none'");
+  });
+
+  it('lets the pages send their origin as Referer (OpenStreetMap requires it), and keeps the API at no-referrer', async () => {
+    for (const path of ['/', '/trips/trp_123/studio']) {
+      assert.equal((await page(path)).headers.get('referrer-policy'), 'strict-origin-when-cross-origin', path);
+    }
+    for (const path of ['/api/health', '/api/nothing-here']) {
+      assert.equal((await page(path)).headers.get('referrer-policy'), 'no-referrer', path);
+    }
+    // Files keep the pages' policy (stylesheets may load fonts).
+    assert.equal((await page('/main-TEBVPHDH.js')).headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
   });
 
   it('answers other methods on app routes with 404, not the page', async () => {
