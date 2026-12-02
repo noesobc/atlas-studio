@@ -1,0 +1,217 @@
+@let trip = store.currentTrip()!;
+@if (mobile()) {
+<!-- Phones: one section at a time (itinerary, map, budget) under fixed tabs. -->
+<section class="studio-mobile page" [class.on-map]="state.tab() === 'map'">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow"><span class="status-dot"></span>{{ statusLabels[store.statusOf(trip)] }}</div>
+      <h1 class="page-title">{{ trip.name }}</h1>
+    </div>
+    <div class="heading-actions">
+      <button type="button" class="icon-button" (click)="trips.edit(trip)" [attr.aria-label]="'studio.editTrip' | transloco" [title]="'studio.editTrip' | transloco"><app-icon name="edit" /></button>
+    </div>
+  </div>
+
+  <div class="scenario-picker">
+    <label>
+      <span>{{ 'studio.mobile.scenario' | transloco }}</span>
+      <select [value]="trip.activeScenarioId" (change)="store.setActiveScenario($any($event.target).value)">
+        @for (s of trip.scenarios; track s.id) {
+          <option [value]="s.id" [selected]="s.id === trip.activeScenarioId">{{ s.name }}{{ s.id === trip.primaryScenarioId && trip.scenarios.length > 1 ? ' ★' : '' }}</option>
+        }
+      </select>
+    </label>
+    <a class="icon-button" [routerLink]="['/trips', trip.id, 'scenarios']" [attr.aria-label]="'studio.mobile.allScenarios' | transloco" [title]="'studio.mobile.allScenarios' | transloco"><app-icon name="layers" /></a>
+  </div>
+
+  <div class="studio-tabs" role="tablist" [attr.aria-label]="'studio.mobile.sections' | transloco">
+    @for (tab of tabs; track tab.id) {
+      <button
+        type="button"
+        role="tab"
+        [id]="'studio-tab-' + tab.id"
+        aria-controls="studio-tabpanel"
+        [attr.aria-selected]="state.tab() === tab.id"
+        [attr.tabindex]="state.tab() === tab.id ? 0 : -1"
+        [class.active]="state.tab() === tab.id"
+        (click)="openTab(tab.id)"
+        (keydown.arrowright)="moveTab(1, $event)"
+        (keydown.arrowleft)="moveTab(-1, $event)"
+      >
+        <app-icon [name]="tab.icon" /> {{ 'studio.mobile.tabs.' + tab.id | transloco }}
+      </button>
+    }
+  </div>
+
+  <div class="studio-tabpanel" id="studio-tabpanel" role="tabpanel" [attr.aria-labelledby]="'studio-tab-' + state.tab()">
+    @switch (state.tab()) {
+      @case ('itinerary') {
+        <app-itinerary-panel />
+      }
+      @case ('map') {
+        @if (state.days().length) {
+          <app-day-strip [days]="state.stripDays()" [selected]="state.day()?.date ?? null" (pick)="state.goToDate($event); state.select(null)" />
+        }
+        @if (state.dayFit().length) {
+          <div class="map-frame">
+            <app-trip-map
+              class="mobile-map"
+              [markers]="state.markers()"
+              [route]="state.route()"
+              [links]="state.links()"
+              [fit]="state.dayFit()"
+              [ariaLabel]="'studio.map.label' | transloco: { trip: trip.name }"
+              (markerClick)="onMarker($event)"
+            />
+            @if (selected(); as sel) {
+              <div class="map-card" role="region" [attr.aria-label]="sel.title">
+                <div class="tile" [class]="sel.tile"><app-icon [name]="sel.icon" /></div>
+                <div class="map-card-copy">
+                  <strong>{{ sel.title }}</strong>
+                  <span>{{ sel.detail }}</span>
+                  @if (sel.status && sel.status !== 'estimated') {
+                    <em class="badge" [class]="sel.status">{{ lineLabels[sel.status] }}</em>
+                  }
+                </div>
+                @if (sel.price !== null) {
+                  <b class="map-card-price">{{ sel.price | money: sel.currency }}</b>
+                }
+                <div class="map-card-actions">
+                  <button type="button" class="secondary-button" (click)="editSelected()"><app-icon name="edit" /> {{ 'shared.actions.edit' | transloco }}</button>
+                  <button type="button" class="icon-button plain" (click)="state.select(null)" [attr.aria-label]="'shared.actions.close' | transloco"><app-icon name="close" /></button>
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="empty-state map-empty">
+            <strong>{{ 'studio.mobile.noPlaces' | transloco }}</strong>
+            {{ 'studio.mobile.noPlacesMessage' | transloco }}
+            <button type="button" class="primary-button" (click)="planner.editDestination()"><app-icon name="plus" /> {{ 'studio.route.addDestination' | transloco }}</button>
+          </div>
+        }
+      }
+      @case ('budget') {
+        @if (store.summary(); as s) {
+          <div class="mobile-budget">
+            <article class="card budget-total">
+              <span class="kicker">{{ 'studio.details.estimatedBudget' | transloco: { scenario: store.activeScenario()?.name } }}</span>
+              <strong>{{ s.total | money: trip.currency }}</strong>
+              @if (s.target > 0) {
+                <span class="target-line">{{ 'studio.mobile.ofTarget' | transloco: { amount: (s.target | money: trip.currency) } }}</span>
+                <span class="budget-badge" [class.over]="s.available < 0">{{ (s.available >= 0 ? 'shared.budget.left' : 'shared.budget.over') | transloco: { amount: ((s.available < 0 ? -s.available : s.available) | money: trip.currency) } }}</span>
+              } @else {
+                <span class="budget-badge neutral">{{ 'shared.budget.noTarget' | transloco }}</span>
+              }
+              <div class="budget-bar" role="img" [attr.aria-label]="'studio.details.budgetUsage' | transloco: { percent: (s.usage | pct) }">
+                @for (c of categories; track c) {
+                  <i [class]="'cat-' + c" [style.width.%]="(s.byCategory[c] / (s.target > s.total ? s.target : s.total || 1)) * 100"></i>
+                }
+              </div>
+            </article>
+            <article class="card">
+              <h2 class="kicker">{{ 'studio.mobile.byCategory' | transloco }}</h2>
+              <ul class="category-list">
+                @for (c of categories; track c) {
+                  <li>
+                    <i class="dot" [class]="'cat-' + c"></i>
+                    <span>{{ categoryLabels[c] }}</span>
+                    <b>{{ s.byCategory[c] | money: trip.currency }}</b>
+                    <small>{{ (s.total ? s.byCategory[c] / s.total : 0) | pct }}</small>
+                  </li>
+                }
+              </ul>
+            </article>
+            <a class="secondary-button" [routerLink]="['/trips', trip.id, 'budget']"><app-icon name="wallet" /> {{ 'studio.mobile.openBudget' | transloco }}</a>
+          </div>
+        }
+      }
+    }
+  </div>
+</section>
+} @else {
+<section class="studio page">
+  <div class="page-head trip-heading">
+    <div>
+      <div class="eyebrow"><span class="status-dot"></span>{{ statusLabels[store.statusOf(trip)] }}</div>
+      <h1 class="page-title">{{ trip.name }}</h1>
+      <p class="page-subtitle">{{ trip.startDate | range: trip.endDate }} · {{ state.days().length | plural: 'day' }} · {{ trip.travelers | plural: 'traveler' }}</p>
+    </div>
+    <div class="heading-actions">
+      <div class="view-toggles" role="group" [attr.aria-label]="'studio.panels.label' | transloco">
+        <button
+          class="view-toggle"
+          [class.active]="layout.studioShowLeft()"
+          [attr.aria-pressed]="layout.studioShowLeft()"
+          (click)="layout.studioShowLeft.set(!layout.studioShowLeft())"
+          [title]="'studio.panels.toggleLeft' | transloco"
+        >
+          <app-icon name="route" /> {{ 'studio.panels.left' | transloco }}
+        </button>
+        <button
+          class="view-toggle"
+          [class.active]="layout.studioShowRight()"
+          [attr.aria-pressed]="layout.studioShowRight()"
+          (click)="layout.studioShowRight.set(!layout.studioShowRight())"
+          [title]="'studio.panels.toggleRight' | transloco"
+        >
+          <app-icon name="wallet" /> {{ 'studio.panels.right' | transloco }}
+        </button>
+      </div>
+      <button class="secondary-button" (click)="trips.edit(trip)"><app-icon name="edit" /> {{ 'studio.editTrip' | transloco }}</button>
+      @if (trip.scenarios.length > 1) {
+        @if (isPrimary()) {
+          <button class="secondary-button primary-flag" disabled><app-icon name="star" /> {{ 'scenarios.primaryScenario' | transloco }}</button>
+        } @else {
+          <button class="primary-button" (click)="store.setPrimaryScenario(trip.activeScenarioId)"><app-icon name="star" /> {{ 'scenarios.menu.makePrimary' | transloco }}</button>
+        }
+      }
+    </div>
+  </div>
+
+  <app-scenario-bar [attached]="true" />
+
+  <div
+    class="workspace"
+    #workspace
+    [class.hide-left]="!layout.studioShowLeft()"
+    [class.hide-right]="!layout.studioShowRight()"
+    [style.--left-w.px]="layout.studioLeft()"
+    [style.--right-w.px]="layout.studioRight()"
+  >
+    @if (layout.studioShowLeft()) {
+      <section class="itinerary-panel" [attr.aria-label]="'studio.panels.itinerary' | transloco">
+        <app-itinerary-panel />
+      </section>
+      <div class="handle-left" appResizeHandle [attr.aria-label]="'studio.panels.resizeLeft' | transloco" [valueNow]="layout.studioLeft()" [valueMin]="320" (resized)="resizeLeft($event)" (reset)="layout.studioLeft.set(defaults.studioLeft)"></div>
+    }
+
+    <app-trip-map
+      class="map-panel"
+      [markers]="state.markers()"
+      [route]="state.route()"
+      [links]="state.links()"
+      [fit]="state.fit()"
+      [focus]="state.focus()"
+      [ariaLabel]="'studio.map.label' | transloco: { trip: trip.name }"
+      (markerClick)="state.selectFromMap($event)"
+    >
+      <div class="map-overlay-label">
+        <span>{{ (state.mapMode() === 'full' ? 'studio.map.fullRouteCaps' : 'studio.map.selectedDayCaps') | transloco }}</span>
+        <strong>{{ mapCaption() }}</strong>
+      </div>
+      <div class="map-overlay-toggle">
+        <button [class.active]="state.mapMode() === 'day'" (click)="state.mapMode.set('day')">{{ 'studio.map.selectedDay' | transloco }}</button>
+        <button [class.active]="state.mapMode() === 'full'" (click)="state.mapMode.set('full')">{{ 'studio.map.fullRoute' | transloco }}</button>
+      </div>
+    </app-trip-map>
+
+    @if (layout.studioShowRight()) {
+      <div class="handle-right" appResizeHandle [attr.aria-label]="'studio.panels.resizeRight' | transloco" [valueNow]="layout.studioRight()" [valueMin]="300" (resized)="resizeRight($event)" (reset)="layout.studioRight.set(defaults.studioRight)"></div>
+      <aside class="details-panel" [attr.aria-label]="'studio.panels.details' | transloco">
+        <app-details-panel />
+      </aside>
+    }
+  </div>
+</section>
+}

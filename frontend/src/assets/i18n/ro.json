@@ -498,6 +498,10 @@
         "tripTitle": "Călătoria nu a putut fi încărcată",
         "message": "A apărut o problemă la preluarea datelor. Verifică conexiunea și încearcă din nou."
       }
+    },
+    "dayStrip": {
+      "label": "Zilele călătoriei",
+      "day": "Ziua {{n}}"
     }
   },
   "home": {
@@ -789,6 +793,21 @@
       "elementOptions": "Opțiunile acestui element",
       "compareOptions": "Compară {{options}}",
       "stayOption": "Cazare · {{name}}"
+    },
+    "mobile": {
+      "scenario": "Scenariu",
+      "allScenarios": "Toate scenariile",
+      "sections": "Secțiunile Trip Studio",
+      "tabs": {
+        "itinerary": "Itinerar",
+        "map": "Hartă",
+        "budget": "Buget"
+      },
+      "noPlaces": "Încă nu sunt locuri pe hartă",
+      "noPlacesMessage": "Adaugă o destinație și locurile ei vor apărea aici.",
+      "ofTarget": "dintr-un obiectiv de {{amount}}",
+      "byCategory": "Pe categorii",
+      "openBudget": "Deschide bugetul complet"
     }
   },
   "scenarios": {
@@ -895,12 +914,14 @@
       "day": "Zi",
       "three": "3 zile",
       "week": "Săptămână",
-      "month": "Lună"
+      "month": "Lună",
+      "agenda": "Agendă"
     },
     "heading": {
       "day": "Ziua ta, în detaliu",
       "three": "Următoarele trei zile",
-      "week": "Săptămâna ta, dintr-o privire"
+      "week": "Săptămâna ta, dintr-o privire",
+      "agenda": "Zi de zi"
     },
     "previous": "Înapoi",
     "next": "Înainte",
@@ -940,7 +961,12 @@
     "empty": {
       "title": "Niciun plan cu dată încă",
       "message": "Adaugă zboruri, activități sau mese cu dată și vor apărea aici."
-    }
+    },
+    "agenda": {
+      "empty": "Nimic planificat în această zi",
+      "emptyMessage": "Adaugă un plan cu butonul +."
+    },
+    "addToDay": "Adaugă un plan în această zi"
   },
   "budget": {
     "title": "Bugetul călătoriei",

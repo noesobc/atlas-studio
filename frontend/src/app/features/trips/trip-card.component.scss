@@ -140,7 +140,7 @@
 // Phones. A card with actions keeps its picture on top, the status on the
 // picture's left and the actions on its right, so neither covers the title. A card
 // without actions (home) puts the picture beside the text.
-@media (max-width: 760px) {
+@media (max-width: 767.98px) {
   .trip-card:not(.has-actions) {
     display: grid;
     grid-template-columns: 118px minmax(0, 1fr);

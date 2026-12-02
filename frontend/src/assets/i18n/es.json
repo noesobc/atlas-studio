@@ -498,6 +498,10 @@
         "tripTitle": "No se pudo cargar este viaje",
         "message": "Algo falló al obtener tus datos. Revisa tu conexión y vuelve a intentarlo."
       }
+    },
+    "dayStrip": {
+      "label": "Días del viaje",
+      "day": "Día {{n}}"
     }
   },
   "home": {
@@ -789,6 +793,21 @@
       "elementOptions": "Opciones de este elemento",
       "compareOptions": "Comparar {{options}}",
       "stayOption": "Alojamiento · {{name}}"
+    },
+    "mobile": {
+      "scenario": "Escenario",
+      "allScenarios": "Todos los escenarios",
+      "sections": "Secciones de Trip Studio",
+      "tabs": {
+        "itinerary": "Itinerario",
+        "map": "Mapa",
+        "budget": "Presupuesto"
+      },
+      "noPlaces": "Aún no hay lugares en el mapa",
+      "noPlacesMessage": "Añade un destino y sus lugares aparecerán aquí.",
+      "ofTarget": "de un objetivo de {{amount}}",
+      "byCategory": "Por categoría",
+      "openBudget": "Abrir el presupuesto completo"
     }
   },
   "scenarios": {
@@ -895,12 +914,14 @@
       "day": "Día",
       "three": "3 días",
       "week": "Semana",
-      "month": "Mes"
+      "month": "Mes",
+      "agenda": "Agenda"
     },
     "heading": {
       "day": "Tu día, en detalle",
       "three": "Próximos tres días",
-      "week": "Tu semana, de un vistazo"
+      "week": "Tu semana, de un vistazo",
+      "agenda": "Día a día"
     },
     "previous": "Anterior",
     "next": "Siguiente",
@@ -940,7 +961,12 @@
     "empty": {
       "title": "Aún no hay planes con fecha",
       "message": "Añade vuelos, actividades o comidas con fecha y aparecerán aquí."
-    }
+    },
+    "agenda": {
+      "empty": "Nada planeado este día",
+      "emptyMessage": "Añade un plan con el botón +."
+    },
+    "addToDay": "Añadir un plan a este día"
   },
   "budget": {
     "title": "Presupuesto del viaje",

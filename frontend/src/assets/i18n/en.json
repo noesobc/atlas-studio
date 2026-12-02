@@ -498,6 +498,10 @@
         "tripTitle": "Couldn't load this trip",
         "message": "Something went wrong while fetching your data. Check your connection and try again."
       }
+    },
+    "dayStrip": {
+      "label": "Days of the trip",
+      "day": "Day {{n}}"
     }
   },
   "home": {
@@ -789,6 +793,21 @@
       "elementOptions": "Options for this item",
       "compareOptions": "Compare {{options}}",
       "stayOption": "Accommodation · {{name}}"
+    },
+    "mobile": {
+      "scenario": "Scenario",
+      "allScenarios": "All scenarios",
+      "sections": "Trip Studio sections",
+      "tabs": {
+        "itinerary": "Itinerary",
+        "map": "Map",
+        "budget": "Budget"
+      },
+      "noPlaces": "No places on the map yet",
+      "noPlacesMessage": "Add a destination and its places will show up here.",
+      "ofTarget": "of a {{amount}} target",
+      "byCategory": "By category",
+      "openBudget": "Open the full budget"
     }
   },
   "scenarios": {
@@ -895,12 +914,14 @@
       "day": "Day",
       "three": "3 days",
       "week": "Week",
-      "month": "Month"
+      "month": "Month",
+      "agenda": "Agenda"
     },
     "heading": {
       "day": "Your day, in detail",
       "three": "The next three days",
-      "week": "Your week at a glance"
+      "week": "Your week at a glance",
+      "agenda": "Day by day"
     },
     "previous": "Previous",
     "next": "Next",
@@ -940,7 +961,12 @@
     "empty": {
       "title": "No plans with a date yet",
       "message": "Add flights, activities or meals with a date and they'll show up here."
-    }
+    },
+    "agenda": {
+      "empty": "Nothing planned this day",
+      "emptyMessage": "Add a plan with the + button."
+    },
+    "addToDay": "Add a plan to this day"
   },
   "budget": {
     "title": "Trip budget",

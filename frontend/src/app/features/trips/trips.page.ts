@@ -45,7 +45,7 @@ type Filter = 'all' | TripStatus;
     .empty-icon .icon { width: 20px; }
     .no-results { grid-column: 1 / -1; background: white; }
     /* Phones: the tabs scroll sideways without a visible bar, the search takes its own line. */
-    @media (max-width: 760px) {
+    @media (max-width: 767.98px) {
       .toolbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
       .filters { scrollbar-width: none; padding: 3px; }
       .filters::-webkit-scrollbar { display: none; }

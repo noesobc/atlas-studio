@@ -2,7 +2,12 @@ import { t } from '../../core/i18n/locale';
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { endsOnLaterDay, formatTime, GeoPoint, ID, itemsForDate, ItineraryItem, Stay, stayEvents, stayNights, today } from '@atlas/domain';
 import { MapMarker } from '../../map/trip-map.component';
+import { StripDay } from '../../shared/day-strip.component';
 import { AtlasStore } from '../../state/atlas.store';
+
+/** Sections of Trip Studio on phones, one at a time. */
+export type StudioTab = 'itinerary' | 'map' | 'budget';
+export const STUDIO_TABS: StudioTab[] = ['itinerary', 'map', 'budget'];
 
 export type Selection = { kind: 'item' | 'stay' | 'destination'; id: ID } | null;
 
@@ -19,6 +24,8 @@ export class StudioState {
   readonly mapMode = signal<'day' | 'full'>('day');
   readonly dayIndex = signal(0);
   readonly selection = signal<Selection>(null);
+  /** Phones: the section on screen (desktop shows them all side by side). */
+  readonly tab = signal<StudioTab>('itinerary');
 
   readonly scenario = this.store.activeScenario;
   readonly days = this.store.days;
@@ -26,6 +33,17 @@ export class StudioState {
   readonly day = computed(() => {
     const days = this.days();
     return days[Math.min(this.dayIndex(), days.length - 1)] ?? null;
+  });
+
+  /** The trip's days for the day strip (phones), with how many plans each has. */
+  readonly stripDays = computed<StripDay[]>(() => {
+    const scenario = this.scenario();
+    return this.days().map((d) => ({
+      date: d.date,
+      n: d.index + 1,
+      place: d.destinationName ?? undefined,
+      plans: scenario ? itemsForDate(scenario, d.date).length + scenario.items.filter((i) => endsOnLaterDay(i) && i.endDate === d.date).length : 0,
+    }));
   });
 
   readonly agenda = computed<AgendaEntry[]>(() => {
@@ -159,6 +177,19 @@ export class StudioState {
     return item ? this.journeyOf(item) : null;
   });
 
+  /**
+   * What the phone map frames: a selected journey's two ends, else the chosen
+   * day's places, else the whole route. Empty only when the trip has no place
+   * at all (the map is then replaced by a message, never a world view).
+   */
+  readonly dayFit = computed<GeoPoint[]>(() => {
+    const journey = this.fit();
+    if (journey) return journey;
+    const day = [...this.markers(), ...this.route()];
+    if (day.length) return day;
+    return this.scenario()?.destinations ?? [];
+  });
+
   readonly focus = computed<GeoPoint | null>(() => {
     const item = this.selectedItem();
     if (item && this.journeyOf(item)) return null;
@@ -183,6 +214,12 @@ export class StudioState {
 
   select(selection: Selection): void {
     this.selection.set(selection);
+  }
+
+  /** Day strip: picks a day by its date. */
+  goToDate(date: string): void {
+    const index = this.days().findIndex((d) => d.date === date);
+    if (index >= 0) this.goToDay(index);
   }
 
   goToDay(index: number): void {

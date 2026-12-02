@@ -41,7 +41,7 @@ import { IconComponent } from '../icon.component';
     .load-error-icon .icon { width: 22px; }
     h1 { margin: 6px 0 0; font: 600 20px/1.2 var(--font-display); color: var(--ink); }
     p { margin: 0 0 8px; color: var(--muted); font-size: 13px; line-height: 1.6; }
-    @media (max-width: 760px) { :host { padding: 18px 16px; } }
+    @media (max-width: 767.98px) { :host { padding: 18px 16px; } }
   `,
 })
 export class LoadErrorComponent {
