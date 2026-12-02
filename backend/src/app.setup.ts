@@ -36,9 +36,9 @@ export function configureApp(app: NestExpressApplication, config: AppConfig): vo
  *   the app loads: see webAppDirectives.
  *
  * Referrer-Policy: `no-referrer` (Helmet's default) for the API and Swagger.
- * The app's pages use `strict-origin-when-cross-origin`: OpenStreetMap's tile
- * and Nominatim servers require a Referer from web apps and block requests
- * without one ("Access blocked"). Other sites only see the app's origin, never
+ * The app's pages use `strict-origin-when-cross-origin`: Stadia Maps
+ * authenticates web pages by their domain, read from the Referer, and refuses
+ * tiles and searches without it. Other sites only see the app's origin, never
  * its paths (trip ids) or query strings.
  */
 function useSecurityHeaders(app: NestExpressApplication, withDocs: boolean, web: WebApp | null): void {

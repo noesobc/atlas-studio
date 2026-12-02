@@ -38,8 +38,8 @@ Details: [backend/README.md](../backend/README.md#authentication).
   - it also removes `X-Powered-By`.
 - **Referrer-Policy.**
   - The API and Swagger use `no-referrer`.
-  - The app's pages use `strict-origin-when-cross-origin`. OpenStreetMap's tile and Nominatim servers require a `Referer` from web apps and answer "403 Access blocked" without one. Other sites only receive the app's origin (`https://<service>.onrender.com/`), never its paths (trip ids) or query strings.
-  - Leaflet sets the same policy on the map tiles.
+  - The app's pages use `strict-origin-when-cross-origin`. Stadia Maps authenticates web pages by their domain, read from the `Referer`, and refuses tiles and searches without it. Other sites only receive the app's origin (`https://<service>.onrender.com/`), never its paths (trip ids) or query strings.
+  - Leaflet sets the same policy on the map tiles, and the place search on its requests.
 - **Content Security Policy.**
   - API responses are JSON only, so their policy allows nothing to load or frame them: `default-src 'none'; frame-ancestors 'none'`.
   - Swagger UI (development only) gets Helmet's default policy, which lets it load its own scripts, styles and images.
@@ -47,8 +47,8 @@ Details: [backend/README.md](../backend/README.md#authentication).
     - scripts: its own files, plus the index page's inline stylesheet loader, allowed by its SHA-256 hash, computed when the API starts (no `'unsafe-inline'` for scripts);
     - styles: its own and inline ones (Angular adds component styles in `<style>` elements);
     - fonts: Google Fonts;
-    - images: data URLs, blobs and OpenStreetMap tiles (`tile.openstreetmap.org`);
-    - connections: the API and Nominatim (place search);
+    - images: data URLs, blobs and Stadia Maps tiles (`tiles.stadiamaps.com`);
+    - connections: the API, Stadia's API (`api.stadiamaps.com`, place search) and its tile host (a failed tile is fetched again to read why: quota or domain);
     - `frame-ancestors 'none'`.
 
 ### Swagger only in development
@@ -69,6 +69,7 @@ Details: [backend/README.md](../backend/README.md#authentication).
 - `backend/.env.example` lists every variable with placeholders.
 - The e2e tests use their own JWT secret and their own database: the Neon `test` branch. They refuse to run against the `dev` database.
 - The Neon connection strings carry the database password: they only go in `backend/.env` (or the server's environment), with `sslmode=verify-full`.
+- The website needs no map key: Stadia Maps authenticates it by domain. The native app's key (`STADIA_API_KEY`) comes from the build machine's environment (a Render variable or a GitHub Actions secret), never from a committed file, and the build script never prints it. A key shipped in an app can be extracted from it, so it gets its own key that can be revoked alone. See [deployment.md](deployment.md), "Maps and place search".
 
 ## Known limitation: the token in `localStorage`
 

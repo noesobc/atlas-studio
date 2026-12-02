@@ -16,6 +16,7 @@ import {
 import { TranslocoPipe } from '@jsverse/transloco';
 import type * as Leaflet from 'leaflet';
 import { GeoPoint } from '@atlas/domain';
+import { MapProvider, TILE_ATTRIBUTION, TILE_MAX_ZOOM, TILE_URL } from './map-provider';
 
 export interface MapMarker extends GeoPoint {
   id: string;
@@ -78,8 +79,11 @@ function arc(a: GeoPoint, b: GeoPoint): [number, number][] {
 const escape = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 /**
- * Leaflet + OpenStreetMap map. Leaflet is imported lazily after the first
- * browser render so it never runs on the server.
+ * Leaflet map with Stadia Maps tiles (see map-provider.ts). Leaflet is
+ * imported lazily after the first browser render so it never runs on the
+ * server. If the tiles can't be used (quota spent, domain not authorized,
+ * service out of reach), the map hides them and says why; pins and routes
+ * still show.
  */
 @Component({
   selector: 'app-trip-map',
@@ -90,16 +94,28 @@ const escape = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<':
   template: `
     <div class="trip-map-canvas" #canvas [attr.role]="preview() ? null : 'application'" [attr.aria-label]="preview() ? null : ariaLabel() || ('shared.map.label' | transloco)" [attr.aria-hidden]="preview() || null"></div>
     <ng-content />
-    @if (preview()) {
-      <span class="preview-attribution" aria-hidden="true">© OpenStreetMap</span>
+    @if (problem(); as problem) {
+      <div class="trip-map-notice" role="status">
+        @if (preview()) {
+          {{ 'shared.map.problemShort' | transloco }}
+        } @else {
+          <strong>{{ 'shared.map.problem.' + problem + '.title' | transloco }}</strong>
+          <span>{{ 'shared.map.problem.' + problem + '.message' | transloco }}</span>
+        }
+      </div>
+    } @else if (preview()) {
+      <span class="preview-attribution" aria-hidden="true">© Stadia Maps © OpenMapTiles © OpenStreetMap</span>
     }
     @if (!ready() && !preview()) {
       <div class="trip-map-loading">{{ 'shared.map.loading' | transloco }}</div>
     }
   `,
-  host: { class: 'trip-map', '[class.preview]': 'preview()' },
+  host: { class: 'trip-map', '[class.preview]': 'preview()', '[class.tiles-off]': '!!problem()' },
 })
 export class TripMapComponent {
+  private readonly provider = inject(MapProvider);
+  /** Set when the map service can't be used: the tiles are hidden and a notice says why. */
+  protected readonly problem = this.provider.problem;
   readonly markers = input<MapMarker[]>([]);
   readonly route = input<GeoPoint[]>([]);
   /** Accessible name; defaults to "Trip map". */
@@ -124,6 +140,7 @@ export class TripMapComponent {
 
   private map?: Leaflet.Map;
   private layer?: Leaflet.LayerGroup;
+  private tiles?: Leaflet.TileLayer;
   private lastFitKey = '';
 
   constructor() {
@@ -150,16 +167,18 @@ export class TripMapComponent {
         worldCopyJump: false,
       }).setView([41.9, 12.5], 5);
       this.fitWorld();
-      // OpenStreetMap's tile usage policy (operations.osmfoundation.org/policies/tiles): one host (the
-      // a/b/c subdomains are deprecated), a Referer identifying the app (sent as its origin only, whatever
-      // the page's own policy), visible attribution, and no prefetching beyond what Leaflet shows.
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 18,
+      // Stadia authenticates web pages by their domain, read from the Referer: tiles send the app's
+      // origin (never its paths), whatever the page's own policy. The attribution is required.
+      // The layer joins the map after the first framing (see draw), so no request is spent on the
+      // starting view's tiles.
+      this.tiles = L.tileLayer(TILE_URL, {
+        maxZoom: TILE_MAX_ZOOM,
         noWrap: true,
         bounds: WORLD,
         referrerPolicy: 'strict-origin-when-cross-origin',
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      }).addTo(this.map);
+        attribution: TILE_ATTRIBUTION,
+      });
+      this.tiles.on('tileerror', (e: Leaflet.TileErrorEvent) => void this.provider.tileFailed((e.tile as HTMLImageElement).src));
       if (!preview) L.control.zoom({ position: 'topright', zoomInTitle: 'Acercar', zoomOutTitle: 'Alejar' }).addTo(this.map);
       this.layer = L.layerGroup().addTo(this.map);
 
@@ -264,6 +283,9 @@ export class TripMapComponent {
       this.lastFitKey = key;
       this.frame(L, framed);
     }
+    // Tiles only once the map shows its places: loading the starting view first would spend
+    // requests (Stadia counts them) on tiles nobody sees.
+    if (this.tiles && !this.map!.hasLayer(this.tiles)) this.tiles.addTo(this.map!);
   }
 
   private lastFit: GeoPoint[] = [];
@@ -287,8 +309,11 @@ export class TripMapComponent {
     ];
     const points = framed.map((p) => [p.lat, p.lng] as [number, number]);
     const bounds = L.latLngBounds(points);
-    const options = { paddingTopLeft: L.point(left, top), paddingBottomRight: L.point(right, bottom), maxZoom: preview ? 8 : points.length === 1 ? 12 : 13, animate: !this.reducedMotion() && !preview };
-    if (points.length === 1 && !preview) this.map.setView(points[0], 12);
+    // The first framing jumps straight there (no tiles yet, none loaded along the way).
+    const first = !this.tiles || !this.map.hasLayer(this.tiles);
+    const animate = !this.reducedMotion() && !preview && !first;
+    const options = { paddingTopLeft: L.point(left, top), paddingBottomRight: L.point(right, bottom), maxZoom: preview ? 8 : points.length === 1 ? 12 : 13, animate };
+    if (points.length === 1 && !preview) this.map.setView(points[0], 12, { animate });
     else this.map.fitBounds(bounds.pad(points.length === 1 ? 0.5 : 0), options);
   }
 }

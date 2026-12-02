@@ -79,6 +79,7 @@ npm start               # http://localhost:4200
 
 - Create an account on the registration screen: it is stored in PostgreSQL (the `dev` branch) through the API.
 - Or sign in with the local demo account, `demo@atlas.studio` / `atlas-demo`. It only exists in development builds, keeps its sample trips in the browser (IndexedDB) and works without the API.
+- Maps and place search come from Stadia Maps, which accepts `localhost` with no key or setup. The deployed site needs its domain authorized in Stadia (see [deployment.md](deployment.md), "Maps and place search").
 
 ## 6. Run the tests
 
@@ -117,4 +118,5 @@ Publishing on Render, with the Blueprint in `render.yaml`: [deployment.md](deplo
 | `Refusing to run the e2e tests: …` | The message says what is wrong: the `TEST_*` strings are missing, point at two different databases, or point at the `dev` database |
 | The first request after a pause is slow | Neon suspends an idle compute and wakes it up on the next query |
 | Signing in says "Too many attempts. Wait a minute and try again." | More than 5 attempts in a minute from your address (`429 tooManyAttempts`). Wait, or restart the API: the counters are in memory |
+| A map says "Map not enabled for this site" or "The map can't load right now" | Stadia Maps refused the tiles: the site's domain is not authorized in the Stadia dashboard, or the monthly quota is spent (see [deployment.md](deployment.md), "Maps and place search") |
 | Signing in or registering says "Something went wrong. Try again." | The API is not running on port 3000, or `CORS_ORIGIN` does not include `http://localhost:4200` |

@@ -275,3 +275,47 @@
   border-top-left-radius: 4px;
   pointer-events: none;
 }
+
+// The map service can't be used (quota, domain, network): no broken tiles, a notice instead.
+// Pins and routes stay on the plain background.
+.trip-map.tiles-off .leaflet-tile-pane {
+  display: none;
+}
+
+.trip-map-notice {
+  position: absolute;
+  z-index: 600;
+  left: 50%;
+  // Low on the map, above its controls (the day/route switch), clear of the pins it talks about.
+  bottom: 72px;
+  transform: translateX(-50%);
+  width: min(320px, calc(100% - 32px));
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  background: #fffffff2;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 6px 18px #17324d1f;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+  text-align: center;
+  pointer-events: none;
+
+  strong {
+    font-size: 13px;
+    color: var(--ink);
+  }
+}
+
+.trip-map.preview .trip-map-notice {
+  bottom: 8px;
+  width: auto;
+  max-width: calc(100% - 16px);
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
