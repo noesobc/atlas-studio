@@ -347,7 +347,7 @@ export function crossesZones(item: Pick<ItineraryItem, 'startZone' | 'endZone' |
   return zoneShortName(item.startZone, item.date, t) !== zoneShortName(item.endZone, item.date, t);
 }
 
-/** "GMT-6 → CEST · 11h 55m" for a trip across zones, otherwise ''. */
+/** "GMT-6 → GMT+2 · 11h 55m" for a trip across zones, otherwise ''. */
 export function itemZoneLabel(item: ItineraryItem): string {
   if (!crossesZones(item)) return '';
   const from = zoneShortName(item.startZone, item.date!, item.startTime ?? '12:00');

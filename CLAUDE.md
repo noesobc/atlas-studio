@@ -20,6 +20,12 @@
   - One scrollbar per screen.
   - Dialogs use `app-modal`: a fixed header (with a `modal-tabs` slot), a body that scrolls, and the actions in `modal-actions`. Those are outside the `<form>`, linked with `[attr.form]="formId"`.
   - See frontend/README.md, "Scrolling and dialogs".
+  - Phones (≤760px, frontend/README.md "Phones"):
+    - 16px side margin (`--page-gutter`) and 12px between cards (`--card-gap`);
+    - touch targets of 44×44px and fields with 16px text;
+    - dialogs as bottom sheets;
+    - tables shown as cards.
+  - Time zones show as GMT±N in every language (`zoneShortName`).
   - Scenario PDF export, a summary of one row per day (`features/scenarios/export/`, frontend/README.md "PDF export"):
     - made in the browser with pdfmake, loaded on demand, using the fonts in `public/fonts/`;
     - never includes notes, discarded options or booking details;

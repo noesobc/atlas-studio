@@ -652,20 +652,54 @@ body.is-resizing {
   }
 }
 
+// Phones: one side margin and one gap between cards on every page, touch
+// targets of at least 44 × 44 px, and fields with 16 px text so the browser does
+// not zoom in when one is tapped.
 @media (max-width: 760px) {
+  :root {
+    --page-gutter: 16px;
+    --card-gap: 12px;
+  }
   .page {
-    padding: 18px 12px;
+    padding: 18px var(--page-gutter) 24px;
   }
   .page-head {
     gap: 12px;
-    margin-bottom: 18px;
+    margin-bottom: 16px;
   }
   .primary-button,
-  .secondary-button {
-    height: 40px;
+  .secondary-button,
+  .danger-button,
+  .ghost-button,
+  .view-toggle {
+    height: 44px;
+    min-height: 44px;
+  }
+  .icon-button,
+  .icon-button.plain {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .scenario,
+  .link-button,
+  .dashed-add,
+  .menu button {
+    min-height: 44px;
+  }
+  .field {
+    input,
+    select {
+      height: 44px;
+    }
+  }
+  // !important: components size their own inputs with more specific selectors.
+  input:not([type='checkbox'], [type='radio'], [type='range']),
+  select,
+  textarea {
+    font-size: 16px !important;
   }
   .page-head .primary-button.collapse-mobile {
-    width: 42px;
+    width: 44px;
     padding: 0;
     font-size: 0;
     min-width: 0;

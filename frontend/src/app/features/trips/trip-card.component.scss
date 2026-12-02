@@ -137,17 +137,29 @@
   box-shadow: 0 2px 6px #17324d1f;
 }
 
+// Phones. A card with actions keeps its picture on top, the status on the
+// picture's left and the actions on its right, so neither covers the title. A card
+// without actions (home) puts the picture beside the text.
 @media (max-width: 760px) {
-  .trip-card {
+  .trip-card:not(.has-actions) {
     display: grid;
-    grid-template-columns: 110px 1fr;
+    grid-template-columns: 118px minmax(0, 1fr);
+
+    .card-visual {
+      height: 100%;
+      min-height: 110px;
+    }
+    // The longest status (CONFIRMADO) fits the narrow picture whole.
+    .card-status {
+      left: 8px;
+      letter-spacing: 0.04em;
+    }
   }
-  .card-visual {
-    height: 100%;
-    min-height: 110px;
+  .has-actions .card-visual {
+    height: 118px;
   }
-  // Narrow cards: the actions sit beside the title, which leaves them room.
-  .has-actions h3 {
-    padding-right: 72px;
+  .card-actions {
+    right: 10px;
+    top: 10px;
   }
 }

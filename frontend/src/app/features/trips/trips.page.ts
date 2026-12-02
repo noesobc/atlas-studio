@@ -8,13 +8,12 @@ import { SkeletonComponent } from '../../shared/states/skeleton.component';
 import { AtlasStore } from '../../state/atlas.store';
 import { TripActions } from './trip-actions.service';
 import { TripCardComponent } from './trip-card.component';
-import { PluralPipe } from '../../shared/pipes';
 
 type Filter = 'all' | TripStatus;
 
 @Component({
   selector: 'app-trips-page',
-  imports: [TranslocoPipe, PluralPipe, IconComponent, TripCardComponent, SkeletonComponent, LoadErrorComponent],
+  imports: [TranslocoPipe, IconComponent, TripCardComponent, SkeletonComponent, LoadErrorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -38,7 +37,16 @@ type Filter = 'all' | TripStatus;
     .empty-icon { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #eef7f5; color: var(--teal-700); }
     .empty-icon .icon { width: 20px; }
     .no-results { grid-column: 1 / -1; background: white; }
-    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; gap: 10px; } .search { min-width: 0; flex: 1; } .new-card { min-height: 110px; } }
+    /* Phones: the tabs scroll sideways without a visible bar, the search takes its own line. */
+    @media (max-width: 760px) {
+      .toolbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+      .filters { scrollbar-width: none; padding: 3px; }
+      .filters::-webkit-scrollbar { display: none; }
+      .filters button { flex: none; min-height: 44px; padding: 0 14px; font-size: 13px; }
+      .search { min-width: 0; height: 44px; }
+      .grid { grid-template-columns: 1fr; gap: var(--card-gap); }
+      .new-card { min-height: 110px; }
+    }
   `,
   template: `
     @switch (store.status()) {
@@ -54,7 +62,6 @@ type Filter = 'all' | TripStatus;
         <div>
           <span class="eyebrow">{{ 'shared.nav.trips' | transloco }}</span>
           <h1 class="page-title">{{ 'trips.title' | transloco }}</h1>
-          <p class="page-subtitle">{{ 'trips.subtitle' | transloco: { trips: (store.trips().length | plural: 'savedTrip') } }}</p>
         </div>
         <button class="primary-button collapse-mobile" (click)="actions.create()"><app-icon name="plus" /> {{ 'trips.create' | transloco }}</button>
       </div>

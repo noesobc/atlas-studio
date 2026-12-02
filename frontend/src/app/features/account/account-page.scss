@@ -212,12 +212,26 @@ legend {
   }
 }
 
-@media (max-width: 640px) {
+// Phones: one column with the shared card gap, and touch targets of 44 px.
+@media (max-width: 760px) {
+  .settings-grid,
+  .account-column {
+    gap: var(--card-gap);
+  }
   .form-grid {
     grid-template-columns: 1fr;
+    gap: 0 14px;
   }
   .account-card {
     padding: 18px 16px;
+  }
+  .option-row,
+  .link-row {
+    min-height: 48px;
+  }
+  .danger-row button,
+  .form-actions > * {
+    flex: 1 1 auto;
   }
 }
 

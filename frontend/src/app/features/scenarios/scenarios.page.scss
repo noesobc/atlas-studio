@@ -276,3 +276,119 @@ table {
     width: 14px;
   }
 }
+
+// The comparison as cards: only on phones (see the media query below).
+.compare-cards {
+  display: none;
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  gap: var(--card-gap);
+}
+
+.compare-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+
+  &.current {
+    border-color: #bfe0d9;
+    background: #f6fbf9;
+  }
+
+  h3 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 0 6px;
+    font: 600 15px var(--font-display);
+  }
+
+  dl {
+    margin: 0;
+    font-size: 13px;
+
+    > div {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 0;
+      border-top: 1px solid #eef0ec;
+    }
+    > div.text {
+      display: grid;
+      gap: 2px;
+    }
+  }
+
+  dt {
+    color: var(--muted);
+  }
+
+  dd {
+    margin: 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+
+    &.best {
+      color: #116a60;
+      font-weight: 700;
+    }
+  }
+
+  .text dd {
+    text-align: left;
+    color: #4f6475;
+  }
+}
+
+// Phones: one column of cards with the shared gap, the comparison as cards,
+// and touch targets of 44 px.
+@media (max-width: 760px) {
+  .scenario-cards {
+    grid-template-columns: 1fr;
+    gap: var(--card-gap);
+    margin-bottom: var(--card-gap);
+  }
+  .scenario-card {
+    padding: 16px;
+
+    &.new {
+      min-height: 110px;
+    }
+  }
+  .card-menu .menu {
+    top: 46px;
+  }
+  footer {
+    flex-wrap: wrap;
+
+    > * {
+      flex: 1 1 auto;
+    }
+    .primary-button,
+    .secondary-button {
+      height: 44px;
+      font-size: 13px;
+    }
+  }
+  .facts .usage.neutral a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .comparison {
+    padding: 16px;
+  }
+  .compare-toggles label {
+    min-height: 44px;
+    font-size: 13px;
+  }
+  .table-wrap {
+    display: none;
+  }
+  .compare-cards {
+    display: grid;
+  }
+}

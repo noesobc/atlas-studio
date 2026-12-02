@@ -62,11 +62,6 @@
         "few": "{{count}} viajes",
         "other": "{{count}} viajes"
       },
-      "savedTrip": {
-        "one": "{{count}} viaje guardado",
-        "few": "{{count}} viajes guardados",
-        "other": "{{count}} viajes guardados"
-      },
       "night": {
         "one": "{{count}} noche",
         "few": "{{count}} noches",
@@ -551,7 +546,6 @@
   },
   "trips": {
     "title": "Todos tus viajes",
-    "subtitle": "{{trips}} en este dispositivo.",
     "create": "Crear viaje",
     "filterByStatus": "Filtrar por estado",
     "filters": {
@@ -800,7 +794,6 @@
   "scenarios": {
     "title": "Compara versiones del viaje",
     "subtitleSingle": "Tu viaje tiene un único plan. Crea otro escenario solo si quieres valorar una versión distinta del viaje completo (otra ruta, otro ritmo, otro presupuesto).",
-    "subtitleMany": "Cada escenario es una versión independiente del viaje: su ruta, itinerario y presupuesto.",
     "viewBudget": "Ver presupuesto",
     "new": "Nuevo escenario",
     "newHint": "En blanco o duplicando uno existente",
@@ -1058,7 +1051,6 @@
     "login": {
       "title": "Iniciar sesión",
       "heading": "Hola de nuevo",
-      "subtitle": "Inicia sesión para ver y planificar tus viajes.",
       "submit": "Iniciar sesión",
       "signingIn": "Iniciando sesión…",
       "noAccount": "¿No tienes cuenta?",
@@ -1067,7 +1059,6 @@
     "register": {
       "title": "Crear cuenta",
       "heading": "Crea tu cuenta",
-      "subtitle": "Tus viajes se guardan en este dispositivo y solo tú puedes verlos.",
       "submit": "Crear cuenta",
       "creating": "Creando cuenta…",
       "haveAccount": "¿Ya tienes cuenta?",
@@ -1092,7 +1083,6 @@
     "logout": "Cerrar sesión",
     "settings": {
       "title": "Ajustes",
-      "subtitle": "Tu perfil, tus preferencias y tu cuenta.",
       "language": "Idioma",
       "languageHint": "La interfaz, las fechas, las horas y los importes siguen el idioma que elijas.",
       "session": "Sesión"

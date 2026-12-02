@@ -118,6 +118,20 @@ Data access goes through **asynchronous repository interfaces** in `data/reposit
   - **Body:** everything else.
   - **Footer:** the element marked `modal-actions`. A form's buttons live there, outside the `<form>`, and submit it with `[attr.form]="formId"` (`dialogFormId()`). Inside `@if`, the footer must be the only root element of its block so it reaches the slot.
 - **While a dialog is open** (`DialogService`), the page does not scroll and hides its scrollbar, padded by the same width so nothing moves. The backdrop then darkens and blurs the whole window evenly; the overlay panel has no background of its own.
+- **On phones** (760px or narrower), a dialog is a bottom sheet: full width, anchored to the bottom edge, up to the full height. Its actions stay at the bottom, above the safe area (`env(safe-area-inset-bottom)`). Drawers already take the full width.
+
+## Phones
+
+Checked at 390×844 and 360×740, in portrait. Trip Studio and Calendar have their own layout.
+
+- **Same margins everywhere:** pages have a 16px side margin (`--page-gutter`), and the cards on a page are 12px apart (`--card-gap`). Both are set in `styles/_utilities.scss`.
+- **Touch targets:** buttons, icon buttons, tabs, selects, menu items and checkbox rows are at least 44×44px.
+- **Fields:** inputs, selects and textareas use 16px text, so the phone doesn't zoom in when one is tapped.
+- **Bottom bar:** it sits above the safe area, and `.main` is padded by its height (`--bottom-bar`), so it never covers the end of a page.
+- **Tables become cards:**
+  - **Scenarios:** the comparison shows one card per scenario, with the same figures.
+  - **Budget:** each expense is a card with its concept, category, date, total, status and menu. The four figures sit in a 2×2 grid, and the filters go under the title, full width.
+  - **My trips:** the filter tabs scroll sideways with no visible bar. Each card has its picture on top, with the status on the left and the edit and delete buttons on the right, clear of the title.
 
 ## PDF export
 
