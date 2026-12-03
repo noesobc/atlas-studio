@@ -22,7 +22,7 @@ import { AtlasStore } from '../../state/atlas.store';
         @if (t.coverImage) {
           <img [src]="t.coverImage" alt="" width="400" height="200" loading="lazy" decoding="async" />
         } @else if (preview().route.length) {
-          <app-trip-map class="card-map" [preview]="true" [markers]="preview().markers" [route]="preview().route" [fit]="preview().fit" [framePadding]="[0.42, 0.1, 0.16, 0.1]" />
+          <app-trip-map class="card-map" [preview]="true" [markers]="preview().markers" [route]="preview().route" [fit]="preview().fit" [framePadding]="[0.42, 0.1, 0.16, 0.1]" [previewMaxZoom]="6" />
         }
         <span class="badge card-status" [class]="status()">{{ statusLabel() }}</span>
         @if (!detailed() && !menu()) {

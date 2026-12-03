@@ -4,7 +4,7 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, Signal, signal } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { GeoResult } from '../../core/geocoding.service';
-import { addDays, arrivalDayIssue, CurrencyCode, formatDate, formatMinutes, formatMoney, ID, inferArrivalDate, ISODate, ITEM_TYPE_LABELS, ItemType, ItineraryItem, Place, realMinutes, TRANSPORT_MODE_LABELS, TransportMode, zoneAt, zoneShortName } from '@atlas/domain';
+import { addDays, arrivalDayIssue, CurrencyCode, enteredPrice, formatDate, formatMinutes, formatMoney, ID, inferArrivalDate, ISODate, ITEM_TYPE_LABELS, ItemType, ItineraryItem, Place, realMinutes, savedPrice, TRANSPORT_MODE_LABELS, TransportMode, zoneAt, zoneShortName } from '@atlas/domain';
 import { DialogService } from '../../shared/dialog/dialog.service';
 import { DirtyAware } from '../../shared/dialog/close-guard';
 import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.component';
@@ -207,6 +207,10 @@ const cents = (n: number) => Math.round(n * 100) / 100;
           </label>
           <label class="field">{{ 'shared.itemForm.quantity' | transloco }}<input type="number" min="1" formControlName="quantity" name="quantity" autocomplete="off" inputmode="numeric" /></label>
         </div>
+        @if (conversion(); as c) {
+          <!-- A price in another currency is saved in the trip's: the equivalent, before saving. -->
+          <p class="conversion-note" role="status"><app-icon name="coin" /> {{ 'shared.itemForm.conversion' | transloco: c }}</p>
+        }
 
         <label class="field">{{ 'shared.fields.notes' | transloco }}<textarea formControlName="notes" name="notes" autocomplete="off" rows="2"></textarea></label>
 
@@ -352,8 +356,9 @@ export class ItemFormDialog implements DirtyAware {
       endTime: [this.data.item?.endTime ?? ''],
       endDate: [this.data.item?.endDate ?? ''],
       destinationId: [this.data.item?.destinationId ?? this.data.destinationId ?? ''],
-      amount: [this.data.item?.cost.amount ?? 0, [Validators.min(0)]],
-      currency: [(this.data.item?.cost.currency ?? this.trip.currency) as CurrencyCode],
+      // A converted plan shows the price as it was entered, to correct it.
+      amount: [this.data.item ? enteredPrice(this.data.item.cost, this.data.item.costOriginal).amount : 0, [Validators.min(0)]],
+      currency: [(this.data.item ? enteredPrice(this.data.item.cost, this.data.item.costOriginal).currency : this.trip.currency) as CurrencyCode],
       quantity: [this.data.item?.quantity ?? this.trip.travelers, [Validators.min(1)]],
       notes: [this.data.item?.notes ?? ''],
     },
@@ -408,6 +413,19 @@ export class ItemFormDialog implements DirtyAware {
     return cents((Number(v.amount) || 0) * (Number(v.quantity) || 1));
   });
   protected readonly total = computed(() => formatMoney(this.totalAmount(), this.values().currency, { decimals: true }));
+
+  /**
+   * "25 € ≈ 27 US$ when saved": the unit price in the trip's currency, as saving
+   * will store it (an unchanged price keeps the rate it was converted with).
+   */
+  protected readonly conversion = computed(() => {
+    const v = this.values();
+    if (v.currency === this.trip.currency) return null;
+    const entered = { amount: Number(v.amount) || 0, currency: v.currency };
+    const item = this.data.item;
+    const { price } = savedPrice(entered, undefined, item && { price: item.cost, original: item.costOriginal }, this.trip.currency, this.store.rates());
+    return { from: formatMoney(entered.amount, entered.currency, { decimals: true }), to: formatMoney(price.amount, price.currency, { decimals: true }) };
+  });
 
   /** The booking of the plan being edited, with how many payments are still due. */
   protected readonly booking = computed(() => {
@@ -594,7 +612,9 @@ export class ItemFormDialog implements DirtyAware {
         destinationId: v.destinationId || undefined,
         location: this.location() ?? undefined,
         origin: v.type === 'transport' ? (this.origin() ?? undefined) : undefined,
+        // The price as entered; the store converts it to the trip's currency and keeps this as the original.
         cost: { amount: Number(v.amount) || 0, currency: v.currency },
+        costOriginal: undefined,
         quantity: Math.max(1, Number(v.quantity) || 1),
         notes: v.notes.trim() || undefined,
       },

@@ -171,8 +171,14 @@ model Stay {
   checkOut            DateTime           @db.Date
   checkInTime         String?            @db.Char(5)
   checkOutTime        String?            @db.Char(5)
+  /// Price per night in the trip's currency.
   nightlyRateAmount   Decimal            @db.Decimal(14, 2)
   nightlyRateCurrency String             @db.VarChar(3)
+  /// The price per night as entered, when it was in another currency, and the
+  /// rate (trip currency per unit) it was converted with. All three or none.
+  nightlyRateOriginalAmount   Decimal?   @db.Decimal(14, 2)
+  nightlyRateOriginalCurrency String?    @db.VarChar(3)
+  nightlyRateExchangeRate     Decimal?   @db.Decimal(20, 10)
   address             String?            @db.VarChar(500)
   locationLat         Float?
   locationLng         Float?
@@ -209,9 +215,14 @@ model ItineraryItem {
   locationName      String?            @db.VarChar(200)
   locationLat       Float?
   locationLng       Float?
-  /// Unit cost; total = cost × quantity.
+  /// Unit cost in the trip's currency; total = cost × quantity.
   costAmount        Decimal            @db.Decimal(14, 2)
   costCurrency      String             @db.VarChar(3)
+  /// The unit cost as entered, when it was in another currency, and the rate
+  /// (trip currency per unit) it was converted with. All three or none.
+  costOriginalAmount   Decimal?        @db.Decimal(14, 2)
+  costOriginalCurrency String?         @db.VarChar(3)
+  costExchangeRate     Decimal?        @db.Decimal(20, 10)
   quantity          Int
   transportMode     String?            @db.VarChar(12)
   subtitle          String?            @db.VarChar(200)

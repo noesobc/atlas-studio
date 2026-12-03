@@ -466,3 +466,19 @@
     justify-content: center;
   }
 }
+
+// A price in another currency: its equivalent in the trip's currency, shown before saving.
+.conversion-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -4px 0 12px;
+  font-size: 12px;
+  color: var(--muted);
+
+  .icon {
+    width: 14px;
+    height: 14px;
+    color: var(--teal-700);
+  }
+}

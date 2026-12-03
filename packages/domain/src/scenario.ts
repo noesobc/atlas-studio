@@ -1,7 +1,7 @@
 import { activeLocale, plural, t } from './i18n';
 import { addDays, diffDays, durationLabel, eachDay, formatTime, minutesToTime, timeToMinutes } from './dates';
 import { uid } from './ids';
-import { arrivalFor, distanceKm, formatMinutes, realMinutes, zoneShortName } from './timezones';
+import { arrivalFor, distanceKm, formatMinutes, realMinutes, toInstant, zoneShortName } from './timezones';
 import { Day, Destination, ID, ISODate, ItineraryItem, Scenario, Stay, TimeOfDay, Trip } from './models';
 
 export function emptyScenario(name: string, description = ''): Scenario {
@@ -108,13 +108,17 @@ export function endsOnLaterDay(item: Pick<ItineraryItem, 'date' | 'endDate'>): b
   return !!item.date && !!item.endDate && item.endDate > item.date;
 }
 
-/** Minutes occupied on the item's start day; overnight items run until midnight. */
+/**
+ * Minutes occupied on the item's start day (wall clock), for rearranging a day;
+ * overnight items run until midnight. A plan without an end time, or whose end
+ * is not after its start, takes no time: there is no hidden minimum length.
+ */
 function span(item: ItineraryItem): [number, number] | null {
   if (!item.startTime) return null;
   const start = timeToMinutes(item.startTime);
   if (endsOnLaterDay(item)) return [start, 24 * 60];
-  const end = item.endTime ? timeToMinutes(item.endTime) : start + 60;
-  return [start, Math.max(end, start + 15)];
+  const end = item.endTime ? timeToMinutes(item.endTime) : start;
+  return [start, Math.max(end, start)];
 }
 
 /** Real length in minutes: across days and, when known, across time zones. */
@@ -168,23 +172,71 @@ export function stayEventAsItem(e: StayEvent): ItineraryItem {
   };
 }
 
+/** A timed plan as an interval, both as real instants and as wall-clock minutes. */
+interface TimedInterval {
+  item: ItineraryItem;
+  /** Real instants (epoch minutes), from each end's time zone. */
+  start: number;
+  end: number;
+  /** The same plan in wall-clock minutes, ignoring zones. */
+  wallStart: number;
+  wallEnd: number;
+  /** Both ends have a known zone, so the real instants are meaningful. */
+  zoned: boolean;
+}
+
+const epochMinutes = (date: ISODate, time: TimeOfDay, zone?: string) => toInstant(date, time, zone).toMillis() / 60_000;
+
+/**
+ * The plan's interval. A plan without an end time, or whose end is not after
+ * its start on the same day, is a single instant: it only clashes with plans
+ * running at that moment. A journey over several days covers all of it.
+ */
+function timedInterval(item: ItineraryItem, zone?: string): TimedInterval | null {
+  if (!item.date || !item.startTime) return null;
+  const startZone = item.startZone ?? zone;
+  const endZone = item.endZone ?? startZone;
+  const endDate = item.endDate ?? item.date;
+  const start = epochMinutes(item.date, item.startTime, startZone);
+  const wallStart = epochMinutes(item.date, item.startTime);
+  let end = item.endTime ? epochMinutes(endDate, item.endTime, endZone) : start;
+  let wallEnd = item.endTime ? epochMinutes(endDate, item.endTime) : wallStart;
+  if (end < start) end = start;
+  if (wallEnd < wallStart) wallEnd = wallStart;
+  return { item, start, end, wallStart, wallEnd, zoned: !!startZone && !!endZone };
+}
+
+/**
+ * Two plans clash when one starts before the other has finished. Starting
+ * exactly when the other ends is fine. Plans in time zones (a train from
+ * Bucharest, a visit in Zurich) are compared as real instants; if either has no
+ * zone, both are compared by their wall-clock times.
+ */
+function overlaps(a: TimedInterval, b: TimedInterval): boolean {
+  const [as, ae, bs, be] = a.zoned && b.zoned ? [a.start, a.end, b.start, b.end] : [a.wallStart, a.wallEnd, b.wallStart, b.wallEnd];
+  if (as === bs) return true;
+  return as < bs ? bs < ae : as < be;
+}
+
 export function findConflicts(scenario: Scenario): Conflict[] {
-  const byDate = new Map<ISODate, ItineraryItem[]>();
+  const zoneOf = (destinationId?: ID) => scenario.destinations.find((d) => d.id === destinationId)?.timeZone;
   // Only check-in/out times the user set count: default times would flag false clashes.
-  const stayItems = stayEvents(scenario).filter((e) => e.explicit).map(stayEventAsItem);
-  for (const item of [...scenario.items, ...stayItems]) {
-    if (!item.date || !item.startTime) continue;
-    byDate.set(item.date, [...(byDate.get(item.date) ?? []), item]);
-  }
+  const stayItems = stayEvents(scenario)
+    .filter((e) => e.explicit)
+    .map((e) => ({ item: stayEventAsItem(e), zone: zoneOf(e.stay.destinationId) }));
+  const intervals = [...scenario.items.map((item) => ({ item, zone: zoneOf(item.destinationId) })), ...stayItems]
+    .map(({ item, zone }) => timedInterval(item, zone))
+    .filter((x): x is TimedInterval => !!x)
+    .sort((a, b) => a.wallStart - b.wallStart || a.item.startTime!.localeCompare(b.item.startTime!));
+
   const conflicts: Conflict[] = [];
-  for (const [date, items] of byDate) {
-    const sorted = [...items].sort((a, b) => a.startTime!.localeCompare(b.startTime!));
-    for (let i = 0; i < sorted.length; i++) {
-      for (let j = i + 1; j < sorted.length; j++) {
-        const a = span(sorted[i])!;
-        const b = span(sorted[j])!;
-        if (b[0] < a[1]) conflicts.push({ date, first: sorted[i], second: sorted[j] });
-      }
+  for (let i = 0; i < intervals.length; i++) {
+    for (let j = i + 1; j < intervals.length; j++) {
+      const [a, b] = [intervals[i], intervals[j]];
+      if (!overlaps(a, b)) continue;
+      // Listed on the day the later plan starts, earlier plan first.
+      const [first, second] = b.start < a.start && a.zoned && b.zoned ? [b, a] : [a, b];
+      conflicts.push({ date: second.item.date!, first: first.item, second: second.item });
     }
   }
   return conflicts.sort((a, b) => a.date.localeCompare(b.date));
@@ -229,7 +281,8 @@ export function resolveConflicts(
       patched.set(item.id, {
         ...item,
         startTime: minutesToTime(newStart),
-        endTime: minutesToTime(newStart + duration),
+        // A plan without an end time keeps having none.
+        ...(item.endTime ? { endTime: minutesToTime(newStart + duration) } : {}),
       });
     }
   }
@@ -276,6 +329,8 @@ export function applyAlternative(scenario: Scenario, groupId: ID, alternativeId:
         ? {
             ...item,
             cost: { ...alt.price },
+            // The option's price replaces what was entered for the plan.
+            costOriginal: undefined,
             startTime: alt.startTime ?? item.startTime,
             endTime: alt.endTime ?? item.endTime,
             subtitle: alt.title ? `${alt.title}${alt.provider ? ' · ' + alt.provider : ''}` : item.subtitle,
@@ -291,6 +346,7 @@ export function applyAlternative(scenario: Scenario, groupId: ID, alternativeId:
             title: alt.title || item.title,
             subtitle: [alt.provider, alt.details].filter(Boolean).join(' · ') || item.subtitle,
             cost: { ...alt.price },
+            costOriginal: undefined,
             startTime: alt.startTime ?? item.startTime,
             endTime: alt.endTime ?? item.endTime,
             location: alt.location ? { ...alt.location, name: item.location?.name ?? alt.title } : item.location,
@@ -300,7 +356,7 @@ export function applyAlternative(scenario: Scenario, groupId: ID, alternativeId:
   } else {
     next.stays = scenario.stays.map((stay) =>
       stay.id === group.targetId
-        ? { ...stay, name: alt.title, nightlyRate: { ...alt.price }, location: alt.location ?? stay.location }
+        ? { ...stay, name: alt.title, nightlyRate: { ...alt.price }, nightlyRateOriginal: undefined, location: alt.location ?? stay.location }
         : stay,
     );
   }

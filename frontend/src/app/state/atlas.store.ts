@@ -6,7 +6,7 @@ import { AuthService, normalizeEmail } from '../core/auth/auth.service';
 import { DEMO } from '../core/demo';
 import { AppSettings } from '../data/repositories';
 import { TripSync } from './trip-sync';
-import { addDays, Alternative, AlternativeGroup, applyAlternative, budgetLines, BudgetSummary, buildDays, convert, CURRENCIES, currenciesInUse, CurrencyCode, currencyName, currencySymbol, DEFAULT_RATES, Destination, diffDays, emptyScenario, ExchangeRates, findConflicts, ID, isBuiltInCurrency, isCurrencyCode, ISODate, ItineraryItem, migrateTripZones, Money, moveItem, Payment, pendingPayments, removeDestination, Reservation, ReservationTargetType, resolveConflicts, Scenario, shiftScenario, Stay, STAY_EVENT_MINUTES, stayEvents, summarize, timeToMinutes, today, Trip, TripStatus, uid, withDestinationZone, withInferredArrival, withZones } from '@atlas/domain';
+import { addDays, Alternative, AlternativeGroup, applyAlternative, budgetLines, BudgetSummary, buildDays, convert, CURRENCIES, currenciesInUse, CurrencyCode, currencyName, currencySymbol, DEFAULT_RATES, Destination, diffDays, emptyScenario, ExchangeRates, findConflicts, ID, isBuiltInCurrency, isCurrencyCode, ISODate, ItineraryItem, itemInTripCurrency, migrateTripZones, Money, moveItem, Payment, pendingPayments, removeDestination, repriceScenario, Reservation, ReservationTargetType, resolveConflicts, Scenario, shiftScenario, Stay, STAY_EVENT_MINUTES, stayEvents, stayInTripCurrency, summarize, timeToMinutes, today, Trip, TripStatus, uid, withDestinationZone, withInferredArrival, withZones } from '@atlas/domain';
 import { ToastService } from '../core/toast.service';
 
 export interface NewTripDraft {
@@ -374,6 +374,11 @@ export class AtlasStore {
         const shift = diffDays(trip.startDate, patch.startDate);
         scenarios = scenarios.map((s) => shiftScenario(s, shift));
       }
+      // A new currency prices every plan and stay again from what was entered.
+      if (patch.currency && patch.currency !== trip.currency) {
+        const rates = this._rates();
+        scenarios = scenarios.map((s) => repriceScenario(s, patch.currency!, rates));
+      }
       return {
         ...trip,
         ...rest,
@@ -410,8 +415,9 @@ export class AtlasStore {
   }
 
   /**
-   * Changes the currency totals are shown in. The target and category limits are
-   * converted so they keep their value; every cost keeps the currency it was entered in.
+   * Changes the trip's currency. The target and category limits are converted so
+   * they keep their value, and every plan and stay is priced again from what was
+   * entered (its original price, when it was converted), with today's rates.
    */
   setTripCurrency(currency: CurrencyCode): void {
     const rates = this._rates();
@@ -419,7 +425,8 @@ export class AtlasStore {
       if (trip.currency === currency) return trip;
       const conv = (amount: number) => Math.round(convert({ amount, currency: trip.currency }, currency, rates));
       const categoryLimits = Object.fromEntries(Object.entries(trip.budget.categoryLimits).map(([k, v]) => [k, conv(v as number)]));
-      return { ...trip, currency, budget: { target: conv(trip.budget.target), categoryLimits } };
+      const scenarios = trip.scenarios.map((s) => repriceScenario(s, currency, rates));
+      return { ...trip, currency, scenarios, budget: { target: conv(trip.budget.target), categoryLimits } };
     });
   }
 
@@ -541,10 +548,18 @@ export class AtlasStore {
     });
   }
 
+  /**
+   * Creates or edits a stay. A price per night in another currency is converted
+   * to the trip's with today's rates; the price as entered and the rate are kept
+   * (see itemInTripCurrency in @atlas/domain).
+   */
   saveStay(stay: Omit<Stay, 'id'> & { id?: ID }): void {
+    const currency = this.currentTrip()?.currency;
+    const rates = this._rates();
+    const priced = (next: Stay, previous?: Stay) => (currency ? stayInTripCurrency(next, previous, currency, rates) : next);
     this.mutateScenario((s) => {
-      if (stay.id) return { ...s, stays: s.stays.map((x) => (x.id === stay.id ? ({ ...x, ...stay } as Stay) : x)) };
-      return { ...s, stays: [...s.stays, { ...stay, id: uid('sty') }].sort((a, b) => a.checkIn.localeCompare(b.checkIn)) };
+      if (stay.id) return { ...s, stays: s.stays.map((x) => (x.id === stay.id ? priced({ ...x, ...stay } as Stay, x) : x)) };
+      return { ...s, stays: [...s.stays, priced({ ...stay, id: uid('sty') })].sort((a, b) => a.checkIn.localeCompare(b.checkIn)) };
     });
   }
 
@@ -559,15 +574,21 @@ export class AtlasStore {
    * Creates or edits a plan of the active scenario. With `booking`, the plan,
    * its booking and the booking's payments are one change of the trip, so
    * TripSync sends them in that order (each after what it points at).
+   *
+   * A cost in another currency is converted to the trip's with today's rates:
+   * that is the price everything shows and adds up. The cost as entered and the
+   * rate are kept in `costOriginal` (an unchanged price keeps its earlier rate).
    */
   saveItem(item: Omit<ItineraryItem, 'id'> & { id?: ID }, booking?: BookingInput): ID {
     const id = item.id ?? uid('itm');
+    const rates = this._rates();
     this.mutateCurrent((trip) => {
+      const priced = (next: ItineraryItem, previous?: ItineraryItem) => itemInTripCurrency(next, previous, trip.currency, rates);
       // Zones always follow the places, so durations stay right after any edit.
       const scenarios = trip.scenarios.map((s) => {
         if (s.id !== trip.activeScenarioId) return s;
-        if (item.id) return { ...s, items: s.items.map((x) => (x.id === item.id ? withZones({ ...x, ...item } as ItineraryItem, s) : x)) };
-        return { ...s, items: [...s.items, withZones({ ...item, id } as ItineraryItem, s)] };
+        if (item.id) return { ...s, items: s.items.map((x) => (x.id === item.id ? withZones(priced({ ...x, ...item } as ItineraryItem, x), s) : x)) };
+        return { ...s, items: [...s.items, withZones(priced({ ...item, id } as ItineraryItem), s)] };
       });
       const withItem = { ...trip, scenarios };
       return booking ? this.withReservation(withItem, { ...booking, targetType: 'item', targetId: id }) : withItem;

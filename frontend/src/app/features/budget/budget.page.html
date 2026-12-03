@@ -249,7 +249,10 @@
             <span class="qty-cell">{{ l.quantityLabel }}</span>
             <span class="total-cell">
               <strong>{{ l.totalBase | money: trip.currency }}</strong>
-              @if (l.total.currency !== trip.currency) {
+              @if (l.original; as o) {
+                <!-- Entered in another currency and converted when saved: the price as entered. -->
+                <small class="original-price" [title]="'budget.expenses.enteredAs' | transloco: { amount: (o.amount | money: o.currency : true) }">{{ l.totalBase | money: trip.currency }} · {{ o.amount | money: o.currency : true }}</small>
+              } @else if (l.total.currency !== trip.currency) {
                 <small>{{ l.total.amount | money: l.total.currency }}</small>
               }
               @if (l.reservation && differs(l)) {

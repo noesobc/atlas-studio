@@ -104,7 +104,8 @@ const escape = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<':
         }
       </div>
     } @else if (preview()) {
-      <span class="preview-attribution" aria-hidden="true">© Stadia Maps © OpenMapTiles © OpenStreetMap</span>
+      <!-- The three credits Stadia requires, as one short line in the corner (no links: the preview is inside a link). -->
+      <span class="preview-attribution" aria-hidden="true">© Stadia Maps, OpenMapTiles, OpenStreetMap</span>
     }
     @if (!ready() && !preview()) {
       <div class="trip-map-loading">{{ 'shared.map.loading' | transloco }}</div>
@@ -128,6 +129,11 @@ export class TripMapComponent {
   readonly links = input<[GeoPoint, GeoPoint][]>([]);
   /** Non-interactive preview (cards, hero): no controls, no panning, no labels. */
   readonly preview = input(false);
+  /**
+   * Closest zoom of a preview. Small previews (trip cards) stay further out,
+   * where the style shows only the main places: fewer labels on a tiny picture.
+   */
+  readonly previewMaxZoom = input(8);
   /** Space kept free around the framed points, as fractions of the map size: [top, right, bottom, left]. */
   readonly framePadding = input<[number, number, number, number] | null>(null);
   readonly markerClick = output<string>();
@@ -312,7 +318,7 @@ export class TripMapComponent {
     // The first framing jumps straight there (no tiles yet, none loaded along the way).
     const first = !this.tiles || !this.map.hasLayer(this.tiles);
     const animate = !this.reducedMotion() && !preview && !first;
-    const options = { paddingTopLeft: L.point(left, top), paddingBottomRight: L.point(right, bottom), maxZoom: preview ? 8 : points.length === 1 ? 12 : 13, animate };
+    const options = { paddingTopLeft: L.point(left, top), paddingBottomRight: L.point(right, bottom), maxZoom: preview ? this.previewMaxZoom() : points.length === 1 ? 12 : 13, animate };
     if (points.length === 1 && !preview) this.map.setView(points[0], 12, { animate });
     else this.map.fitBounds(bounds.pad(points.length === 1 ? 0.5 : 0), options);
   }

@@ -103,10 +103,16 @@ Data access goes through **asynchronous repository interfaces** in `data/reposit
 | `/` | **Home**: next trip with a route map, countdown, tasks and financial summary; on phones, today's plans while a trip is under way |
 | `/map` | **Map** (phones): the current trip's map, day by day |
 | `/trips` | **My trips**: create (2-step wizard), edit, filter and delete |
-| `/trips/:id/studio` | **Trip Studio**: route and stays, daily agenda, map and budget. Each flight, stay or activity can have alternative options, compared in a side panel (optional) |
+| `/trips/:id/studio` | **Trip Studio**: route and stays, daily agenda and map; the "Budget" button in its heading opens the budget page. Each flight, stay or activity can have alternative options, compared in a side panel (optional) |
 | `/trips/:id/scenarios` | **Scenarios** (optional): complete versions of the trip compared side by side, each one exportable as a PDF |
-| `/trips/:id/calendar` | **Calendar**: day / 3-day / week / month views with drag & drop and conflict detection. Every view opens on today if it falls within the trip, else on the trip's first day; a date in the URL is kept only inside the trip |
+| `/trips/:id/calendar` | **Calendar**: day / 3-day / week / month views with drag & drop (see "Calendar: dragging and conflicts") and conflict detection. Every view opens on today if it falls within the trip, else on the trip's first day; a date in the URL is kept only inside the trip |
 | `/trips/:id/budget` | **Budgets**: categories, limits, bookings, pending payments and currencies |
+
+## Calendar: dragging and conflicts
+
+- **Dragging** (day, 3 days and week; `CalendarPage.startDrag`): a press on a plan becomes a drag only after the pointer moves 6 px, so a click never moves anything. While dragging, the plan stays faded in place and a ghost shows where it would land, with its new time (and the day, when it changes). It snaps to quarter hours, keeps its duration and changes day across the columns; near the top or bottom edge the grid scrolls. Escape cancels, and a drop outside the trip is refused. Mouse and pen only: touch scrolls. The keyboard is unchanged (Enter opens a plan). The month view keeps the CDK drag between days.
+- **Day header:** the time grid is its own stacking context (`isolation: isolate`), so events (lanes, hover, selection) never paint over the sticky header of days.
+- **Conflicts** (`findConflicts` in `@atlas/domain`): two plans clash when one starts before the other has finished. Starting right when another ends is fine, and there is no minimum length. A plan without an end time is a single moment. A journey over several days covers all of it. Plans that both have a time zone are compared as real instants (a stay that ends in Bucharest at 11:00 and a train in Zurich at 18:15 do not clash); if either has none, wall-clock times are compared.
 
 ## Scrolling and dialogs
 
@@ -128,10 +134,14 @@ Data access goes through **asynchronous repository interfaces** in `data/reposit
 - **Provider:** Stadia Maps (`map/map-provider.ts`). Raster tiles in the Alidade Smooth style, with the attribution Stadia requires (Stadia Maps, OpenMapTiles, OpenStreetMap). The website is authorized by its domain, with no key; `localhost` works as is. The tiles join the map only once it is framed on the trip, so no request goes to a starting view nobody sees.
 - **When the service refuses:** a failed tile is fetched again to read why. A spent quota (429), a domain or key not allowed (401/403) or no connection hides the tiles on every map and shows a notice saying which; pins and routes stay.
 - **Place search** (`core/geocoding.service.ts`, `shared/place-search.component.ts`): the offline list of cities at once, then Stadia's autocomplete after a 450 ms pause, from 3 characters, one request at a time, cached per language and text. A refusal shows its reason under the offline cities and pauses the searches (five minutes for the quota, the session for the domain).
+  - **In the app's language:** Stadia is asked with `lang` (es, ro, en) and names places in it ("Zúrich", "Ámsterdam"). The offline cities carry their English, Spanish and Romanian names and are found by any of them.
+  - **Countries** always come from their ISO 3166-1 code through `Intl.DisplayNames` (`countryName`), so "CH" reads "Suiza" in Spanish and "Elveția" in Romanian, for Stadia's results and the offline ones alike. Stadia's own name is the fallback when a result has no code.
+  - **One suggestion per place:** a Stadia result for a city already offered offline (same place, same name in any spelling, `samePlace` and `foldName`) is left out.
 - **API key (native app):** `npm run build`, `start` and `watch` go through `scripts/ng.mjs`, which passes the `STADIA_API_KEY` environment variable to the build as a constant. Unset, no key is sent (the website). It is never written in the repository: see [docs/deployment.md](../docs/deployment.md), "Maps and place search".
 
 - **Never past the world:** the map can't be dragged beyond the world's edges (`maxBounds`), and its lowest zoom is the one where the world still covers the whole map, worked out again whenever the map changes size. No grey bands show above, below or beside it.
 - **Framing:** Trip Studio frames the chosen day's places (its destination, stay and plans, with both ends of a journey), and the calendar frames the chosen day's destination and plans. A map framed before it had a size (a tab or panel laid out late) frames again once it has one. The right side keeps more room, because labels sit to the right of their pins.
+- **Previews** (Home's featured trip, the trip cards): no controls, quieter colours, and the required credits as one compact line in the corner ("© Stadia Maps, OpenMapTiles, OpenStreetMap", no links: the preview is inside a link). The trip cards frame at zoom 6 at most (`previewMaxZoom`), where the style shows only the main places, so a small picture carries few labels. Label-free styles exist (Stamen backgrounds) but would add a fourth credit (Stamen Design) to the line.
 - **Pins:** the marker is a point on the place itself. The dot is centred on it and the label starts beside the dot, so neither the dot's size (smaller when zoomed out) nor the label's height moves it. A plan's pin shows its type (a plane for a flight, a train, a fork for food…, from `itemIcon`); a stay shows a bed and a stop its number.
 
 ## Phones
@@ -229,7 +239,15 @@ src/assets/i18n/
 - Bookings only change through an explicit action. Deleting a booked plan, stay, destination or scenario requires explicitly choosing "… and booking record". Atlas doesn't connect to providers: it only deletes its own record and never cancels a real booking. A booked comparison can't switch to another option, and "Adjust times" never moves booked plans. A booked line counts in the budget at its confirmed amount, even if the plan's estimated price changes later.
 - Scenarios compare whole trips; Trip Studio compares the options of a single item. A trip can be planned end to end with one scenario and no alternatives: both are optional tools.
 - Components only read signals from `AtlasStore` and call its methods. Every change creates a new `Trip`, shown at once and saved in the background, so switching scenario, choosing an alternative or moving a plan in the calendar is reflected at once in the itinerary, map, calendar and budget.
-- Amounts keep their currency (`Money`). Totals are converted to the trip currency with exchange rates you can edit from Budgets.
+- **Prices in the trip currency.** A plan or stay priced in another currency is converted to the trip's when saved, with the exchange rates of that moment (`priceInTripCurrency`, `itemInTripCurrency` / `stayInTripCurrency` in `@atlas/domain`, applied by `AtlasStore.saveItem` / `saveStay`).
+  - That converted price is the plan's price: the agenda, calendar, Trip Studio, cards and every total use only it.
+  - The price as entered and the rate used are kept (`ItineraryItem.costOriginal`, `Stay.nightlyRateOriginal`).
+  - **Forms:** before saving, the plan and stay forms show the equivalent ("25 € ≈ 27 US$ when saved"). Editing shows the price as entered, to correct it; saving it unchanged keeps the earlier rate, and a changed price is converted again with today's.
+  - **Budget:** a converted line shows, in small type under its total, the total and the price as entered ("54 US$ · 50 €").
+  - **New trip currency:** every plan and stay is priced again from what was entered (`repriceScenario`), with today's rates. A price entered in the new currency gets back its exact amount and loses its original.
+  - Choosing an option of a comparison replaces the plan's price with the option's, and drops the original. Bookings and payments keep their own currency; budget totals convert them with the rates, as before.
+  - A currency stays "in use" while a price was entered in it, so it can still be converted again.
+- Totals are converted to the trip currency with exchange rates you can edit from Budgets.
 - **Currencies.** Eight ship with the app. In the trip currency dialog (Budgets) users can add any ISO 4217 code with its rate, change it, or remove it while no trip uses it (`AtlasStore.addCurrency` / `removeCurrency`, `currenciesInUse` in `@atlas/domain`).
   - Names and symbols of added currencies come from `Intl.DisplayNames` and `Intl.NumberFormat` in the active language.
   - Every currency select lists `AtlasStore.currencyOptions`: the built-in ones, the added ones, and any a trip already uses.

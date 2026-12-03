@@ -90,6 +90,43 @@ describe('currencies', () => {
     assert.deepEqual((await prefs(s.token)).rates, withoutUsd);
   });
 
+  it('keeps a price entered in another currency, with the rate, next to the converted one', async () => {
+    const s = await seedTrip(t);
+    const original = { amount: 25, currency: 'USD', rate: 0.9259259259 };
+    const saved = await t.request('PUT', `${s.scenarioPath}/plans/${s.ids.plan}`, { token: s.token, body: { ...s.plan, cost: { amount: 23.15, currency: 'EUR' }, costOriginal: original } });
+    assert.equal(saved.status, 200);
+    const plan = (await t.request('GET', `${s.scenarioPath}/plans`, { token: s.token })).body.find((p: { id: string }) => p.id === s.ids.plan);
+    assert.deepEqual(plan.cost, { amount: 23.15, currency: 'EUR' });
+    assert.deepEqual(plan.costOriginal, original);
+
+    // The stay's price per night too.
+    const scenario = s.scenario;
+    const stay = { ...scenario.stays[0], nightlyRate: { amount: 100, currency: 'EUR' }, nightlyRateOriginal: { amount: 95, currency: 'CHF', rate: 1.0526315789 } };
+    assert.equal((await t.request('PUT', s.scenarioPath, { token: s.token, body: { ...scenario, stays: [stay] } })).status, 200);
+    const scenarios = (await t.request('GET', `${s.base}/scenarios`, { token: s.token })).body;
+    assert.deepEqual(scenarios[0].stays[0].nightlyRateOriginal, stay.nightlyRateOriginal);
+
+    // Saved again without it (back to the trip's currency): it goes away.
+    await t.request('PUT', `${s.scenarioPath}/plans/${s.ids.plan}`, { token: s.token, body: { ...s.plan, cost: { amount: 30, currency: 'EUR' } } });
+    const again = (await t.request('GET', `${s.scenarioPath}/plans`, { token: s.token })).body.find((p: { id: string }) => p.id === s.ids.plan);
+    assert.equal(again.costOriginal, undefined);
+
+    // A rate must be positive, and the currency an ISO 4217 code.
+    for (const bad of [{ ...original, rate: 0 }, { ...original, rate: -1 }, { ...original, currency: 'ABC' }, { amount: 25, currency: 'USD' }]) {
+      const res = await t.request('PUT', `${s.scenarioPath}/plans/${s.ids.plan}`, { token: s.token, body: { ...s.plan, costOriginal: bad } });
+      assert.equal(res.status, 400, JSON.stringify(bad));
+    }
+  });
+
+  it('counts the currency a price was entered in as in use', async () => {
+    const s = await seedTrip(t);
+    assert.equal((await savePrefs(s.token, { ...BUILT_IN, RON: 4.97 })).status, 200);
+    await t.request('PUT', `${s.scenarioPath}/plans/${s.ids.plan}`, { token: s.token, body: { ...s.plan, cost: { amount: 20.12, currency: 'EUR' }, costOriginal: { amount: 100, currency: 'RON', rate: 0.2012 } } });
+    const res = await savePrefs(s.token, BUILT_IN);
+    assert.equal(res.status, 409);
+    assert.equal(res.body.code, 'currencyInUse');
+  });
+
   it('checks the use among your own trips only', async () => {
     const ana = await seedTrip(t);
     const ben = await register(t);

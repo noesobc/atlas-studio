@@ -8,6 +8,7 @@ import type {
   ID,
   ItineraryItem,
   Money,
+  OriginalPrice,
   Payment,
   Place,
   Reservation,
@@ -54,6 +55,8 @@ const confirmBookings = (options?: DeleteOptions) => (options?.removeBookings ? 
 // ------------------------------------------------------------------ bodies
 
 const money = (m: Money): Money => ({ amount: Math.round(m.amount * 100) / 100, currency: m.currency });
+/** A price as entered (in another currency) and the rate used to convert it. */
+const original = (o: OriginalPrice | undefined): OriginalPrice | undefined => (o ? { amount: Math.round(o.amount * 100) / 100, currency: o.currency, rate: o.rate } : undefined);
 const point = (p: GeoPoint | undefined): GeoPoint | undefined => (p ? { lat: p.lat, lng: p.lng } : undefined);
 const place = (p: Place | undefined): Place | undefined => (p ? { name: p.name, lat: p.lat, lng: p.lng } : undefined);
 
@@ -91,7 +94,7 @@ const destinationBody = ({ id, name, lat, lng, country, notes, dayTrip, timeZone
 
 function stayBody(s: Stay) {
   const { id, destinationId, name, checkIn, checkOut, checkInTime, checkOutTime, address, notes } = s;
-  return { id, destinationId, name, checkIn, checkOut, checkInTime, checkOutTime, nightlyRate: money(s.nightlyRate), address, location: point(s.location), notes };
+  return { id, destinationId, name, checkIn, checkOut, checkInTime, checkOutTime, nightlyRate: money(s.nightlyRate), nightlyRateOriginal: original(s.nightlyRateOriginal), address, location: point(s.location), notes };
 }
 
 function alternativeBody(a: Alternative) {
@@ -134,6 +137,7 @@ function planBody(p: ItineraryItem) {
     destinationId,
     location: place(p.location),
     cost: money(p.cost),
+    costOriginal: original(p.costOriginal),
     quantity,
     transportMode,
     subtitle,

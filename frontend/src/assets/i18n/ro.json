@@ -357,7 +357,8 @@
         "allPaid": "Toate plățile sunt făcute",
         "noPaymentsRecorded": "Nicio plată înregistrată",
         "priceNote": "Dacă schimbi prețul, bugetul va număra în continuare suma confirmată până când modifici rezervarea."
-      }
+      },
+      "conversion": "{{from}} ≈ {{to}} la salvare"
     },
     "stayForm": {
       "eyebrow": {
@@ -739,11 +740,8 @@
       "left": "Traseu și agendă",
       "toggleLeft": "Afișează sau ascunde traseul și agenda",
       "right": "Buget",
-      "toggleRight": "Afișează sau ascunde bugetul și alternativele",
       "itinerary": "Itinerar",
-      "details": "Buget și alternative",
-      "resizeLeft": "Ajustează lățimea agendei",
-      "resizeRight": "Ajustează lățimea bugetului"
+      "resizeLeft": "Ajustează lățimea agendei"
     },
     "map": {
       "label": "Harta pentru {{trip}}",
@@ -798,29 +796,7 @@
       "distanceFrom": "≈ {{km}} km de la {{place}}"
     },
     "details": {
-      "estimatedBudget": "Buget estimat · {{scenario}}",
-      "budgetUsage": "Buget folosit: {{percent}}",
-      "selectedPlan": "Planul selectat",
-      "close": "Închide detaliile",
-      "when": "Când",
-      "zones": "Fusuri orare",
-      "from": "De la",
-      "to": "Până la",
-      "where": "Unde",
-      "detail": "Detaliu",
-      "cost": "Cost",
-      "booking": "Rezervare",
-      "stay": "Ședere",
-      "dates": "Date",
-      "perNight": "{{amount}}/noapte",
-      "destination": "Destinație",
-      "stays": "Șederi",
-      "none": "Niciuna",
-      "plans": "Planuri",
-      "plansHere": "{{plans}} la această destinație",
-      "elementOptions": "Opțiunile acestui element",
-      "compareOptions": "Compară {{options}}",
-      "stayOption": "Cazare · {{name}}"
+      "detail": "Detaliu"
     },
     "mobile": {
       "scenario": "Scenariu",
@@ -1054,7 +1030,8 @@
       "changedAfterBooking": "Planul s-a schimbat după rezervare; contează suma confirmată",
       "planEstimate": "Plan: {{amount}}",
       "confirmBooking": "Confirmă rezervarea",
-      "empty": "Nicio cheltuială nu corespunde filtrelor."
+      "empty": "Nicio cheltuială nu corespunde filtrelor.",
+      "enteredAs": "Introdus ca {{amount}}, convertit în moneda călătoriei la salvare"
     },
     "currency": {
       "eyebrow": "MONEDA CĂLĂTORIEI",

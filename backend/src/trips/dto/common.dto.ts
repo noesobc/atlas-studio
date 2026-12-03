@@ -48,6 +48,15 @@ export class MoneyDto {
   currency!: CurrencyCode;
 }
 
+/** A price as entered in another currency, and the rate it was converted to the trip's currency with. */
+export class OriginalPriceDto extends MoneyDto {
+  @ApiProperty({ example: 1.08, description: "Units of the trip's currency per unit of `currency` when it was saved." })
+  @IsNumber()
+  @Min(0.0000000001)
+  @Max(9_999_999_999)
+  rate!: number;
+}
+
 export class GeoPointDto {
   @ApiProperty({ example: 38.7223 })
   @IsNumber()

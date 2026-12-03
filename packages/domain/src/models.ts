@@ -28,6 +28,17 @@ export interface Money {
   currency: CurrencyCode;
 }
 
+/**
+ * A price as the user entered it, in a currency other than the trip's, and the
+ * exchange rate used to convert it when it was saved. The plan's main price is
+ * the converted one; this is kept to show and correct what was entered, and to
+ * convert again if the trip's currency changes.
+ */
+export interface OriginalPrice extends Money {
+  /** Units of the trip's currency per unit of `currency`, at the time it was saved. */
+  rate: number;
+}
+
 export interface GeoPoint {
   lat: number;
   lng: number;
@@ -112,7 +123,10 @@ export interface Stay {
   checkInTime?: TimeOfDay;
   /** Departure time from the accommodation; unset means "usual" (see DEFAULT_CHECK_OUT). */
   checkOutTime?: TimeOfDay;
+  /** Price per night in the trip's currency. */
   nightlyRate: Money;
+  /** The price per night as entered, when it was in another currency. */
+  nightlyRateOriginal?: OriginalPrice;
   address?: string;
   location?: GeoPoint;
   notes?: string;
@@ -139,8 +153,10 @@ export interface ItineraryItem {
   origin?: Place;
   destinationId?: ID;
   location?: Place;
-  /** Unit cost; total = cost.amount × quantity. */
+  /** Unit cost in the trip's currency; total = cost.amount × quantity. */
   cost: Money;
+  /** The unit cost as entered, when it was in another currency. */
+  costOriginal?: OriginalPrice;
   quantity: number;
   transportMode?: TransportMode;
   /** Short descriptor, e.g. "VY 6502 · BCN → NAP". */

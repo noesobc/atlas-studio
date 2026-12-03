@@ -95,7 +95,7 @@ export class UsersService {
   }
 }
 
-/** Which of `codes` price anything of the user: a trip, plan, stay, option, booking or payment. */
+/** Which of `codes` price anything of the user: a trip, plan or stay (as saved or as entered), option, booking or payment. */
 async function currenciesInUse(tx: Prisma.TransactionClient, userId: string, codes: CurrencyCode[]): Promise<CurrencyCode[]> {
   if (!codes.length) return [];
   const mine = { trip: { ownerId: userId } };
@@ -103,6 +103,9 @@ async function currenciesInUse(tx: Prisma.TransactionClient, userId: string, cod
     () => tx.trip.findMany({ where: { ownerId: userId, currency: { in: codes } }, select: { currency: true } }).then((r) => r.map((x) => x.currency)),
     () => tx.itineraryItem.findMany({ where: { scenario: mine, costCurrency: { in: codes } }, select: { costCurrency: true } }).then((r) => r.map((x) => x.costCurrency)),
     () => tx.stay.findMany({ where: { scenario: mine, nightlyRateCurrency: { in: codes } }, select: { nightlyRateCurrency: true } }).then((r) => r.map((x) => x.nightlyRateCurrency)),
+    // Prices entered in another currency (kept to convert them again) keep that currency in use too.
+    () => tx.itineraryItem.findMany({ where: { scenario: mine, costOriginalCurrency: { in: codes } }, select: { costOriginalCurrency: true } }).then((r) => r.map((x) => x.costOriginalCurrency!)),
+    () => tx.stay.findMany({ where: { scenario: mine, nightlyRateOriginalCurrency: { in: codes } }, select: { nightlyRateOriginalCurrency: true } }).then((r) => r.map((x) => x.nightlyRateOriginalCurrency!)),
     () => tx.alternative.findMany({ where: { group: { scenario: mine }, priceCurrency: { in: codes } }, select: { priceCurrency: true } }).then((r) => r.map((x) => x.priceCurrency)),
     () => tx.reservation.findMany({ where: { ...mine, currency: { in: codes } }, select: { currency: true } }).then((r) => r.map((x) => x.currency)),
     () => tx.payment.findMany({ where: { ...mine, currency: { in: codes } }, select: { currency: true } }).then((r) => r.map((x) => x.currency)),

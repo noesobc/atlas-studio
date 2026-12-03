@@ -7,6 +7,7 @@ import {
   GeoPointDto,
   IdField,
   MoneyDto,
+  OriginalPriceDto,
   OptionalFlagField,
   OptionalIdField,
   OptionalTextField,
@@ -59,10 +60,16 @@ export class StayDto {
   @OptionalTimeField()
   checkOutTime?: string;
 
-  @ApiProperty({ type: MoneyDto })
+  @ApiProperty({ type: MoneyDto, description: "Price per night in the trip's currency." })
   @ValidateNested()
   @Type(() => MoneyDto)
   nightlyRate!: MoneyDto;
+
+  @ApiPropertyOptional({ type: OriginalPriceDto, description: 'The price per night as entered, when it was in another currency, with the rate used to convert it.' })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => OriginalPriceDto)
+  nightlyRateOriginal?: OriginalPriceDto;
 
   @OptionalTextField(500)
   address?: string;

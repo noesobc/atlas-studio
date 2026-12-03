@@ -34,6 +34,8 @@ export interface BudgetLine {
   total: Money;
   /** `total` converted to the trip currency. */
   totalBase: number;
+  /** For a price entered in another currency (and not booked): the total as entered. */
+  original?: Money;
   /** Plan estimate (unit × quantity) in the trip currency; differs from totalBase only when booked. */
   estimateBase: number;
   status: LineStatus;
@@ -91,6 +93,8 @@ export function budgetLines(trip: Trip, scenario: Scenario, rates: ExchangeRates
   const withStatus = (base: Omit<BudgetLine, 'status' | 'reservation' | 'paidBase' | 'estimateBase'>): BudgetLine => {
     const reservation = findReservation(trip, scenario.id, base.targetId);
     if (!reservation) return { ...base, estimateBase: base.totalBase, status: 'estimated', paidBase: 0 };
+    // Booked: the line is what was confirmed, in the booking's currency.
+    delete base.original;
     const paidBase = paidFor(reservation.id, trip.payments, trip, rates);
     const reservedBase = convert(reservation.amount, trip.currency, rates);
     // Once booked, the trip costs what was confirmed. Later edits to the plan
@@ -122,6 +126,7 @@ export function budgetLines(trip: Trip, scenario: Scenario, rates: ExchangeRates
         quantityLabel: plural(nights, 'night'),
         total,
         totalBase: convert(total, trip.currency, rates),
+        ...(stay.nightlyRateOriginal ? { original: { amount: stay.nightlyRateOriginal.amount * nights, currency: stay.nightlyRateOriginal.currency } } : {}),
       }),
     );
   }
@@ -141,6 +146,7 @@ export function budgetLines(trip: Trip, scenario: Scenario, rates: ExchangeRates
         quantityLabel: `${item.quantity || 1}`,
         total,
         totalBase: convert(total, trip.currency, rates),
+        ...(item.costOriginal ? { original: { amount: item.costOriginal.amount * (item.quantity || 1), currency: item.costOriginal.currency } } : {}),
       }),
     );
   }

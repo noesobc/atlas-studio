@@ -46,16 +46,9 @@
         >
           <app-icon name="route" /> {{ 'studio.panels.left' | transloco }}
         </button>
-        <button
-          class="view-toggle"
-          [class.active]="layout.studioShowRight()"
-          [attr.aria-pressed]="layout.studioShowRight()"
-          (click)="layout.studioShowRight.set(!layout.studioShowRight())"
-          [title]="'studio.panels.toggleRight' | transloco"
-        >
-          <app-icon name="wallet" /> {{ 'studio.panels.right' | transloco }}
-        </button>
       </div>
+      <!-- The budget lives on its own page; Trip Studio only links to it. -->
+      <a class="view-toggle" [routerLink]="['/trips', trip.id, 'budget']"><app-icon name="wallet" /> {{ 'studio.panels.right' | transloco }}</a>
       <button class="secondary-button" (click)="trips.edit(trip)"><app-icon name="edit" /> {{ 'studio.editTrip' | transloco }}</button>
       @if (trip.scenarios.length > 1) {
         @if (isPrimary()) {
@@ -73,9 +66,7 @@
     class="workspace"
     #workspace
     [class.hide-left]="!layout.studioShowLeft()"
-    [class.hide-right]="!layout.studioShowRight()"
     [style.--left-w.px]="layout.studioLeft()"
-    [style.--right-w.px]="layout.studioRight()"
   >
     @if (layout.studioShowLeft()) {
       <section class="itinerary-panel" [attr.aria-label]="'studio.panels.itinerary' | transloco">
@@ -104,12 +95,6 @@
       </div>
     </app-trip-map>
 
-    @if (layout.studioShowRight()) {
-      <div class="handle-right" appResizeHandle [attr.aria-label]="'studio.panels.resizeRight' | transloco" [valueNow]="layout.studioRight()" [valueMin]="300" (resized)="resizeRight($event)" (reset)="layout.studioRight.set(defaults.studioRight)"></div>
-      <aside class="details-panel" [attr.aria-label]="'studio.panels.details' | transloco">
-        <app-details-panel />
-      </aside>
-    }
   </div>
 </section>
 }
