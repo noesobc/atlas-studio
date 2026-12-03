@@ -4,7 +4,7 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { GeoResult } from '../../core/geocoding.service';
-import { CurrencyCode, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, diffDays, formatMoney, GeoPoint, ID, Stay } from '@atlas/domain';
+import { CurrencyCode, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, diffDays, enteredPrice, formatMoney, GeoPoint, ID, savedPrice, Stay } from '@atlas/domain';
 import { DirtyAware } from '../../shared/dialog/close-guard';
 import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.component';
 import { IconComponent } from '../../shared/icon.component';
@@ -74,6 +74,10 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
             </select>
           </label>
         </div>
+        @if (conversion(); as c) {
+          <!-- A price in another currency is saved in the trip's: the equivalent, before saving. -->
+          <p class="conversion-note" role="status"><app-icon name="coin" /> {{ 'shared.itemForm.conversion' | transloco: c }}</p>
+        }
         <div class="field">
           {{ 'shared.stayForm.location' | transloco }}
           <app-place-search [label]="'shared.stayForm.locationLabel' | transloco" [placeholder]="'shared.stayForm.locationPlaceholder' | transloco" (picked)="pick($event)" />
@@ -137,8 +141,9 @@ export class StayFormDialog implements DirtyAware {
       checkOut: [this.data.stay?.checkOut ?? this.trip.endDate, Validators.required],
       checkInTime: [this.data.stay?.checkInTime ?? ''],
       checkOutTime: [this.data.stay?.checkOutTime ?? ''],
-      rate: [this.data.stay?.nightlyRate.amount ?? 0, Validators.min(0)],
-      currency: [(this.data.stay?.nightlyRate.currency ?? this.trip.currency) as CurrencyCode],
+      // A converted stay shows the price as it was entered, to correct it.
+      rate: [this.data.stay ? enteredPrice(this.data.stay.nightlyRate, this.data.stay.nightlyRateOriginal).amount : 0, Validators.min(0)],
+      currency: [(this.data.stay ? enteredPrice(this.data.stay.nightlyRate, this.data.stay.nightlyRateOriginal).currency : this.trip.currency) as CurrencyCode],
       notes: [this.data.stay?.notes ?? ''],
     },
     { validators: stayDates },
@@ -147,6 +152,16 @@ export class StayFormDialog implements DirtyAware {
   private readonly values = signal(this.form.getRawValue());
   protected readonly nights = computed(() => Math.max(0, diffDays(this.values().checkIn, this.values().checkOut)));
   protected readonly total = computed(() => formatMoney(this.nights() * (Number(this.values().rate) || 0), this.values().currency, { decimals: true }));
+
+  /** The price per night in the trip's currency, as saving will store it. */
+  protected readonly conversion = computed(() => {
+    const v = this.values();
+    if (v.currency === this.trip.currency) return null;
+    const entered = { amount: Number(v.rate) || 0, currency: v.currency };
+    const stay = this.data.stay;
+    const { price } = savedPrice(entered, undefined, stay && { price: stay.nightlyRate, original: stay.nightlyRateOriginal }, this.trip.currency, this.store.rates());
+    return { from: formatMoney(entered.amount, entered.currency, { decimals: true }), to: formatMoney(price.amount, price.currency, { decimals: true }) };
+  });
 
   /** The user tried to save: every error shows, not only those of fields already left. */
   private readonly submitted = signal(false);
@@ -180,7 +195,9 @@ export class StayFormDialog implements DirtyAware {
       // Left blank, the usual times are shown as a reference and never cause conflicts.
       checkInTime: v.checkInTime || undefined,
       checkOutTime: v.checkOutTime || undefined,
+      // The price as entered; the store converts it to the trip's currency and keeps this as the original.
       nightlyRate: { amount: Number(v.rate) || 0, currency: v.currency },
+      nightlyRateOriginal: undefined,
       location: this.location() ?? undefined,
       notes: v.notes.trim() || undefined,
     });

@@ -207,7 +207,7 @@
     </div>
   }
 
-  <div class="calendar-layout" #layoutEl [class.map-hidden]="!mapOpen()" [class]="'view-' + view()" [style.--map-w.px]="layout.calendarMap()">
+  <div class="calendar-layout" #layoutEl [class.map-hidden]="!mapOpen()" [class]="'view-' + view()" [class.is-dragging]="!!dragPreview()" [style.--map-w.px]="layout.calendarMap()">
     <div class="week-calendar" cdkScrollable cdkDropListGroup>
       @if (view() !== 'month') {
         <div class="week-head" [style.grid-template-columns]="gridTemplate()">
@@ -260,13 +260,18 @@
               [class.selected]="col.date === selectedDate()"
               [style.height.px]="hours().length * hourPx"
               [style.background-size]="'100% ' + hourPx + 'px'"
-              cdkDropList
-              cdkDropListSortingDisabled
-              [cdkDropListData]="col.date"
-              (cdkDropListDropped)="onDropTimed($event)"
+              [attr.data-date]="col.date"
               (dblclick)="createAt(col.date, $event)"
               (click)="selectedDate.set(col.date)"
             >
+              @if (dragPreview(); as drop) {
+                @if (drop.date === col.date) {
+                  <!-- Where the plan being dragged would land, with its new time. -->
+                  <div class="drag-ghost" [class.blocked]="!drop.inTrip" [style.top.px]="drop.top" [style.height.px]="drop.height" aria-hidden="true">
+                    <strong>{{ drop.label }}</strong>
+                  </div>
+                }
+              }
               @for (ev of col.events; track ev.item.id) {
                 <div
                   class="calendar-event"
@@ -275,15 +280,15 @@
                   [class.compact]="ev.height < 58"
                   [class.tiny]="ev.height < 40"
                   [class.selected]="ev.item.id === selectedItemId()"
+                  [class.dragging]="dragPreview()?.id === ev.item.id"
+                  [class.movable]="!ev.part && !stayEventOf(ev.item)"
                   [style.top.px]="ev.top"
                   [style.height.px]="ev.height"
                   [style.left]="eventLeft(ev)"
                   [style.width]="eventWidth(ev)"
                   [style.z-index]="ev.lane + 2"
-                  cdkDrag
-                  [cdkDragDisabled]="!!ev.part || !!stayEventOf(ev.item)"
                   [title]="eventTooltip(ev)"
-                  [cdkDragData]="ev.item.id"
+                  (pointerdown)="startDrag(ev, col.date, $event)"
                   (click)="openEvent(ev.item, $event)"
                   (dblclick)="edit(ev.item, $event)"
                   tabindex="0"

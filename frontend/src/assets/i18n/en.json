@@ -357,7 +357,8 @@
         "allPaid": "All payments made",
         "noPaymentsRecorded": "No payments recorded",
         "priceNote": "If you change the price, the budget keeps counting the confirmed amount until you edit the booking."
-      }
+      },
+      "conversion": "{{from}} ≈ {{to}} when saved"
     },
     "stayForm": {
       "eyebrow": {
@@ -739,11 +740,8 @@
       "left": "Route & agenda",
       "toggleLeft": "Show or hide route and agenda",
       "right": "Budget",
-      "toggleRight": "Show or hide budget and alternatives",
       "itinerary": "Itinerary",
-      "details": "Budget and alternatives",
-      "resizeLeft": "Resize the agenda",
-      "resizeRight": "Resize the budget"
+      "resizeLeft": "Resize the agenda"
     },
     "map": {
       "label": "Map of {{trip}}",
@@ -798,29 +796,7 @@
       "distanceFrom": "≈ {{km}} km from {{place}}"
     },
     "details": {
-      "estimatedBudget": "Estimated budget · {{scenario}}",
-      "budgetUsage": "Budget used: {{percent}}",
-      "selectedPlan": "Selected plan",
-      "close": "Close details",
-      "when": "When",
-      "zones": "Time zones",
-      "from": "From",
-      "to": "To",
-      "where": "Where",
-      "detail": "Detail",
-      "cost": "Cost",
-      "booking": "Booking",
-      "stay": "Stay",
-      "dates": "Dates",
-      "perNight": "{{amount}}/night",
-      "destination": "Destination",
-      "stays": "Stays",
-      "none": "None",
-      "plans": "Plans",
-      "plansHere": "{{plans}} at this destination",
-      "elementOptions": "Options for this item",
-      "compareOptions": "Compare {{options}}",
-      "stayOption": "Accommodation · {{name}}"
+      "detail": "Detail"
     },
     "mobile": {
       "scenario": "Scenario",
@@ -1054,7 +1030,8 @@
       "changedAfterBooking": "The plan changed after booking; the confirmed amount counts",
       "planEstimate": "Plan: {{amount}}",
       "confirmBooking": "Confirm booking",
-      "empty": "No expenses match the filters."
+      "empty": "No expenses match the filters.",
+      "enteredAs": "Entered as {{amount}}, converted to the trip currency when saved"
     },
     "currency": {
       "eyebrow": "TRIP CURRENCY",

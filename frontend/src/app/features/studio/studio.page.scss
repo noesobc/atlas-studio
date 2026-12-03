@@ -37,12 +37,11 @@
 
 .workspace {
   --left-w: 380px;
-  --right-w: 380px;
   position: relative;
   flex: 1 1 auto;
   min-height: 380px;
   display: grid;
-  grid-template-columns: var(--left-w) minmax(0, 1fr) var(--right-w);
+  grid-template-columns: var(--left-w) minmax(0, 1fr);
   background: white;
   border: 1px solid var(--line);
   border-top: 0;
@@ -52,8 +51,7 @@
   box-shadow: 0 12px 35px #23374d0b;
 }
 
-.itinerary-panel,
-.details-panel {
+.itinerary-panel {
   padding: 20px;
   min-height: 0;
   overflow: auto;
@@ -66,24 +64,11 @@
 }
 
 .workspace.hide-left {
-  grid-template-columns: minmax(0, 1fr) var(--right-w);
-}
-.workspace.hide-right {
-  grid-template-columns: var(--left-w) minmax(0, 1fr);
-}
-.workspace.hide-left.hide-right {
   grid-template-columns: minmax(0, 1fr);
 }
 
 .handle-left {
   left: var(--left-w);
-}
-.handle-right {
-  left: calc(100% - var(--right-w));
-}
-
-.details-panel {
-  border-left: 1px solid var(--line);
 }
 
 .map-panel {
@@ -91,25 +76,21 @@
 }
 
 @media (max-width: 1200px) {
-  .handle-left,
-  .handle-right {
+  .handle-left {
     display: none;
   }
-  .workspace.hide-left,
-  .workspace.hide-left.hide-right {
+  .workspace.hide-left {
     grid-template-columns: 1fr;
   }
   .studio.page {
     display: block;
     height: auto;
   }
-  .workspace,
-  .workspace.hide-right {
+  .workspace {
     grid-template-columns: 300px 1fr;
     min-height: 0;
   }
-  .itinerary-panel,
-  .details-panel {
+  .itinerary-panel {
     overflow: visible;
   }
   // The map stays in view while the itinerary scrolls with the page.
@@ -119,23 +100,11 @@
     align-self: start;
     height: min(640px, calc(100dvh - 32px));
   }
-  .details-panel {
-    grid-column: 1 / -1;
-    border-left: 0;
-    border-top: 1px solid var(--line);
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0 28px;
-  }
 }
 
 @media (max-width: 900px) {
-  .workspace,
-  .workspace.hide-right {
+  .workspace {
     grid-template-columns: 280px 1fr;
-  }
-  .details-panel {
-    display: block;
   }
 }
 

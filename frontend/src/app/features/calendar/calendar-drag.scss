@@ -1,0 +1,52 @@
+// Dragging a plan in the time grid (day, 3 days, week): the plan stays in place,
+// faded, and a ghost shows where it would land and at what time.
+
+.calendar-event {
+  cursor: pointer;
+
+  &.movable {
+    cursor: grab;
+  }
+  &.dragging {
+    opacity: 0.45;
+  }
+}
+
+.calendar-layout.is-dragging {
+  user-select: none;
+  cursor: grabbing;
+
+  .calendar-event {
+    cursor: grabbing;
+  }
+}
+
+.drag-ghost {
+  position: absolute;
+  z-index: 20;
+  left: 4px;
+  right: 4px;
+  display: flex;
+  align-items: flex-start;
+  padding: 6px 8px;
+  border: 2px dashed var(--teal);
+  border-radius: 9px;
+  background: #e7f5f1e6;
+  pointer-events: none;
+
+  strong {
+    font-size: 12px;
+    color: var(--teal-700);
+    font-variant-numeric: tabular-nums;
+  }
+
+  // Outside the trip's dates: dropping there is refused.
+  &.blocked {
+    border-color: var(--danger);
+    background: #fbeceae6;
+
+    strong {
+      color: var(--danger);
+    }
+  }
+}

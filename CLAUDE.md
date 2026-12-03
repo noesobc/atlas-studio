@@ -34,6 +34,8 @@
     - Trip Studio: planning only (Daily agenda, Route & stays with compact destination cards), no map or budget tabs, day strip, compact scenario picker, no dragging or resizing;
     - calendar: Agenda (default) and Month only, no map, no dragging; sideways swipes change the day or month (`SwipeDirective`, passive listeners, not on the day strip).
   - Time zones show as GMT±N in every language (`zoneShortName`).
+  - Conflicts (`findConflicts`): no minimum length or margin, touching plans are fine, zoned plans compare real instants (frontend/README.md "Calendar: dragging and conflicts").
+  - Trip Studio has no budget panel: its "Budget" button opens the budget page.
   - Maps and place search: Stadia Maps (`map/map-provider.ts`; frontend/README.md "Maps", docs/deployment.md "Maps and place search"):
     - Alidade Smooth raster tiles with the Stadia, OpenMapTiles and OpenStreetMap attribution; autocomplete with the existing pause, 3-character minimum, cache and one request at a time; the offline cities stay as the fallback;
     - the website is authorized by domain (no key); a quota (429) or domain (401/403) refusal shows a notice instead of tiles;
@@ -52,6 +54,7 @@
   - Currencies are any ISO 4217 code (`isCurrencyCode` in @atlas/domain).
     - Eight are built in; users add more, with rates per EUR in the `ExchangeRate` table (`preferences.rates`).
     - An added currency cannot be removed while anything of the user uses it (`409 currencyInUse`; the frontend checks first).
+    - Plans and stays are saved in the trip's currency: a price in another currency is converted with the current rate, and the price as entered plus the rate are kept (`costOriginal`, `nightlyRateOriginal`; migration `*_original_prices`). Everything shows and adds up only the converted price; a new trip currency reprices from the originals (`repriceScenario`).
     - Branch `dev`: `DATABASE_URL` (pooled, host with `-pooler`) for the API, and `DIRECT_URL` (direct) for the Prisma CLI. `prisma.config.ts` refuses a pooled `DIRECT_URL`.
     - Branch `test`: `TEST_DATABASE_URL` and `TEST_DIRECT_URL`.
     - The user writes the real strings in `backend/.env`; never ask for them in the chat. Use `sslmode=verify-full`.

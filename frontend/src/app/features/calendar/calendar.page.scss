@@ -408,6 +408,9 @@
   display: grid;
   width: max-content;
   min-width: 100%;
+  // Its own stacking context: events (z-index 2 to 9 for lanes, hover and selection)
+  // stay inside it and can never paint over the sticky day header.
+  isolation: isolate;
 }
 
 .time-axis {

@@ -22,6 +22,9 @@ const opt = <K extends string, V>(key: K, value: V | null | undefined): Partial<
   value === null || value === undefined ? {} : ({ [key]: value } as Record<K, V>);
 
 const money = (amount: Prisma.Decimal, currency: string) => ({ amount: Number(amount), currency: currency as CurrencyCode });
+/** The price as entered in another currency, when all three columns are set. */
+const original = (amount: Prisma.Decimal | null, currency: string | null, rate: Prisma.Decimal | null) =>
+  amount === null || currency === null || rate === null ? undefined : { amount: Number(amount), currency: currency as CurrencyCode, rate: Number(rate) };
 const point = (lat: number | null, lng: number | null) => (lat === null || lng === null ? undefined : { lat, lng });
 const place = (name: string | null, lat: number | null, lng: number | null) => (name === null || lat === null || lng === null ? undefined : { name, lat, lng });
 
@@ -173,6 +176,7 @@ function toStayDto(row: Prisma.StayGetPayload<object>): StayDto {
     ...opt('checkInTime', row.checkInTime),
     ...opt('checkOutTime', row.checkOutTime),
     nightlyRate: money(row.nightlyRateAmount, row.nightlyRateCurrency),
+    ...opt('nightlyRateOriginal', original(row.nightlyRateOriginalAmount, row.nightlyRateOriginalCurrency, row.nightlyRateExchangeRate)),
     ...opt('address', row.address),
     ...opt('location', point(row.locationLat, row.locationLng)),
     ...opt('notes', row.notes),
@@ -190,6 +194,9 @@ export function stayColumns(dto: StayDto, position: number) {
     checkOutTime: dto.checkOutTime ?? null,
     nightlyRateAmount: dto.nightlyRate.amount,
     nightlyRateCurrency: dto.nightlyRate.currency,
+    nightlyRateOriginalAmount: dto.nightlyRateOriginal?.amount ?? null,
+    nightlyRateOriginalCurrency: dto.nightlyRateOriginal?.currency ?? null,
+    nightlyRateExchangeRate: dto.nightlyRateOriginal?.rate ?? null,
     address: dto.address ?? null,
     locationLat: dto.location?.lat ?? null,
     locationLng: dto.location?.lng ?? null,
@@ -271,6 +278,7 @@ export function toPlanDto(row: Prisma.ItineraryItemGetPayload<object>): PlanDto 
     ...opt('destinationId', row.destinationId),
     ...opt('location', place(row.locationName, row.locationLat, row.locationLng)),
     cost: money(row.costAmount, row.costCurrency),
+    ...opt('costOriginal', original(row.costOriginalAmount, row.costOriginalCurrency, row.costExchangeRate)),
     quantity: row.quantity,
     ...opt('transportMode', row.transportMode as PlanDto['transportMode'] | null),
     ...opt('subtitle', row.subtitle),
@@ -298,6 +306,9 @@ export function planColumns(dto: PlanDto, position: number) {
     locationLng: dto.location?.lng ?? null,
     costAmount: dto.cost.amount,
     costCurrency: dto.cost.currency,
+    costOriginalAmount: dto.costOriginal?.amount ?? null,
+    costOriginalCurrency: dto.costOriginal?.currency ?? null,
+    costExchangeRate: dto.costOriginal?.rate ?? null,
     quantity: dto.quantity,
     transportMode: dto.transportMode ?? null,
     subtitle: dto.subtitle ?? null,

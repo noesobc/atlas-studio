@@ -2,7 +2,7 @@ import { t } from '../../core/i18n/locale';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { CdkScrollable } from '@angular/cdk/scrolling';
-import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
 import { addDays, addMonths, budgetLines, diffDays, endsOnLaterDay, formatDate, formatHour, formatTime, ID, isBetween, ISODate, itemTimeLabel, itemZoneLabel, ItineraryItem, LINE_STATUS_LABELS, minutesToTime, monthLabel, rangeLabel, sentenceDayLabel, shortDayLabel, startOfMonth, startOfWeek, StayEvent, stayEventAsItem, stayEvents, timeToMinutes, today, tripCountries } from '@atlas/domain';
 import { ToastService } from '../../core/toast.service';
 import { MapMarker, TripMapComponent } from '../../map/trip-map.component';
@@ -33,6 +33,22 @@ export interface AgendaRow {
 }
 
 const HOUR_PX = 52;
+/** A press only becomes a drag after the pointer moves this far: a click never moves a plan. */
+const DRAG_THRESHOLD = 6;
+/** Plans land on quarter hours. */
+const SNAP_MINUTES = 15;
+
+/** Where the plan being dragged would land (shown as a ghost with its new time). */
+interface DragPreview {
+  id: ID;
+  date: ISODate;
+  /** Minutes after midnight. */
+  start: number;
+  top: number;
+  height: number;
+  label: string;
+  inTrip: boolean;
+}
 /** Narrowest readable day column in week view. */
 const WEEK_COLUMN_MIN = 120;
 
@@ -40,7 +56,7 @@ const WEEK_COLUMN_MIN = 120;
   selector: 'app-calendar-page',
   imports: [TimePipe, TranslocoPipe, PluralPipe, IconComponent, MoneyPipe, DayPipe, RangePipe, TripMapComponent, CdkDropListGroup, CdkDropList, CdkDrag, CdkScrollable, ResizeHandleDirective, DayStripComponent, SwipeDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['./calendar.page.scss', './calendar-mobile.scss'],
+  styleUrls: ['./calendar.page.scss', './calendar-mobile.scss', './calendar-drag.scss'],
   templateUrl: './calendar.page.html',
 })
 export class CalendarPage {
@@ -101,6 +117,7 @@ export class CalendarPage {
   private viewChosen = !!this.query('view');
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.stopDrag());
     syncQueryParams(() => ({ view: this.shownView(), date: this.selectedDate() }));
     afterNextRender(() => this.fitWeekToSpace());
     // Crossing the phone width (a rotation, a resized window) swaps to the views it offers.
@@ -514,6 +531,7 @@ export class CalendarPage {
 
   /** Click: plans get selected (inspector + map), check-in/out open their stay. */
   protected openEvent(item: ItineraryItem, event: Event): void {
+    if (this.suppressClick) return;
     const stayEvent = this.stayEventOf(item);
     if (stayEvent) {
       event.stopPropagation();
@@ -551,17 +569,112 @@ export class CalendarPage {
 
   // ----------------------------------------------------------------- drag & drop
 
-  protected onDropTimed(event: CdkDragDrop<ISODate, ISODate, ID>): void {
-    const date = event.container.data;
-    if (!this.canDropOn(date)) return;
-    const item = this.store.activeScenario()?.items.find((i) => i.id === event.item.data);
-    if (!item?.startTime) return;
-    // All day columns share the same vertical scale, so the vertical drag distance is the time shift.
-    const minutes = timeToMinutes(item.startTime) + (event.distance.y / HOUR_PX) * 60;
-    const time = minutesToTime(Math.round(minutes / 15) * 15);
-    this.store.moveItem(item.id, date, time);
-    this.selectedItemId.set(event.item.data);
-    this.selectedDate.set(date);
+  /** Day, 3 days and week: where the plan being dragged would land. */
+  protected readonly dragPreview = signal<DragPreview | null>(null);
+  private drag: {
+    item: ItineraryItem;
+    fromDate: ISODate;
+    x: number;
+    y: number;
+    scroller: HTMLElement;
+    scrollTop: number;
+    start: number;
+    duration: number;
+    height: number;
+    started: boolean;
+  } | null = null;
+  /** The click that ends a drag must not also open the plan. */
+  private suppressClick = false;
+
+  /**
+   * Starts following a press on a plan of the time grid (mouse or pen; touch
+   * scrolls). Nothing moves until the pointer travels DRAG_THRESHOLD pixels.
+   * The plan keeps its duration, lands on quarter hours and can change day
+   * across the columns; Escape cancels. The keyboard is unaffected: Enter
+   * still opens the plan.
+   */
+  protected startDrag(ev: PositionedEvent, date: ISODate, event: PointerEvent): void {
+    if (event.button !== 0 || event.pointerType === 'touch' || ev.part || this.stayEventOf(ev.item) || !ev.item.startTime) return;
+    const scroller = this.layoutEl()?.nativeElement.querySelector<HTMLElement>('.week-calendar');
+    if (!scroller) return;
+    const start = timeToMinutes(ev.item.startTime);
+    const end = ev.item.endTime ? timeToMinutes(ev.item.endTime) : start + 60;
+    this.drag = { item: ev.item, fromDate: date, x: event.clientX, y: event.clientY, scroller, scrollTop: scroller.scrollTop, start, duration: Math.max(0, end - start), height: ev.height, started: false };
+    window.addEventListener('pointermove', this.onDragMove);
+    window.addEventListener('pointerup', this.onDragEnd);
+    window.addEventListener('pointercancel', this.onDragCancel);
+    window.addEventListener('keydown', this.onDragKey);
+  }
+
+  private readonly onDragMove = (event: PointerEvent): void => {
+    const drag = this.drag;
+    if (!drag) return;
+    if (!drag.started && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < DRAG_THRESHOLD) return;
+    drag.started = true;
+    event.preventDefault();
+    // Near the top or bottom edge, the grid scrolls so later or earlier hours can be reached.
+    const box = drag.scroller.getBoundingClientRect();
+    if (event.clientY < box.top + 40) drag.scroller.scrollTop -= 12;
+    else if (event.clientY > box.bottom - 40) drag.scroller.scrollTop += 12;
+    // The vertical move, plus any scrolling since the press, is the time shift.
+    const dy = event.clientY - drag.y + (drag.scroller.scrollTop - drag.scrollTop);
+    const { min, max } = this.hourRange();
+    const raw = drag.start + (dy / HOUR_PX) * 60;
+    const latest = Math.max(min * 60, Math.min(max * 60, 24 * 60) - drag.duration);
+    const start = Math.min(latest, Math.max(min * 60, Math.round(raw / SNAP_MINUTES) * SNAP_MINUTES));
+    // The column under the pointer is the day; outside the columns it stays on the last one.
+    const column = [...drag.scroller.querySelectorAll<HTMLElement>('.day-column[data-date]')].find((c) => {
+      const r = c.getBoundingClientRect();
+      return event.clientX >= r.left && event.clientX < r.right;
+    });
+    const date = (column?.dataset['date'] as ISODate | undefined) ?? this.dragPreview()?.date ?? drag.fromDate;
+    const trip = this.trip()!;
+    const times = `${formatTime(minutesToTime(start))} – ${formatTime(minutesToTime(start + drag.duration))}`;
+    this.dragPreview.set({
+      id: drag.item.id,
+      date,
+      start,
+      top: ((start - min * 60) / 60) * HOUR_PX,
+      height: drag.height,
+      label: date === drag.fromDate ? times : `${shortDayLabel(date)} · ${times}`,
+      inTrip: isBetween(date, trip.startDate, trip.endDate),
+    });
+  };
+
+  private readonly onDragEnd = (): void => {
+    const drag = this.drag;
+    const drop = this.dragPreview();
+    this.stopDrag();
+    if (!drag?.started || !drop) return;
+    this.suppressClick = true;
+    setTimeout(() => (this.suppressClick = false));
+    const time = minutesToTime(drop.start);
+    if (drop.date === drag.fromDate && time === drag.item.startTime) return;
+    if (!this.canDropOn(drop.date)) return;
+    this.store.moveItem(drag.item.id, drop.date, time);
+    this.selectedItemId.set(drag.item.id);
+    this.selectedDate.set(drop.date);
+  };
+
+  private readonly onDragCancel = (): void => this.stopDrag();
+
+  private readonly onDragKey = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || !this.drag) return;
+    event.preventDefault();
+    if (this.drag.started) {
+      this.suppressClick = true;
+      setTimeout(() => (this.suppressClick = false));
+    }
+    this.stopDrag();
+  };
+
+  private stopDrag(): void {
+    this.drag = null;
+    this.dragPreview.set(null);
+    window.removeEventListener('pointermove', this.onDragMove);
+    window.removeEventListener('pointerup', this.onDragEnd);
+    window.removeEventListener('pointercancel', this.onDragCancel);
+    window.removeEventListener('keydown', this.onDragKey);
   }
 
   protected onDropMonth(event: CdkDragDrop<ISODate, ISODate, ID>): void {

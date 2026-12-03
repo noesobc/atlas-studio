@@ -2,7 +2,7 @@ import { ITEM_TYPES, TRANSPORT_MODES, type ItemType, type TransportMode } from '
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsString, Length, Max, Min, ValidateNested } from 'class-validator';
-import { IdField, MoneyDto, OptionalDateField, OptionalIdField, OptionalTextField, OptionalTimeField, PlaceDto, TextField } from './common.dto';
+import { IdField, MoneyDto, OriginalPriceDto, OptionalDateField, OptionalIdField, OptionalTextField, OptionalTimeField, PlaceDto, TextField } from './common.dto';
 
 /** A plan: an itinerary item of a scenario (transport, activity, meal…). */
 export class PlanDto {
@@ -49,10 +49,16 @@ export class PlanDto {
   @Type(() => PlaceDto)
   location?: PlaceDto;
 
-  @ApiProperty({ type: MoneyDto, description: 'Unit cost; total = cost × quantity.' })
+  @ApiProperty({ type: MoneyDto, description: "Unit cost in the trip's currency; total = cost × quantity." })
   @ValidateNested()
   @Type(() => MoneyDto)
   cost!: MoneyDto;
+
+  @ApiPropertyOptional({ type: OriginalPriceDto, description: 'The unit cost as entered, when it was in another currency, with the rate used to convert it.' })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => OriginalPriceDto)
+  costOriginal?: OriginalPriceDto;
 
   @ApiProperty({ example: 2 })
   @IsInt()

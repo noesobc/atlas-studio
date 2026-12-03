@@ -1,6 +1,6 @@
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, output, signal, untracked } from '@angular/core';
-import { GeocodingError, GeocodingService, GeoResult } from '../core/geocoding.service';
+import { foldName, GeocodingError, GeocodingService, GeoResult, samePlace } from '../core/geocoding.service';
 import type { MapProblem } from '../map/map-provider';
 import { IconComponent } from './icon.component';
 
@@ -148,8 +148,9 @@ export class PlaceSearchComponent {
       this.error.set(null);
       try {
         const online = await this.geo.search(value, this.abort.signal);
-        const seen = new Set(offline.map((o) => o.name.toLowerCase()));
-        this.results.set([...offline, ...online.filter((o) => !seen.has(o.name.toLowerCase()))].slice(0, 7));
+        // Stadia's answer for a city already offered offline (same place, same name in any spelling) is left out.
+        const known = (o: GeoResult) => offline.some((c) => samePlace(c, o) && foldName(c.name) === foldName(o.name));
+        this.results.set([...offline, ...online.filter((o) => !known(o))].slice(0, 7));
       } catch (e) {
         if ((e as Error).name !== 'AbortError') this.error.set(e instanceof GeocodingError ? e.reason : 'unavailable');
       } finally {

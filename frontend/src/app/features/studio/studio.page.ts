@@ -15,13 +15,12 @@ import { ResizeHandleDirective } from '../../shared/resize-handle.directive';
 import { AtlasStore } from '../../state/atlas.store';
 import { ScenarioBarComponent } from '../scenarios/scenario-bar.component';
 import { TripActions } from '../trips/trip-actions.service';
-import { DetailsPanelComponent } from './details-panel.component';
 import { ItineraryPanelComponent } from './itinerary-panel.component';
 import { StudioState } from './studio-state';
 
 @Component({
   selector: 'app-studio-page',
-  imports: [TranslocoPipe, PluralPipe, IconComponent, RangePipe, ScenarioBarComponent, ItineraryPanelComponent, DetailsPanelComponent, TripMapComponent, ResizeHandleDirective, RouterLink],
+  imports: [TranslocoPipe, PluralPipe, IconComponent, RangePipe, ScenarioBarComponent, ItineraryPanelComponent, TripMapComponent, ResizeHandleDirective, RouterLink],
   providers: [StudioState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './studio.page.scss',
@@ -50,20 +49,10 @@ export class StudioPage {
   protected readonly defaults = LAYOUT_DEFAULTS;
   private readonly workspace = viewChild<ElementRef<HTMLElement>>('workspace');
 
-  /** Side panels keep a readable minimum and always leave 320 px for the map. */
-  private clampPanel(value: number, min: number, otherSide: number): number {
-    const total = this.workspace()?.nativeElement.getBoundingClientRect().width ?? 0;
-    return Math.round(Math.max(min, Math.min(value, total - otherSide - 320)));
-  }
-
+  /** The itinerary panel keeps a readable minimum and always leaves 320 px for the map. */
   protected resizeLeft(dx: number): void {
-    const right = this.layout.studioShowRight() ? this.layout.studioRight() : 0;
-    this.layout.studioLeft.set(this.clampPanel(this.layout.studioLeft() + dx, 320, right));
-  }
-
-  protected resizeRight(dx: number): void {
-    const left = this.layout.studioShowLeft() ? this.layout.studioLeft() : 0;
-    this.layout.studioRight.set(this.clampPanel(this.layout.studioRight() - dx, 300, left));
+    const total = this.workspace()?.nativeElement.getBoundingClientRect().width ?? 0;
+    this.layout.studioLeft.set(Math.round(Math.max(320, Math.min(this.layout.studioLeft() + dx, total - 320))));
   }
 
   protected readonly isPrimary = computed(() => {

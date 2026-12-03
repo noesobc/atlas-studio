@@ -104,6 +104,7 @@ With `NODE_ENV=production` (or `WEB_APP_DIR` set) the API also serves the built 
   - A built-in currency left out uses its default.
 - **Removing an added currency.** Leaving it out of `rates` removes it. That is refused with `409 currencyInUse` while anything of yours is priced in it.
 - **Limits.** At most 100 currencies; rates greater than 0.
+- **Prices entered in another currency.** A plan's `cost` and a stay's `nightlyRate` are in the trip's currency (the app converts them when saving). `costOriginal` / `nightlyRateOriginal` keep the price as entered and the rate used (`{ "amount": 25, "currency": "EUR", "rate": 1.08 }`, trip-currency units per unit), or are left out. In the database they are three nullable columns each, all set or all null (CHECK), with a positive rate. Their currency also counts as in use.
 
 ## Errors
 
@@ -223,7 +224,7 @@ Thirteen tables mapped from `@atlas/domain`: User, Preferences, ExchangeRate, Tr
 | `test/auth.e2e-spec.ts` | Registration, sign-in, reactivation, missing and invalid tokens |
 | `test/users.e2e-spec.ts` | Profile, password change (and the sessions it ends), preferences, deactivate and delete, isolation of accounts |
 | `test/web-app.e2e-spec.ts` | The built app on the same origin: app routes return index.html, file caching, missing files and /api stay 404 (JSON), no Swagger in production, the pages' CSP |
-| `test/currencies.e2e-spec.ts` | Any ISO 4217 currency with its rate, invalid codes and rates, trips and plans in added currencies, removal refused while in use (only among your own trips) |
+| `test/currencies.e2e-spec.ts` | Any ISO 4217 currency with its rate, invalid codes and rates, trips and plans in added currencies, prices entered in another currency with their rate (kept, validated, counted as in use), removal refused while in use (only among your own trips) |
 | `test/trips.e2e-spec.ts` | Trips, scenarios, plans and expenses: create, read, replace, reorder, delete, validation and references |
 | `test/bookings.e2e-spec.ts` | The booking rules: confirmation to delete, locked option, duplicate without bookings, bookings inside the trip |
 | `test/isolation.e2e-spec.ts` | Another user gets 404 on every trip route and cannot reuse ids or point bookings at someone else's records |

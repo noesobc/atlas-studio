@@ -262,16 +262,18 @@
   }
 }
 
+// Previews: the required credits as one compact line in the bottom-right corner.
 .preview-attribution {
   position: absolute;
   right: 0;
   bottom: 0;
   z-index: 500;
-  padding: 1px 5px;
-  font-size: 9px;
-  line-height: 1.4;
+  padding: 0 4px;
+  font-size: 8px;
+  line-height: 12px;
+  white-space: nowrap;
   color: #33475b;
-  background: #ffffffc7;
+  background: #ffffffb3;
   border-top-left-radius: 4px;
   pointer-events: none;
 }

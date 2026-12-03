@@ -357,7 +357,8 @@
         "allPaid": "Todos los pagos hechos",
         "noPaymentsRecorded": "Sin pagos registrados",
         "priceNote": "Si cambias el precio, el presupuesto seguirá contando el importe confirmado hasta que modifiques la reserva."
-      }
+      },
+      "conversion": "{{from}} ≈ {{to}} al guardar"
     },
     "stayForm": {
       "eyebrow": {
@@ -739,11 +740,8 @@
       "left": "Ruta y agenda",
       "toggleLeft": "Mostrar u ocultar ruta y agenda",
       "right": "Presupuesto",
-      "toggleRight": "Mostrar u ocultar presupuesto y alternativas",
       "itinerary": "Itinerario",
-      "details": "Presupuesto y alternativas",
-      "resizeLeft": "Ajustar ancho de la agenda",
-      "resizeRight": "Ajustar ancho del presupuesto"
+      "resizeLeft": "Ajustar ancho de la agenda"
     },
     "map": {
       "label": "Mapa de {{trip}}",
@@ -798,29 +796,7 @@
       "distanceFrom": "≈ {{km}} km desde {{place}}"
     },
     "details": {
-      "estimatedBudget": "Presupuesto estimado · {{scenario}}",
-      "budgetUsage": "Uso del presupuesto: {{percent}}",
-      "selectedPlan": "Plan seleccionado",
-      "close": "Cerrar detalle",
-      "when": "Cuándo",
-      "zones": "Zonas horarias",
-      "from": "Desde",
-      "to": "Hasta",
-      "where": "Dónde",
-      "detail": "Detalle",
-      "cost": "Coste",
-      "booking": "Reserva",
-      "stay": "Estancia",
-      "dates": "Fechas",
-      "perNight": "{{amount}}/noche",
-      "destination": "Destino",
-      "stays": "Estancias",
-      "none": "Ninguna",
-      "plans": "Planes",
-      "plansHere": "{{plans}} en este destino",
-      "elementOptions": "Opciones de este elemento",
-      "compareOptions": "Comparar {{options}}",
-      "stayOption": "Alojamiento · {{name}}"
+      "detail": "Detalle"
     },
     "mobile": {
       "scenario": "Escenario",
@@ -1054,7 +1030,8 @@
       "changedAfterBooking": "El plan cambió después de reservar; cuenta el importe confirmado",
       "planEstimate": "Plan: {{amount}}",
       "confirmBooking": "Confirmar reserva",
-      "empty": "No hay gastos que coincidan con los filtros."
+      "empty": "No hay gastos que coincidan con los filtros.",
+      "enteredAs": "Introducido como {{amount}}, convertido a la moneda del viaje al guardar"
     },
     "currency": {
       "eyebrow": "MONEDA DEL VIAJE",
