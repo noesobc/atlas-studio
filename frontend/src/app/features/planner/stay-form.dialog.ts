@@ -11,7 +11,7 @@ import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.componen
 import { IconComponent } from '../../shared/icon.component';
 import { PlaceSearchComponent } from '../../shared/place-search.component';
 import { AtlasStore } from '../../state/atlas.store';
-import { PluralPipe, TimePipe } from '../../shared/pipes';
+import { TimePipe } from '../../shared/pipes';
 
 export interface StayFormData {
   stay?: Stay;
@@ -50,7 +50,7 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-stay-form-dialog',
-  imports: [TimePipe, TranslocoPipe, PluralPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent],
+  imports: [TimePipe, TranslocoPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './planner-forms.scss',
   template: `
