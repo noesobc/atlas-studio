@@ -76,7 +76,7 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
         </label>
         <div class="form-row">
           <label class="field"><span>{{ 'shared.stayForm.checkInDate' | transloco }} <span class="req" aria-hidden="true">*</span></span><input type="date" formControlName="checkIn" name="checkIn" required autocomplete="off" [min]="trip.startDate" [max]="trip.endDate" /></label>
-          <label class="field" [class.invalid]="showDateError()"><span>{{ 'shared.stayForm.checkOutDate' | transloco }} <span class="req" aria-hidden="true">*</span></span><input type="date" formControlName="checkOut" name="checkOut" required autocomplete="off" [min]="trip.startDate" [max]="trip.endDate" /></label>
+          <label class="field" [class.invalid]="showDateError()"><span>{{ 'shared.stayForm.checkOutDate' | transloco }} <span class="req" aria-hidden="true">*</span></span><input type="date" formControlName="checkOut" name="checkOut" required autocomplete="off" [min]="trip.startDate" [max]="checkOutMax" /></label>
         </div>
         <div class="form-row">
           <label class="field">
@@ -184,7 +184,7 @@ export class StayFormDialog implements DirtyAware {
       destinationId: [this.source?.destinationId ?? this.data.destinationId ?? this.scenario()?.destinations[0]?.id ?? '', Validators.required],
       name: [this.source?.name ?? '', Validators.required],
       checkIn: [this.source?.checkIn ?? this.data.checkIn ?? this.lastCheckout, Validators.required],
-      checkOut: [this.source?.checkOut ?? this.trip.endDate, Validators.required],
+      checkOut: [this.source?.checkOut ?? this.defaultCheckOut(), Validators.required],
       checkInTime: [this.source?.checkInTime ?? ''],
       checkOutTime: [this.source?.checkOutTime ?? ''],
       // A converted stay shows the price as it was entered, to correct it.
@@ -196,6 +196,9 @@ export class StayFormDialog implements DirtyAware {
     },
     { validators: stayDates },
   );
+
+  /** A stay can end the morning after the last day of the trip. */
+  protected readonly checkOutMax = addDays(this.trip.endDate, 1);
 
   private readonly values = signal(this.form.getRawValue());
   protected readonly nights = computed(() => Math.max(0, diffDays(this.values().checkIn, this.values().checkOut)));
@@ -228,6 +231,19 @@ export class StayFormDialog implements DirtyAware {
 
   constructor() {
     this.form.valueChanges.subscribe(() => this.values.set(this.form.getRawValue()));
+  }
+
+  /**
+   * Check-out for a new stay: the day its destination is left (the next day of
+   * the route with another destination) or the end of the trip, and always at
+   * least one night after check-in, also on the last day of the trip.
+   */
+  private defaultCheckOut(): ISODate {
+    const checkIn = this.data.checkIn ?? this.lastCheckout;
+    const destinationId = this.data.destinationId;
+    const next = destinationId ? this.store.days().find((d) => d.date > checkIn && d.destinationId !== destinationId)?.date : undefined;
+    const end = next ?? this.trip.endDate;
+    return end > checkIn ? end : addDays(checkIn, 1);
   }
 
   /** Dates out of order: shown once a date field was left or after trying to save, never just for opening the form. */

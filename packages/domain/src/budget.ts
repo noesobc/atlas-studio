@@ -1,5 +1,5 @@
 import { plural, t, translatedLabels } from './i18n';
-import { compactRange, diffDays, formatDate } from './dates';
+import { addDays, compactRange, diffDays, formatDate } from './dates';
 import { convert, ExchangeRates } from './money';
 import {
   CATEGORY_ORDER,
@@ -63,6 +63,42 @@ export interface BudgetSummary {
 
 export function stayNights(stay: Pick<Stay, 'checkIn' | 'checkOut'>): number {
   return Math.max(0, diffDays(stay.checkIn, stay.checkOut));
+}
+
+/** Two stays of one scenario that share nights: from `from` (first shared night) to `to` (the morning after the last). */
+export interface StayOverlap {
+  first: Stay;
+  second: Stay;
+  from: ISODate;
+  to: ISODate;
+  nights: number;
+}
+
+/**
+ * Stays of the scenario booked for the same night. Not a schedule conflict
+ * (check-in and check-out never clash): a warning that one of them is probably
+ * a mistake or paid twice. A check-out on the day of the next check-in shares
+ * no night.
+ */
+export function overlappingStays(scenario: Pick<Scenario, 'stays'>): StayOverlap[] {
+  // By check-in; on the same day, in the order of the scenario (sort is stable).
+  const stays = scenario.stays.filter((s) => s.checkOut > s.checkIn).sort((a, b) => a.checkIn.localeCompare(b.checkIn));
+  const out: StayOverlap[] = [];
+  stays.forEach((first, i) => {
+    for (const second of stays.slice(i + 1)) {
+      if (second.checkIn >= first.checkOut) break;
+      const to = first.checkOut < second.checkOut ? first.checkOut : second.checkOut;
+      out.push({ first, second, from: second.checkIn, to, nights: diffDays(second.checkIn, to) });
+    }
+  });
+  return out;
+}
+
+/** "«A» and «B» share 2 nights (20–21 May)." in the active language. */
+export function stayOverlapMessage(o: StayOverlap): string {
+  const last = addDays(o.to, -1);
+  const dates = o.from === last ? formatDate(o.from, { day: 'numeric', month: 'short' }) : compactRange(o.from, last);
+  return t('shared.stayOverlap.message', { first: o.first.name, second: o.second.name, nights: plural(o.nights, 'night'), dates });
 }
 
 /** Rooms of a stay (at least 1). */

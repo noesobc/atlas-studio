@@ -204,6 +204,24 @@
     </div>
   }
 
+  @if (visibleConflicts().length) {
+    <!-- Outside the scrolling grid, so the notice stays in view whatever hour the grid shows. -->
+    <div class="calendar-conflicts" role="note">
+      @for (c of visibleConflicts(); track c.first.id + c.second.id) {
+        <div class="conflict-notice">
+          <app-icon name="warning" />
+          <div>
+            <strong>{{ 'calendar.conflict.title' | transloco: { date: (c.date | day: 'sentence') } }}</strong>
+            <span>{{ conflictMessage(c) }}</span>
+          </div>
+          <span class="conflict-actions">
+            <button (click)="store.resolveConflicts(c.date)">{{ 'calendar.conflict.resolve' | transloco }}</button>
+          </span>
+        </div>
+      }
+    </div>
+  }
+
   <div class="calendar-layout" #layoutEl [class.map-hidden]="!mapOpen()" [class]="'view-' + view()" [class.is-dragging]="!!dragPreview()" [style.--map-w.px]="layout.calendarMap()">
     <div class="week-calendar" cdkScrollable cdkDropListGroup>
       @if (view() !== 'month') {
@@ -227,19 +245,6 @@
           <span><i class="legend-activity"></i>{{ 'shared.categories.activity' | transloco }}</span>
           <small>{{ 'calendar.legend.hint' | transloco }}</small>
         </div>
-
-        @for (c of visibleConflicts(); track c.first.id + c.second.id) {
-          <div class="conflict-notice">
-            <app-icon name="warning" />
-            <div>
-              <strong>{{ 'calendar.conflict.title' | transloco: { date: (c.date | day: 'sentence') } }}</strong>
-              <span>{{ conflictMessage(c) }}</span>
-            </div>
-            <span class="conflict-actions">
-              <button (click)="store.resolveConflicts(c.date)">{{ 'calendar.conflict.resolve' | transloco }}</button>
-            </span>
-          </div>
-        }
 
         <div class="schedule" [style.grid-template-columns]="gridTemplate()">
           <div class="time-axis" [style.height.px]="hours().length * hourPx">

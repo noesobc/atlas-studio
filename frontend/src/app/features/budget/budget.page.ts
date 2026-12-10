@@ -1,4 +1,5 @@
 import { TranslocoPipe } from '@jsverse/transloco';
+import { StayOverlapNoticeComponent } from '../../shared/stay-overlap-notice.component';
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BudgetLine, CATEGORY_LABELS, CATEGORY_ORDER, diffDays, ExpenseCategory, ItineraryItem, LINE_STATUS_LABELS, LineStatus } from '@atlas/domain';
@@ -22,7 +23,7 @@ const CATEGORY_COLORS: Record<ExpenseCategory, string> = {
 
 @Component({
   selector: 'app-budget-page',
-  imports: [PctPipe, TranslocoPipe, PluralPipe, IconComponent, MoneyPipe, RangePipe, DayPipe, RouterLink, ClickOutsideDirective, MenuDirective],
+  imports: [PctPipe, TranslocoPipe, PluralPipe, IconComponent, MoneyPipe, RangePipe, DayPipe, RouterLink, ClickOutsideDirective, MenuDirective, StayOverlapNoticeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './budget.page.scss',
   templateUrl: './budget.page.html',

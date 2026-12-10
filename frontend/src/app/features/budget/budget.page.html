@@ -114,6 +114,8 @@
       <span class="balance-total"><b>{{ s.total - s.paid | money: trip.currency }}</b> {{ 'budget.strip.toPay' | transloco }}</span>
     </div>
 
+    <app-stay-overlap-notice [scenario]="store.activeScenario()" />
+
     <div class="budget-main-grid">
       <article class="card distribution">
         <div class="section-card-head">

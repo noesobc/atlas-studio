@@ -31,12 +31,12 @@
     - bottom bar: Home · Map · Calendar · Budget · avatar (opens Settings, where signing out is); My trips, Trip Studio and Scenarios are reached from Home (featured trip, ⋯ menu of each card, "See all");
     - Home: a "Today" card on top while the current trip is under way (today's plans and the next one, opening the calendar on today);
     - Map page (`/map`): day strip and the day's map with the same framing as Trip Studio (`StudioState`), a card with Edit on marker tap;
-    - Trip Studio: planning only (Daily agenda, Route & stays with compact destination cards), no map or budget tabs, day strip, compact scenario picker, no dragging or resizing;
+    - Trip Studio: planning only (Route & stays with compact destination cards, then Daily agenda: the same tab order as desktop), no map or budget tabs, day strip, compact scenario picker, no dragging or resizing;
     - calendar: Agenda (default) and Month only, no map, no dragging; sideways swipes change the day or month (`SwipeDirective`, passive listeners, not on the day strip).
   - Time zones show as GMT±N in every language (`zoneShortName`).
   - Conflicts (`findConflicts`): no minimum length or margin, touching plans are fine, zoned plans compare real instants (frontend/README.md "Calendar: dragging and conflicts").
   - Trip Studio has no budget panel: its "Budget" button opens the budget page.
-  - Stays: check-in/check-out are markers (never conflicts, never busy when adjusting times); the price is per room, per night or for the whole stay (`priceMode`, `rooms`, `stayTotal`; migration `*_stay_price_mode`). "Adjust times" never squeezes plans to 23:59: what does not fit stays put and the toast says so.
+  - Stays: check-in/check-out are markers (never conflicts, never busy when adjusting times); the price is per room, per night or for the whole stay (`priceMode`, `rooms`, `stayTotal`; migration `*_stay_price_mode`). "Adjust times" never squeezes plans to 23:59: what does not fit stays put and the toast says so. Two stays sharing a night are a warning in Route & stays and Budget (`overlappingStays`), never a conflict.
   - Maps and place search: Stadia Maps (`map/map-provider.ts`; frontend/README.md "Maps", docs/deployment.md "Maps and place search"):
     - Alidade Smooth raster tiles with the Stadia, OpenMapTiles and OpenStreetMap attribution; autocomplete with the existing pause, 3-character minimum, cache and one request at a time; the offline cities stay as the fallback;
     - the website is authorized by domain (no key); a quota (429) or domain (401/403) refusal shows a notice instead of tiles;

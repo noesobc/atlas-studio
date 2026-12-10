@@ -269,7 +269,11 @@ export class CalendarPage {
 
   protected readonly gridTemplate = computed(() => {
     const min = this.view() === 'day' ? 320 : this.view() === 'three' ? 170 : WEEK_COLUMN_MIN;
-    return `56px repeat(${this.visibleDates().length}, minmax(${min}px, 1fr))`;
+    const trip = this.trip();
+    // A day outside the trip gets half the width of a trip day: it only gives context.
+    const column = (date: ISODate) =>
+      !trip || isBetween(date, trip.startDate, trip.endDate) ? `minmax(${min}px, 1fr)` : `minmax(${Math.round(min / 2)}px, 0.5fr)`;
+    return `56px ${this.visibleDates().map(column).join(' ')}`;
   });
 
 
@@ -693,7 +697,7 @@ export class CalendarPage {
 
   protected eventWidth(ev: PositionedEvent): string {
     if (ev.lanes === 1) return 'calc(100% - 8px)';
-    return this.view() === 'week' ? `calc(${100 - (ev.lanes - 1) * 18}% - 8px)` : `calc(${100 / ev.lanes}% - 8px)`;
+    return this.view() === 'week' ? `calc(${100 - (ev.lanes - 1) * 18}% - 8px)` : `calc(${(100 * ev.span) / ev.lanes}% - 8px)`;
   }
 
   protected eventClass(item: ItineraryItem): string {

@@ -392,6 +392,11 @@
       "priceTotal": "Precio total por habitación",
       "rooms": "Habitaciones"
     },
+    "stayOverlap": {
+      "title": "Alojamientos que coinciden",
+      "message": "«{{first}}» y «{{second}}» coinciden {{nights}} ({{dates}}).",
+      "hint": "Revisa sus fechas o borra uno: los dos cuentan en el presupuesto."
+    },
     "destinationForm": {
       "eyebrow": {
         "edit": "EDITAR DESTINO",

@@ -392,6 +392,11 @@
       "priceTotal": "Total price per room",
       "rooms": "Rooms"
     },
+    "stayOverlap": {
+      "title": "Stays on the same night",
+      "message": "“{{first}}” and “{{second}}” share {{nights}} ({{dates}}).",
+      "hint": "Check their dates or delete one: both count in the budget."
+    },
     "destinationForm": {
       "eyebrow": {
         "edit": "EDIT DESTINATION",

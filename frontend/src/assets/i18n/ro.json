@@ -392,6 +392,11 @@
       "priceTotal": "Preț total pe cameră",
       "rooms": "Camere"
     },
+    "stayOverlap": {
+      "title": "Cazări care se suprapun",
+      "message": "„{{first}}” și „{{second}}” se suprapun {{nights}} ({{dates}}).",
+      "hint": "Verifică datele sau șterge una dintre ele: ambele se adună la buget."
+    },
     "destinationForm": {
       "eyebrow": {
         "edit": "EDITEAZĂ DESTINAȚIA",
