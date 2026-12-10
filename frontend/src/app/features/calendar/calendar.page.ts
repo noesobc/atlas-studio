@@ -3,7 +3,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { CdkScrollable } from '@angular/cdk/scrolling';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
-import { addDays, addMonths, budgetLines, diffDays, endsOnLaterDay, formatDate, formatHour, formatTime, ID, isBetween, ISODate, itemTimeLabel, itemZoneLabel, ItineraryItem, LINE_STATUS_LABELS, minutesToTime, monthLabel, rangeLabel, sentenceDayLabel, shortDayLabel, startOfMonth, startOfWeek, Stay, StayEvent, stayEventAsItem, stayEvents, timeToMinutes, today, tripCountries } from '@atlas/domain';
+import { addDays, addMonths, budgetLines, conflictMessage, diffDays, endsOnLaterDay, formatDate, formatHour, formatTime, ID, isBetween, ISODate, itemTimeLabel, itemZoneLabel, ItineraryItem, LINE_STATUS_LABELS, minutesToTime, monthLabel, rangeLabel, sentenceDayLabel, shortDayLabel, startOfMonth, startOfWeek, Stay, StayEvent, stayEventAsItem, stayEvents, timeToMinutes, today, tripCountries } from '@atlas/domain';
 import { ToastService } from '../../core/toast.service';
 import { MapMarker, TripMapComponent } from '../../map/trip-map.component';
 import { IconComponent } from '../../shared/icon.component';
@@ -71,6 +71,8 @@ export class CalendarPage {
   protected readonly statusLabels = LINE_STATUS_LABELS;
   protected readonly icon = itemIcon;
   protected readonly timeLabel = itemTimeLabel;
+  /** "… ends on Sun 11 at 01:05 …" when the first plan ends another day. */
+  protected readonly conflictMessage = conflictMessage;
   /** Labels: `calendar.views.<value>`. */
   protected readonly views: { value: View }[] = [{ value: 'day' }, { value: 'three' }, { value: 'week' }, { value: 'month' }];
 

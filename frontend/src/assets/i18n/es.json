@@ -496,7 +496,9 @@
       "optionLocked": "Esta opción tiene una reserva registrada. Elimina antes su registro para elegir otra.",
       "bookingConfirmed": "Reserva confirmada",
       "bookingRemoved": "Registro de reserva eliminado · si hace falta, anúlala con el proveedor",
-      "demoRestored": "Datos de ejemplo restaurados"
+      "demoRestored": "Datos de ejemplo restaurados",
+      "resolvedNoRoom": "Horarios ajustados, salvo {{plans}}: el {{date}} no queda ningún hueco libre.",
+      "noRoom": "El {{date}} no hay ningún hueco libre: no se ha movido ningún plan."
     },
     "resize": {
       "valueText": "{{px}} píxeles de ancho"
@@ -933,6 +935,7 @@
     "conflict": {
       "title": "Conflicto de horario el {{date}}",
       "message": "«{{first}}» termina a las {{end}} y «{{second}}» empieza a las {{start}}.",
+      "messageOtherDay": "«{{first}}» termina el {{endDay}} a las {{end}} y «{{second}}» empieza a las {{start}}.",
       "resolve": "Ajustar horarios",
       "badge": "Conflicto"
     },

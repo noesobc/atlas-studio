@@ -1,5 +1,5 @@
 import { activeLocale, plural, t } from './i18n';
-import { addDays, diffDays, durationLabel, eachDay, formatTime, minutesToTime, timeToMinutes } from './dates';
+import { addDays, diffDays, durationLabel, eachDay, formatTime, minutesToTime, timeToMinutes, weekdayDayLabel } from './dates';
 import { uid } from './ids';
 import { arrivalFor, distanceKm, formatMinutes, realMinutes, toInstant, zoneShortName } from './timezones';
 import { Day, Destination, ID, ISODate, ItineraryItem, Scenario, Stay, TimeOfDay, Trip } from './models';
@@ -244,41 +244,78 @@ export function findConflicts(scenario: Scenario): Conflict[] {
 }
 
 /**
+ * The text of a conflict: "“Flight” ends at 23:40 and “Dinner” starts at 20:00",
+ * naming the day it ends when that is not the day of the conflict ("ends on
+ * Sun 11 at 01:05").
+ */
+export function conflictMessage(conflict: Conflict): string {
+  const { first, second, date } = conflict;
+  const endDate = first.endDate ?? first.date;
+  const params = { first: first.title, end: formatTime(first.endTime ?? first.startTime), second: second.title, start: formatTime(second.startTime) };
+  return endDate && endDate !== date ? t('calendar.conflict.messageOtherDay', { ...params, endDay: weekdayDayLabel(endDate) }) : t('calendar.conflict.message', params);
+}
+
+/** What "Adjust times" did on a day. */
+export interface ResolvedDay {
+  /** Every item, with the moved ones at their new times. */
+  items: ItineraryItem[];
+  /** Plans moved to a free slot. */
+  moved: ID[];
+  /** Plans left where they were: no free slot fits them before midnight. */
+  unplaced: ID[];
+}
+
+/**
  * Pushes later items so that nothing overlaps on the given date, preserving
  * durations. Items in `locked` (e.g. booked ones) never move; the others are
- * placed in the first free slot at or after their original start.
+ * placed in the first free slot at or after their original start. A plan that
+ * would end after midnight is not moved: it stays where it is and is reported
+ * in `unplaced` (never squeezed to 23:59). Journeys that left on an earlier
+ * day take this day too, until their arrival or all of it.
  */
 export function resolveConflicts(
   items: ItineraryItem[],
   date: ISODate,
   locked: ReadonlySet<ID> = new Set(),
-  /** Other fixed blocks that day (e.g. explicit check-in/out times). */
+  /** Other fixed blocks that day. */
   extraBusy: [number, number][] = [],
-): ItineraryItem[] {
+): ResolvedDay {
   const sameDay = items
     .filter((i) => i.date === date && i.startTime)
     .sort((a, b) => a.startTime!.localeCompare(b.startTime!));
   // Overnight items are fixed too: shifting them would also have to move their arrival.
   const fixed = (i: ItineraryItem) => locked.has(i.id) || endsOnLaterDay(i);
-  const busy: [number, number][] = [...extraBusy, ...sameDay.filter(fixed).map((i) => span(i)!)];
+  const carried = items
+    .filter((i) => i.date && i.startTime && i.date < date && endsOnLaterDay(i) && i.endDate! >= date)
+    .map((i): [number, number] => (i.endDate === date ? [0, i.endTime ? timeToMinutes(i.endTime) : 0] : [0, 24 * 60]));
+  const busy: [number, number][] = [...extraBusy, ...carried, ...sameDay.filter(fixed).map((i) => span(i)!)];
   const patched = new Map<ID, ItineraryItem>();
+  const moved: ID[] = [];
+  const unplaced: ID[] = [];
   for (const item of sameDay) {
     if (fixed(item)) continue;
     const [start, end] = span(item)!;
     const duration = end - start;
     let newStart = start;
     // Jump past any occupied interval until the item fits.
-    for (let moved = true; moved; ) {
-      moved = false;
+    for (let jumped = true; jumped; ) {
+      jumped = false;
       for (const [bs, be] of busy) {
         if (newStart < be && newStart + duration > bs) {
           newStart = be;
-          moved = true;
+          jumped = true;
         }
       }
     }
+    if (newStart + duration > 24 * 60) {
+      // No free slot left that day: the plan stays put, and still takes its time.
+      unplaced.push(item.id);
+      busy.push([start, end]);
+      continue;
+    }
     busy.push([newStart, newStart + duration]);
     if (newStart !== start) {
+      moved.push(item.id);
       patched.set(item.id, {
         ...item,
         startTime: minutesToTime(newStart),
@@ -287,7 +324,7 @@ export function resolveConflicts(
       });
     }
   }
-  return items.map((i) => patched.get(i.id) ?? i);
+  return { items: items.map((i) => patched.get(i.id) ?? i), moved, unplaced };
 }
 
 /** Moves an item to another date/time keeping its duration. */

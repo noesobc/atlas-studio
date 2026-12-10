@@ -496,7 +496,9 @@
       "optionLocked": "This option has a booking recorded. Delete its record first to choose another one.",
       "bookingConfirmed": "Booking confirmed",
       "bookingRemoved": "Booking record deleted · cancel it with the provider if needed",
-      "demoRestored": "Sample data restored"
+      "demoRestored": "Sample data restored",
+      "resolvedNoRoom": "Times adjusted, except {{plans}}: there is no free slot left on {{date}}.",
+      "noRoom": "There is no free slot on {{date}}: no plan was moved."
     },
     "resize": {
       "valueText": "{{px}} pixels wide"
@@ -933,6 +935,7 @@
     "conflict": {
       "title": "Schedule conflict on {{date}}",
       "message": "“{{first}}” ends at {{end}} and “{{second}}” starts at {{start}}.",
+      "messageOtherDay": "“{{first}}” ends on {{endDay}} at {{end}} and “{{second}}” starts at {{start}}.",
       "resolve": "Adjust times",
       "badge": "Conflict"
     },

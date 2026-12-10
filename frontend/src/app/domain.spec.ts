@@ -103,7 +103,7 @@ describe('scenarios', () => {
     const rufolo = scenario.items.find((i) => i.title === 'Ravello and Villa Rufolo')!;
     const lunch = scenario.items.find((i) => i.title === 'Lunch in Ravello')!;
     // Pretend the lunch (12:30) is booked: the visit (10:00–13:30) must move instead.
-    const fixed = resolveConflicts(scenario.items, '2029-09-14', new Set([lunch.id]));
+    const fixed = resolveConflicts(scenario.items, '2029-09-14', new Set([lunch.id])).items;
     expect(fixed.find((i) => i.id === lunch.id)).toMatchObject({ startTime: '12:30', endTime: '14:00' });
     expect(fixed.find((i) => i.id === rufolo.id)).toMatchObject({ startTime: '14:00', endTime: '17:30' });
   });
@@ -130,7 +130,7 @@ describe('scenarios', () => {
     expect(conflicts).toHaveLength(1);
     expect(conflicts[0].date).toBe('2029-09-14');
 
-    const fixed = { ...scenario, items: resolveConflicts(scenario.items, '2029-09-14') };
+    const fixed = { ...scenario, items: resolveConflicts(scenario.items, '2029-09-14').items };
     expect(findConflicts(fixed)).toHaveLength(0);
     const lunch = fixed.items.find((i) => i.title === 'Lunch in Ravello')!;
     expect(lunch.startTime).toBe('13:30');
@@ -186,7 +186,7 @@ describe('scenarios', () => {
 
     it('never moves a plan because of a check-in when adjusting times', () => {
       const scenario = withCheckIn('17:00'); // during Walk around Positano 17:00–19:00
-      const fixed = resolveConflicts(scenario.items, '2029-09-12');
+      const fixed = resolveConflicts(scenario.items, '2029-09-12').items;
       expect(fixed.find((i) => i.title === 'Walk around Positano')).toMatchObject({ startTime: '17:00', endTime: '19:00' });
     });
   });

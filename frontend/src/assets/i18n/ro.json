@@ -496,7 +496,9 @@
       "optionLocked": "Această opțiune are o rezervare înregistrată. Șterge mai întâi înregistrarea ca să alegi alta.",
       "bookingConfirmed": "Rezervare confirmată",
       "bookingRemoved": "Înregistrarea rezervării a fost ștearsă · dacă e nevoie, anuleaz-o la furnizor",
-      "demoRestored": "Datele de exemplu au fost restabilite"
+      "demoRestored": "Datele de exemplu au fost restabilite",
+      "resolvedNoRoom": "Orele au fost ajustate, cu excepția {{plans}}: pe {{date}} nu mai există niciun interval liber.",
+      "noRoom": "Pe {{date}} nu există niciun interval liber: niciun plan nu a fost mutat."
     },
     "resize": {
       "valueText": "{{px}} pixeli lățime"
@@ -933,6 +935,7 @@
     "conflict": {
       "title": "Conflict de program pe {{date}}",
       "message": "„{{first}}” se termină la {{end}}, iar „{{second}}” începe la {{start}}.",
+      "messageOtherDay": "„{{first}}” se termină {{endDay}} la {{end}}, iar „{{second}}” începe la {{start}}.",
       "resolve": "Ajustează orele",
       "badge": "Conflict"
     },

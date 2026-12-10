@@ -1,4 +1,4 @@
-import { t } from '../core/i18n/locale';
+import { activeLocale, t } from '../core/i18n/locale';
 import { isPlatformBrowser } from '@angular/common';
 import { computed, effect, inject, Injectable, PLATFORM_ID, signal, untracked } from '@angular/core';
 import { apiErrorCode } from '../core/api/api';
@@ -6,7 +6,7 @@ import { AuthService, normalizeEmail } from '../core/auth/auth.service';
 import { DEMO } from '../core/demo';
 import { AppSettings } from '../data/repositories';
 import { TripSync } from './trip-sync';
-import { addDays, Alternative, AlternativeGroup, applyAlternative, budgetLines, BudgetSummary, buildDays, convert, CURRENCIES, currenciesInUse, CurrencyCode, currencyName, currencySymbol, DEFAULT_RATES, Destination, diffDays, emptyScenario, ExchangeRates, findConflicts, ID, isBuiltInCurrency, isCurrencyCode, ISODate, ItineraryItem, itemInTripCurrency, migrateTripZones, Money, moveItem, Payment, pendingPayments, removeDestination, repriceScenario, Reservation, ReservationTargetType, resolveConflicts, Scenario, shiftScenario, Stay, stayInTripCurrency, summarize, today, Trip, TripStatus, uid, withDestinationZone, withInferredArrival, withZones } from '@atlas/domain';
+import { addDays, Alternative, AlternativeGroup, applyAlternative, budgetLines, BudgetSummary, buildDays, convert, CURRENCIES, currenciesInUse, CurrencyCode, currencyName, currencySymbol, DEFAULT_RATES, Destination, diffDays, emptyScenario, ExchangeRates, findConflicts, ID, isBuiltInCurrency, isCurrencyCode, ISODate, ItineraryItem, itemInTripCurrency, migrateTripZones, Money, moveItem, Payment, pendingPayments, removeDestination, repriceScenario, Reservation, sentenceDayLabel, ReservationTargetType, resolveConflicts, Scenario, shiftScenario, Stay, stayInTripCurrency, summarize, today, Trip, TripStatus, uid, withDestinationZone, withInferredArrival, withZones } from '@atlas/domain';
 import { ToastService } from '../core/toast.service';
 
 export interface NewTripDraft {
@@ -645,9 +645,20 @@ export class AtlasStore {
   resolveConflicts(date: ISODate): void {
     const trip = this.currentTrip();
     const locked = new Set(trip?.reservations.filter((r) => r.scenarioId === trip.activeScenarioId).map((r) => r.targetId) ?? []);
+    const scenario = this.activeScenario();
+    if (!scenario) return;
     // Check-in and check-out are markers, not plans: they never block a time.
-    this.mutateScenario((s) => ({ ...s, items: resolveConflicts(s.items, date, locked) }));
-    this.toast.show(t(locked.size ? 'shared.store.resolvedLocked' : 'shared.store.resolved'));
+    const { items, moved, unplaced } = resolveConflicts(scenario.items, date, locked);
+    if (moved.length) this.mutateScenario((s) => ({ ...s, items }));
+    if (!unplaced.length) {
+      this.toast.show(t(locked.size ? 'shared.store.resolvedLocked' : 'shared.store.resolved'));
+      return;
+    }
+    // Some plans did not fit before midnight: they stay where they were, and the toast says so.
+    const titles = unplaced.map((id) => `«${scenario.items.find((i) => i.id === id)?.title ?? ''}»`);
+    const plans = new Intl.ListFormat(activeLocale(), { type: 'conjunction' }).format(titles);
+    const day = sentenceDayLabel(date);
+    this.toast.show(t(moved.length ? 'shared.store.resolvedNoRoom' : 'shared.store.noRoom', { date: day, plans, count: unplaced.length }), 'warning');
   }
 
   // ------------------------------------------------------------------ alternatives

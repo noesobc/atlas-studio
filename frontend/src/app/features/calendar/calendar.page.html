@@ -42,7 +42,7 @@
               <app-icon name="warning" />
               <div>
                 <strong>{{ 'calendar.conflict.title' | transloco: { date: (c.date | day: 'sentence') } }}</strong>
-                <span>{{ 'calendar.conflict.message' | transloco: { first: c.first.title, end: (c.first.endTime | time), second: c.second.title, start: (c.second.startTime | time) } }}</span>
+                <span>{{ conflictMessage(c) }}</span>
               </div>
               <span class="conflict-actions">
                 <button type="button" (click)="store.resolveConflicts(c.date)">{{ 'calendar.conflict.resolve' | transloco }}</button>
@@ -233,7 +233,7 @@
             <app-icon name="warning" />
             <div>
               <strong>{{ 'calendar.conflict.title' | transloco: { date: (c.date | day: 'sentence') } }}</strong>
-              <span>{{ 'calendar.conflict.message' | transloco: { first: c.first.title, end: (c.first.endTime | time), second: c.second.title, start: (c.second.startTime | time) } }}</span>
+              <span>{{ conflictMessage(c) }}</span>
             </div>
             <span class="conflict-actions">
               <button (click)="store.resolveConflicts(c.date)">{{ 'calendar.conflict.resolve' | transloco }}</button>
