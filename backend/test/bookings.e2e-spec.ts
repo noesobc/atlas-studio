@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import { bookPlan, bookStay, newId, seedTrip } from './fixtures';
+import { bookPlan, bookStay, expectOk, newId, seedTrip } from './fixtures';
 import { startApp, TestApp } from './helpers';
 
 /** The booking rules of @atlas/domain, applied by the API. */
@@ -101,6 +101,33 @@ describe('booking rules', () => {
       const allowed = await t.request('PUT', s.scenarioPath, { token: s.token, body: switched });
       assert.equal(allowed.status, 200);
       assert.equal(allowed.body.alternativeGroups[0].selectedAlternativeId, s.ids.options[1]);
+    });
+  });
+
+  describe('converting a booked plan into a stay', () => {
+    it('moves the booking and its payments in the order the app writes them', async () => {
+      const s = await seedTrip(t);
+      const { reservation, payment } = await bookPlan(t, s);
+      // 1. The trip again, the booking still on the plan (the app's first save).
+      await expectOk(t.request('PUT', s.base, { token: s.token, body: { ...s.trip, reservations: [reservation] } }));
+      // 2. The scenario with the new stay.
+      const stayId = newId('sty');
+      const stay = { id: stayId, destinationId: s.ids.destination, name: 'Hotel from a plan', checkIn: '2027-10-05', checkOut: '2027-10-07', nightlyRate: { amount: 179, currency: 'EUR' }, priceMode: 'total', rooms: 1 };
+      await expectOk(t.request('PUT', s.scenarioPath, { token: s.token, body: { ...s.scenario, stays: [...s.scenario.stays, stay] } }));
+      // 3. The trip with the booking on the stay.
+      const moved = { ...reservation, targetType: 'stay', targetId: stayId };
+      await expectOk(t.request('PUT', s.base, { token: s.token, body: { ...s.trip, reservations: [moved] } }));
+      // 4. The plan, now without a booking: no removeBookings needed.
+      const deleted = await t.request('DELETE', `${s.scenarioPath}/plans/${s.ids.plan}`, { token: s.token });
+      assert.equal(deleted.status, 204);
+
+      const trip = (await t.request('GET', s.base, { token: s.token })).body;
+      assert.deepEqual(
+        trip.reservations.map((r: { id: string; targetType: string; targetId: string }) => [r.id, r.targetType, r.targetId]),
+        [[reservation.id, 'stay', stayId]],
+      );
+      const expenses = (await t.request('GET', `${s.base}/expenses`, { token: s.token })).body;
+      assert.deepEqual(expenses.map((e: { id: string }) => e.id), [payment.id]);
     });
   });
 

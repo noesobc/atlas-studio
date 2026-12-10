@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import type { Trip } from '@atlas/domain';
+import { addDays, type Stay, type Trip } from '@atlas/domain';
 import en from '../../assets/i18n/en.json';
 import { AuthService } from '../core/auth/auth.service';
 import { LocalAuthService } from '../core/auth/local-auth.service';
@@ -115,4 +115,56 @@ describe('store booking rules', () => {
     expect(after.reservations.some((r) => r.id === booking.id)).toBe(false);
     expect(after.payments.some((p) => p.reservationId === booking.id)).toBe(false);
   });
+
+  describe('converting a plan into a stay', () => {
+    const draft = (over: Partial<Stay> = {}): Omit<Stay, 'id'> => {
+      const scenario = store.activeScenario()!;
+      return { destinationId: scenario.destinations[0].id, name: 'Hotel from a plan', checkIn: trip.startDate, checkOut: addDays(trip.startDate, 2), nightlyRate: { amount: 300, currency: 'EUR' }, priceMode: 'total', rooms: 1, ...over };
+    };
+
+    it('moves the booking and its payments to the stay, saving the stay before the booking and deleting the plan last', async () => {
+      store.selectTrip(trip.id);
+      const planId = store.saveItem(
+        { type: 'other', title: 'Hotel entered as Other', date: trip.startDate, cost: { amount: 150, currency: 'EUR' }, quantity: 2 },
+        { provider: 'Hotels SA', amount: { amount: 300, currency: 'EUR' }, payments: [{ concept: 'Deposit', amount: { amount: 100, currency: 'EUR' }, paid: true }] },
+      );
+      await TestBed.inject(TripSync).whenIdle();
+      const before = store.currentTrip()!;
+      const booking = before.reservations.find((r) => r.targetId === planId)!;
+
+      const stayId = store.convertItemToStay(planId, draft());
+      const after = store.currentTrip()!;
+
+      expect(store.activeScenario()!.items.some((i) => i.id === planId)).toBe(false);
+      expect(store.activeScenario()!.stays.find((s) => s.id === stayId)).toMatchObject({ name: 'Hotel from a plan', priceMode: 'total', nightlyRate: { amount: 300, currency: 'EUR' } });
+      expect(after.reservations.find((r) => r.id === booking.id)).toMatchObject({ targetType: 'stay', targetId: stayId });
+      expect(after.payments.filter((p) => p.reservationId === booking.id)).toHaveLength(1);
+
+      // The booking keeps its old target in the first save (never dropped with its payments),
+      // the stay is saved, the booking moves, and only then is the plan deleted.
+      const ops = tripChanges(before, after);
+      expect(ops.map((op) => op.type)).toEqual(['saveTrip', 'saveScenario', 'saveTrip', 'deletePlan']);
+      const first = ops[0] as Extract<(typeof ops)[number], { type: 'saveTrip' }>;
+      expect(first.trip.reservations.find((r) => r.id === booking.id)).toMatchObject({ targetType: 'item', targetId: planId });
+
+      await TestBed.inject(TripSync).whenIdle();
+      const stored = (await db.get<Trip>(db.STORES.trips, trip.id))!;
+      expect(stored.reservations.find((r) => r.id === booking.id)).toMatchObject({ targetType: 'stay', targetId: stayId });
+      expect(stored.payments.filter((p) => p.reservationId === booking.id)).toHaveLength(1);
+    });
+
+    it('drops the comparison of a compared plan, and the option from its booking', () => {
+      const booking = trip.reservations.find((r) => r.alternativeId && r.targetType === 'item')!;
+      store.selectTrip(trip.id);
+      store.setActiveScenario(booking.scenarioId);
+      const before = store.currentTrip()!;
+      const stayId = store.convertItemToStay(booking.targetId, draft());
+      const after = store.currentTrip()!;
+      expect(store.activeScenario()!.alternativeGroups.some((g) => g.targetId === booking.targetId)).toBe(false);
+      expect(after.reservations.find((r) => r.id === booking.id)).toMatchObject({ targetType: 'stay', targetId: stayId, alternativeId: undefined });
+      const first = tripChanges(before, after)[0] as Extract<ReturnType<typeof tripChanges>[number], { type: 'saveTrip' }>;
+      expect(first.trip.reservations.find((r) => r.id === booking.id)).toMatchObject({ targetType: 'item', targetId: booking.targetId, alternativeId: undefined });
+    });
+  });
+
 });

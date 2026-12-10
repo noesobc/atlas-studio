@@ -160,6 +160,6 @@ describe('schedule conflicts', () => {
 
   it('keeps a plan without an end time without one when rearranging', () => {
     const items = [plan('a', { date: day, startTime: '10:00', endTime: '11:00' }), plan('b', { date: day, startTime: '10:30' })];
-    expect(resolveConflicts(items, day).find((i) => i.id === 'b')).toEqual({ ...items[1], startTime: '11:00' });
+    expect(resolveConflicts(items, day).items.find((i) => i.id === 'b')).toEqual({ ...items[1], startTime: '11:00' });
   });
 });

@@ -1,4 +1,4 @@
-import { t } from '../core/i18n/locale';
+import { activeLocale, t } from '../core/i18n/locale';
 import { isPlatformBrowser } from '@angular/common';
 import { computed, effect, inject, Injectable, PLATFORM_ID, signal, untracked } from '@angular/core';
 import { apiErrorCode } from '../core/api/api';
@@ -6,7 +6,7 @@ import { AuthService, normalizeEmail } from '../core/auth/auth.service';
 import { DEMO } from '../core/demo';
 import { AppSettings } from '../data/repositories';
 import { TripSync } from './trip-sync';
-import { addDays, Alternative, AlternativeGroup, applyAlternative, budgetLines, BudgetSummary, buildDays, convert, CURRENCIES, currenciesInUse, CurrencyCode, currencyName, currencySymbol, DEFAULT_RATES, Destination, diffDays, emptyScenario, ExchangeRates, findConflicts, ID, isBuiltInCurrency, isCurrencyCode, ISODate, ItineraryItem, itemInTripCurrency, migrateTripZones, Money, moveItem, Payment, pendingPayments, removeDestination, repriceScenario, Reservation, ReservationTargetType, resolveConflicts, Scenario, shiftScenario, Stay, STAY_EVENT_MINUTES, stayEvents, stayInTripCurrency, summarize, timeToMinutes, today, Trip, TripStatus, uid, withDestinationZone, withInferredArrival, withZones } from '@atlas/domain';
+import { addDays, Alternative, AlternativeGroup, applyAlternative, budgetLines, BudgetSummary, buildDays, convert, CURRENCIES, currenciesInUse, CurrencyCode, currencyName, currencySymbol, DEFAULT_RATES, Destination, diffDays, emptyScenario, ExchangeRates, findConflicts, ID, isBuiltInCurrency, isCurrencyCode, ISODate, ItineraryItem, itemInTripCurrency, migrateTripZones, Money, moveItem, Payment, pendingPayments, removeDestination, repriceScenario, Reservation, sentenceDayLabel, ReservationTargetType, resolveConflicts, Scenario, shiftScenario, Stay, stayInTripCurrency, stayNightPrice, summarize, today, Trip, TripStatus, uid, withDestinationZone, withInferredArrival, withZones } from '@atlas/domain';
 import { ToastService } from '../core/toast.service';
 
 export interface NewTripDraft {
@@ -563,6 +563,35 @@ export class AtlasStore {
     });
   }
 
+  /**
+   * Replaces a plan (e.g. an accommodation entered as "Other") with a stay, in
+   * one change: the stay is added, the plan and its comparison removed, and its
+   * booking (with its payments) moves to the stay. TripSync saves the stay
+   * first, then the booking, then deletes the plan.
+   */
+  convertItemToStay(itemId: ID, draft: Omit<Stay, 'id'>): ID {
+    const id = uid('sty');
+    const rates = this._rates();
+    this.mutateCurrent((trip) => {
+      const scenarios = trip.scenarios.map((s) =>
+        s.id !== trip.activeScenarioId
+          ? s
+          : {
+              ...s,
+              items: s.items.filter((i) => i.id !== itemId),
+              alternativeGroups: s.alternativeGroups.filter((g) => g.targetId !== itemId),
+              stays: [...s.stays, stayInTripCurrency({ ...draft, id } as Stay, undefined, trip.currency, rates)].sort((a, b) => a.checkIn.localeCompare(b.checkIn)),
+            },
+      );
+      const reservations = trip.reservations.map((r) =>
+        r.scenarioId === trip.activeScenarioId && r.targetType === 'item' && r.targetId === itemId ? { ...r, targetType: 'stay' as const, targetId: id, alternativeId: undefined } : r,
+      );
+      return { ...trip, scenarios, reservations };
+    });
+    this.toast.show(t('shared.store.convertedToStay', { name: draft.name }));
+    return id;
+  }
+
   /** Refuses to delete a booked stay unless the user explicitly chose to delete its booking record. */
   removeStay(id: ID, opts: { removeReservation?: boolean } = {}): boolean {
     return this.removeTarget(id, 'stay', !!opts.removeReservation);
@@ -645,13 +674,20 @@ export class AtlasStore {
   resolveConflicts(date: ISODate): void {
     const trip = this.currentTrip();
     const locked = new Set(trip?.reservations.filter((r) => r.scenarioId === trip.activeScenarioId).map((r) => r.targetId) ?? []);
-    // Check-in/out times the user set are fixed points too.
-    const stayBlocks = (s: Scenario) =>
-      stayEvents(s, date)
-        .filter((e) => e.explicit)
-        .map((e): [number, number] => [timeToMinutes(e.time), timeToMinutes(e.time) + STAY_EVENT_MINUTES]);
-    this.mutateScenario((s) => ({ ...s, items: resolveConflicts(s.items, date, locked, stayBlocks(s)) }));
-    this.toast.show(t(locked.size ? 'shared.store.resolvedLocked' : 'shared.store.resolved'));
+    const scenario = this.activeScenario();
+    if (!scenario) return;
+    // Check-in and check-out are markers, not plans: they never block a time.
+    const { items, moved, unplaced } = resolveConflicts(scenario.items, date, locked);
+    if (moved.length) this.mutateScenario((s) => ({ ...s, items }));
+    if (!unplaced.length) {
+      this.toast.show(t(locked.size ? 'shared.store.resolvedLocked' : 'shared.store.resolved'));
+      return;
+    }
+    // Some plans did not fit before midnight: they stay where they were, and the toast says so.
+    const titles = unplaced.map((id) => `«${scenario.items.find((i) => i.id === id)?.title ?? ''}»`);
+    const plans = new Intl.ListFormat(activeLocale(), { type: 'conjunction' }).format(titles);
+    const day = sentenceDayLabel(date);
+    this.toast.show(t(moved.length ? 'shared.store.resolvedNoRoom' : 'shared.store.noRoom', { date: day, plans, count: unplaced.length }), 'warning');
   }
 
   // ------------------------------------------------------------------ alternatives
@@ -694,7 +730,7 @@ export class AtlasStore {
       } else {
         const stay = s.stays.find((x) => x.id === targetId);
         if (!stay) return s;
-        current = { id: uid('alt'), title: stay.name, provider: '', details: t('shared.store.currentOption'), price: { ...stay.nightlyRate }, location: stay.location };
+        current = { id: uid('alt'), title: stay.name, provider: '', details: t('shared.store.currentOption'), price: stayNightPrice(stay), location: stay.location };
       }
       const group: AlternativeGroup = { id: groupId, kind, title, targetId, alternatives: [current], selectedAlternativeId: current.id };
       created = true;

@@ -94,7 +94,7 @@ const destinationBody = ({ id, name, lat, lng, country, notes, dayTrip, timeZone
 
 function stayBody(s: Stay) {
   const { id, destinationId, name, checkIn, checkOut, checkInTime, checkOutTime, address, notes } = s;
-  return { id, destinationId, name, checkIn, checkOut, checkInTime, checkOutTime, nightlyRate: money(s.nightlyRate), nightlyRateOriginal: original(s.nightlyRateOriginal), address, location: point(s.location), notes };
+  return { id, destinationId, name, checkIn, checkOut, checkInTime, checkOutTime, nightlyRate: money(s.nightlyRate), nightlyRateOriginal: original(s.nightlyRateOriginal), priceMode: s.priceMode ?? 'night', rooms: s.rooms ?? 1, address, location: point(s.location), notes };
 }
 
 function alternativeBody(a: Alternative) {

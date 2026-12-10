@@ -6,6 +6,8 @@ export interface PositionedEvent {
   height: number;
   lane: number;
   lanes: number;
+  /** Lanes it takes, from its own: it widens into the free lanes on its right. */
+  span: number;
   conflict: boolean;
   /** Set for items spanning days: which piece of the journey this column shows. */
   part?: SegmentPart;
@@ -22,7 +24,9 @@ export interface DaySegment {
 
 /**
  * Lays out timed items of one day column: vertical position from the time and
- * side-by-side lanes for overlapping items.
+ * side-by-side lanes for overlapping items. A plan widens into the lanes on its
+ * right that nothing uses while it lasts, so a short overlap does not halve a
+ * long plan for its whole length.
  */
 export function layoutDay(
   items: ItineraryItem[],
@@ -49,12 +53,15 @@ export function layoutDay(
   const flush = () => {
     const lanes = Math.max(1, ...cluster.map((c) => c.lane + 1));
     for (const c of cluster) {
+      let span = 1;
+      while (c.lane + span < lanes && !cluster.some((o) => o.lane === c.lane + span && o.start < c.end && c.start < o.end)) span++;
       result.push({
         item: c.item,
         top: ((c.start - minHour * 60) / 60) * hourPx,
         height: Math.max(26, ((c.end - c.start) / 60) * hourPx - 3),
         lane: c.lane,
         lanes,
+        span,
         conflict: conflictIds.has(c.item.id),
         part: c.part,
       });

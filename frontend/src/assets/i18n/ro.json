@@ -67,6 +67,11 @@
         "few": "{{count}} nopți",
         "other": "{{count}} de nopți"
       },
+      "room": {
+        "one": "{{count}} cameră",
+        "few": "{{count}} camere",
+        "other": "{{count}} de camere"
+      },
       "nightAssigned": {
         "one": "{{count}} noapte atribuită",
         "few": "{{count}} nopți atribuite",
@@ -377,7 +382,20 @@
       "dateOrder": "Check-out-ul trebuie să fie după check-in.",
       "location": "Locație",
       "locationLabel": "Locația cazării",
-      "locationPlaceholder": "Caută o adresă…"
+      "locationPlaceholder": "Caută o adresă…",
+      "priceMode": "Preț",
+      "priceModes": {
+        "night": "Pe noapte",
+        "total": "Tot sejurul"
+      },
+      "pricePerNight": "Preț pe noapte și cameră",
+      "priceTotal": "Preț total pe cameră",
+      "rooms": "Camere"
+    },
+    "stayOverlap": {
+      "title": "Cazări care se suprapun",
+      "message": "„{{first}}” și „{{second}}” se suprapun {{nights}} ({{dates}}).",
+      "hint": "Verifică datele sau șterge una dintre ele: ambele se adună la buget."
     },
     "destinationForm": {
       "eyebrow": {
@@ -496,7 +514,10 @@
       "optionLocked": "Această opțiune are o rezervare înregistrată. Șterge mai întâi înregistrarea ca să alegi alta.",
       "bookingConfirmed": "Rezervare confirmată",
       "bookingRemoved": "Înregistrarea rezervării a fost ștearsă · dacă e nevoie, anuleaz-o la furnizor",
-      "demoRestored": "Datele de exemplu au fost restabilite"
+      "demoRestored": "Datele de exemplu au fost restabilite",
+      "resolvedNoRoom": "Orele au fost ajustate, cu excepția {{plans}}: pe {{date}} nu mai există niciun interval liber.",
+      "noRoom": "Pe {{date}} nu există niciun interval liber: niciun plan nu a fost mutat.",
+      "convertedToStay": "„{{name}}” este acum o cazare"
     },
     "resize": {
       "valueText": "{{px}} pixeli lățime"
@@ -521,6 +542,15 @@
     "dayStrip": {
       "label": "Zilele călătoriei",
       "day": "Ziua {{n}}"
+    },
+    "convertToStay": {
+      "action": "Transformă în cazare",
+      "eyebrow": "Transformă în cazare",
+      "note": "Această cazare va înlocui planul „{{name}}”.",
+      "noteBooked": "Această cazare va înlocui planul „{{name}}”. Rezervarea și plățile lui trec la cazare.",
+      "confirmTitle": "Transformi „{{name}}” în cazare?",
+      "confirmMessage": "Comparația sa de opțiuni se șterge: opțiunile unui plan nu pot deveni opțiuni ale unei cazări. Poți compara din nou cazări după aceea.",
+      "confirm": "Continuă"
     }
   },
   "home": {
@@ -779,7 +809,8 @@
       "arrivalIssue": {
         "tooLong": "Durează {{duration}} cu această zi de sosire (peste 72 h)",
         "beforeDeparture": "Cu această zi de sosire, ajunge înainte de plecare"
-      }
+      },
+      "addStay": "Adaugă cazare"
     },
     "route": {
       "title": "Traseu și șederi",
@@ -932,8 +963,7 @@
     "conflict": {
       "title": "Conflict de program pe {{date}}",
       "message": "„{{first}}” se termină la {{end}}, iar „{{second}}” începe la {{start}}.",
-      "changeCheckIn": "Schimbă ora de check-in",
-      "changeCheckOut": "Schimbă ora de check-out",
+      "messageOtherDay": "„{{first}}” se termină {{endDay}} la {{end}}, iar „{{second}}” începe la {{start}}.",
       "resolve": "Ajustează orele",
       "badge": "Conflict"
     },

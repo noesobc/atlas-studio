@@ -67,6 +67,11 @@
         "few": "{{count}} nights",
         "other": "{{count}} nights"
       },
+      "room": {
+        "one": "{{count}} room",
+        "few": "{{count}} rooms",
+        "other": "{{count}} rooms"
+      },
       "nightAssigned": {
         "one": "{{count}} night assigned",
         "few": "{{count}} nights assigned",
@@ -377,7 +382,20 @@
       "dateOrder": "Check-out must be after check-in.",
       "location": "Location",
       "locationLabel": "Accommodation location",
-      "locationPlaceholder": "Search for an address…"
+      "locationPlaceholder": "Search for an address…",
+      "priceMode": "Price",
+      "priceModes": {
+        "night": "Per night",
+        "total": "Whole stay"
+      },
+      "pricePerNight": "Price per night and room",
+      "priceTotal": "Total price per room",
+      "rooms": "Rooms"
+    },
+    "stayOverlap": {
+      "title": "Stays on the same night",
+      "message": "“{{first}}” and “{{second}}” share {{nights}} ({{dates}}).",
+      "hint": "Check their dates or delete one: both count in the budget."
     },
     "destinationForm": {
       "eyebrow": {
@@ -496,7 +514,10 @@
       "optionLocked": "This option has a booking recorded. Delete its record first to choose another one.",
       "bookingConfirmed": "Booking confirmed",
       "bookingRemoved": "Booking record deleted · cancel it with the provider if needed",
-      "demoRestored": "Sample data restored"
+      "demoRestored": "Sample data restored",
+      "resolvedNoRoom": "Times adjusted, except {{plans}}: there is no free slot left on {{date}}.",
+      "noRoom": "There is no free slot on {{date}}: no plan was moved.",
+      "convertedToStay": "“{{name}}” is now a stay"
     },
     "resize": {
       "valueText": "{{px}} pixels wide"
@@ -521,6 +542,15 @@
     "dayStrip": {
       "label": "Days of the trip",
       "day": "Day {{n}}"
+    },
+    "convertToStay": {
+      "action": "Convert into a stay",
+      "eyebrow": "Convert into a stay",
+      "note": "This stay will replace the plan “{{name}}”.",
+      "noteBooked": "This stay will replace the plan “{{name}}”. Its booking and payments move to the stay.",
+      "confirmTitle": "Convert “{{name}}” into a stay?",
+      "confirmMessage": "Its comparison of options is removed: options of a plan cannot become options of a stay. You can compare stays again afterwards.",
+      "confirm": "Continue"
     }
   },
   "home": {
@@ -779,7 +809,8 @@
       "arrivalIssue": {
         "tooLong": "Takes {{duration}} with this arrival day (over 72 h)",
         "beforeDeparture": "Arrives before it leaves with this arrival day"
-      }
+      },
+      "addStay": "Add stay"
     },
     "route": {
       "title": "Route & stays",
@@ -932,8 +963,7 @@
     "conflict": {
       "title": "Schedule conflict on {{date}}",
       "message": "“{{first}}” ends at {{end}} and “{{second}}” starts at {{start}}.",
-      "changeCheckIn": "Change check-in time",
-      "changeCheckOut": "Change check-out time",
+      "messageOtherDay": "“{{first}}” ends on {{endDay}} at {{end}} and “{{second}}” starts at {{start}}.",
       "resolve": "Adjust times",
       "badge": "Conflict"
     },

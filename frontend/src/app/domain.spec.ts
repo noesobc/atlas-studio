@@ -103,7 +103,7 @@ describe('scenarios', () => {
     const rufolo = scenario.items.find((i) => i.title === 'Ravello and Villa Rufolo')!;
     const lunch = scenario.items.find((i) => i.title === 'Lunch in Ravello')!;
     // Pretend the lunch (12:30) is booked: the visit (10:00–13:30) must move instead.
-    const fixed = resolveConflicts(scenario.items, '2029-09-14', new Set([lunch.id]));
+    const fixed = resolveConflicts(scenario.items, '2029-09-14', new Set([lunch.id])).items;
     expect(fixed.find((i) => i.id === lunch.id)).toMatchObject({ startTime: '12:30', endTime: '14:00' });
     expect(fixed.find((i) => i.id === rufolo.id)).toMatchObject({ startTime: '14:00', endTime: '17:30' });
   });
@@ -130,7 +130,7 @@ describe('scenarios', () => {
     expect(conflicts).toHaveLength(1);
     expect(conflicts[0].date).toBe('2029-09-14');
 
-    const fixed = { ...scenario, items: resolveConflicts(scenario.items, '2029-09-14') };
+    const fixed = { ...scenario, items: resolveConflicts(scenario.items, '2029-09-14').items };
     expect(findConflicts(fixed)).toHaveLength(0);
     const lunch = fixed.items.find((i) => i.title === 'Lunch in Ravello')!;
     expect(lunch.startTime).toBe('13:30');
@@ -172,20 +172,22 @@ describe('scenarios', () => {
       return scenario;
     };
 
-    it('uses usual times as a reference without raising conflicts', () => {
+    it('shows the usual times as a reference', () => {
       const events = stayEvents(withCheckIn(undefined), '2029-09-12');
       expect(events).toMatchObject([{ moment: 'in', time: '15:00', explicit: false }]);
-      expect(findConflicts(withCheckIn('13:00')).some((c) => c.second.id.endsWith(':in') || c.first.id.endsWith(':in'))).toBe(true);
-      expect(findConflicts(withCheckIn(undefined)).some((c) => c.second.id.includes(':'))).toBe(false);
     });
 
-    it('treats an explicit check-in as a fixed block when resolving conflicts', () => {
-      const scenario = withCheckIn('17:00'); // clashes with Walk around Positano 17:00–19:00
-      const busy = stayEvents(scenario, '2029-09-12')
-        .filter((e) => e.explicit)
-        .map((e): [number, number] => [timeToMinutes(e.time), timeToMinutes(e.time) + 30]);
-      const fixed = resolveConflicts(scenario.items, '2029-09-12', new Set(), busy);
-      expect(fixed.find((i) => i.title === 'Walk around Positano')).toMatchObject({ startTime: '17:30', endTime: '19:30' });
+    it('never raises a conflict for a check-in or check-out, even at a time the user set', () => {
+      // 13:00 falls inside the transfer to Praiano (12:00–13:25).
+      for (const time of ['13:00', undefined]) {
+        expect(findConflicts(withCheckIn(time)).some((c) => c.first.id.includes(':') || c.second.id.includes(':'))).toBe(false);
+      }
+    });
+
+    it('never moves a plan because of a check-in when adjusting times', () => {
+      const scenario = withCheckIn('17:00'); // during Walk around Positano 17:00–19:00
+      const fixed = resolveConflicts(scenario.items, '2029-09-12').items;
+      expect(fixed.find((i) => i.title === 'Walk around Positano')).toMatchObject({ startTime: '17:00', endTime: '19:00' });
     });
   });
 

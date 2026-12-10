@@ -104,6 +104,7 @@ With `NODE_ENV=production` (or `WEB_APP_DIR` set) the API also serves the built 
   - A built-in currency left out uses its default.
 - **Removing an added currency.** Leaving it out of `rates` removes it. That is refused with `409 currencyInUse` while anything of yours is priced in it.
 - **Limits.** At most 100 currencies; rates greater than 0.
+- **Stay prices.** A stay's `nightlyRate` is per room: per night (`priceMode: "night"`, the default) or for the whole stay (`"total"`), times `rooms` (1 by default, up to 999). Older clients that send neither get a price per night for one room. CHECK constraints keep both values valid.
 - **Prices entered in another currency.** A plan's `cost` and a stay's `nightlyRate` are in the trip's currency (the app converts them when saving). `costOriginal` / `nightlyRateOriginal` keep the price as entered and the rate used (`{ "amount": 25, "currency": "EUR", "rate": 1.08 }`, trip-currency units per unit), or are left out. In the database they are three nullable columns each, all set or all null (CHECK), with a positive rate. Their currency also counts as in use.
 
 ## Errors
@@ -189,6 +190,7 @@ A record can only point at what is already saved: bookings at their scenario, pl
 - The trip goes first without the bookings of new plans, stays or options, and again at the end with them.
 - A scenario goes before its plans without the comparisons of new plans, and again after them.
 - Duplicating a scenario uses `POST …/duplicate`.
+- A booking that moves to a new target (a plan converted into a stay) keeps its old target, without its option, in the first trip save, so it is never deleted with its payments. It moves in the last trip save, and only then is the old plan deleted, with no `removeBookings` needed.
 
 `activeScenarioId` and `primaryScenarioId` have no foreign key, so a new trip can be saved before its first scenario.
 

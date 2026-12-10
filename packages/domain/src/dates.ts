@@ -111,6 +111,11 @@ export function shortDayLabel(date: ISODate): string {
   return `${wd} ${parseDate(date).getDate()}`;
 }
 
+/** "Sun 11", "dom 11", "dum 11": a day of the week and month, in the active language. */
+export function weekdayDayLabel(date: ISODate): string {
+  return `${formatDate(date, { weekday: 'short' }).replace('.', '')} ${parseDate(date).getDate()}`;
+}
+
 /** "Wednesday, Sep 12, 2029" */
 export function longDayLabel(date: ISODate): string {
   return capitalize(formatDate(date, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }));

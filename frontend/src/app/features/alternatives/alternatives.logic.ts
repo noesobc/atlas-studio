@@ -1,6 +1,6 @@
 import { t, translatedLabels } from '../../core/i18n/locale';
 import { plural } from '../../core/i18n/plural';
-import { Alternative, AlternativeGroup, compactRange, convert, ExchangeRates, findReservation, formatDate, formatTime, Scenario, stayNights, Trip } from '@atlas/domain';
+import { Alternative, AlternativeGroup, compactRange, convert, ExchangeRates, findReservation, formatDate, formatTime, Scenario, stayNights, stayRooms, Trip } from '@atlas/domain';
 import { IconName } from '../../shared/icon.component';
 import { itemIcon } from '../../shared/ui-helpers';
 
@@ -15,11 +15,11 @@ export interface AlternativeOption {
   multiplier: number;
 }
 
-/** Units the alternative's price is multiplied by (travellers for transport, nights for stays). */
+/** Units the alternative's price is multiplied by (travellers for transport, nights × rooms for stays: options are per night). */
 export function groupMultiplier(scenario: Scenario, group: AlternativeGroup): number {
   if (group.kind === 'stay') {
     const stay = scenario.stays.find((s) => s.id === group.targetId);
-    return stay ? stayNights(stay) : 1;
+    return stay ? stayNights(stay) * stayRooms(stay) : 1;
   }
   return scenario.items.find((i) => i.id === group.targetId)?.quantity ?? 1;
 }

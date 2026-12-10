@@ -40,6 +40,8 @@ export function scenarioRecord(id: string, ids: { destination: string; stay: str
         checkOut: '2027-10-08',
         checkInTime: '15:00',
         nightlyRate: { amount: 120, currency: 'EUR' },
+        priceMode: 'night',
+        rooms: 1,
         location: { lat: 38.72, lng: -9.14 },
       },
     ],
@@ -140,7 +142,7 @@ export async function bookPlan(t: TestApp, s: Awaited<ReturnType<typeof seedTrip
   return { reservation, payment };
 }
 
-async function expectOk(pending: Promise<{ status: number; body: unknown }>) {
+export async function expectOk(pending: Promise<{ status: number; body: unknown }>) {
   const res = await pending;
   if (res.status >= 300) throw new Error(`Expected success, got ${res.status} ${JSON.stringify(res.body)}`);
   return res;

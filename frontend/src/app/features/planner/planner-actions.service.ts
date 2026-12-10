@@ -35,6 +35,23 @@ export class PlannerActions {
     this.dialogs.open<boolean, StayFormData>(StayFormDialog, data);
   }
 
+  /**
+   * "Convert into a stay": the stay form, filled in from the plan. A plan with a
+   * comparison asks first, because its options cannot become a stay's options.
+   */
+  async convertToStay(item: ItineraryItem): Promise<void> {
+    const compared = this.store.activeScenario()?.alternativeGroups.some((g) => g.targetId === item.id);
+    if (compared) {
+      const ok = await this.dialogs.confirm({
+        title: t('shared.convertToStay.confirmTitle', { name: item.title }),
+        message: t('shared.convertToStay.confirmMessage'),
+        confirmLabel: t('shared.convertToStay.confirm'),
+      });
+      if (!ok) return;
+    }
+    this.dialogs.open<boolean, StayFormData>(StayFormDialog, { fromItem: item });
+  }
+
   editDestination(destination?: Destination): void {
     this.dialogs.open<boolean, DestinationFormData>(DestinationFormDialog, { destination });
   }

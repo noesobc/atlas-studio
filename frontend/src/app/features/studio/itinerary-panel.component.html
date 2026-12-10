@@ -1,6 +1,6 @@
 @let trip = store.currentTrip()!;
 <div class="planning-tabs" role="group" [attr.aria-label]="'studio.agenda.modeLabel' | transloco">
-  @for (m of modes(); track m.mode) {
+  @for (m of modes; track m.mode) {
     <button type="button" [class.active]="state.mode() === m.mode" [attr.aria-pressed]="state.mode() === m.mode" (click)="setMode(m.mode)">
       <app-icon [name]="m.icon" /> {{ m.label | transloco }}
     </button>
@@ -78,6 +78,9 @@
                 <div class="menu" appMenu [attr.aria-label]="'studio.agenda.options' | transloco" (click)="menuFor.set(null); $event.stopPropagation()">
                   <button (click)="planner.editItem({ item: entry.item })"><app-icon name="edit" /> {{ 'shared.actions.edit' | transloco }}</button>
                   <button (click)="planner.booking('item', entry.id)"><app-icon name="ticket" /> {{ 'studio.agenda.bookingAndPayments' | transloco }}</button>
+                  @if (entry.item.type === 'other') {
+                    <button (click)="planner.convertToStay(entry.item)"><app-icon name="hotel" /> {{ 'shared.convertToStay.action' | transloco }}</button>
+                  }
                   @if (entry.item.type === 'transport' || entry.item.type === 'activity') {
                     <button (click)="state.select({ kind: 'item', id: entry.id }); alternatives.addOption(entry.item.type === 'transport' ? 'transport' : 'activity', entry.id, entry.item.title)">
                       <app-icon name="plus" /> {{ (optionTags()[entry.id] ? 'studio.agenda.viewOptions' : 'studio.agenda.addAnotherOption') | transloco }}
@@ -105,7 +108,7 @@
             </div>
             <span class="event-price">
               @if (entry.moment === 'in') {
-                {{ entry.stay.nightlyRate.amount * entry.nights | money: entry.stay.nightlyRate.currency }}
+                {{ stayTotal(entry.stay).amount | money: entry.stay.nightlyRate.currency }}
               } @else {
                 <span class="muted">—</span>
               }
@@ -137,9 +140,13 @@
     </div>
 
     @if (mobile()) {
+      <button type="button" class="link-button add-stay" (click)="addStay()"><app-icon name="hotel" /> {{ 'studio.agenda.addStay' | transloco }}</button>
       <button class="primary-button collapse-mobile" (click)="addToDay()"><app-icon name="plus" /> {{ 'studio.agenda.addToDayLabel' | transloco }}</button>
     } @else {
-    <button class="dashed-add" (click)="addToDay()"><app-icon name="plus" /> {{ 'studio.agenda.addToItinerary' | transloco }}</button>
+    <div class="add-row">
+      <button class="dashed-add" (click)="addToDay()"><app-icon name="plus" /> {{ 'studio.agenda.addToItinerary' | transloco }}</button>
+      <button class="dashed-add" (click)="addStay()"><app-icon name="hotel" /> {{ 'studio.agenda.addStay' | transloco }}</button>
+    </div>
     }
 
     @for (p of mobile() ? [] : previews(); track p.day.date) {
@@ -158,6 +165,8 @@
     </div>
     <button class="icon-button plain" (click)="planner.editStay()" [attr.aria-label]="'studio.route.addStay' | transloco" [title]="'studio.route.addStay' | transloco"><app-icon name="plus" /></button>
   </div>
+
+  <app-stay-overlap-notice [scenario]="scenario()" />
 
   <div class="route-list" cdkDropList (cdkDropListDropped)="reorder($event)">
     @for (stop of routeStops(); track stop.destination.id; let i = $index) {

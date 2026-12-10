@@ -1,7 +1,7 @@
-import { ALTERNATIVE_KINDS, type AlternativeKind } from '@atlas/domain';
+import { ALTERNATIVE_KINDS, type AlternativeKind, STAY_PRICE_MODES, type StayPriceMode } from '@atlas/domain';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, Max, MaxLength, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import {
   DateField,
   GeoPointDto,
@@ -70,6 +70,18 @@ export class StayDto {
   @ValidateNested()
   @Type(() => OriginalPriceDto)
   nightlyRateOriginal?: OriginalPriceDto;
+
+  @ApiPropertyOptional({ enum: STAY_PRICE_MODES, default: 'night', description: 'night: the price is per night; total: for the whole stay. Both per room.' })
+  @IsOptional()
+  @IsIn(STAY_PRICE_MODES)
+  priceMode?: StayPriceMode;
+
+  @ApiPropertyOptional({ example: 2, default: 1, description: 'Rooms booked at that price.' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(999)
+  rooms?: number;
 
   @OptionalTextField(500)
   address?: string;

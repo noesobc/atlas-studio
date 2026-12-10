@@ -1,8 +1,9 @@
 import { t } from '../../core/i18n/locale';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { StayOverlapNoticeComponent } from '../../shared/stay-overlap-notice.component';
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { CATEGORY_LABELS, ITEM_TYPE_LABELS, arrivalDayIssue, formatMinutes, budgetLines, compactRange, Destination, durationLabel, ID, itemTimeLabel, itemZoneLabel, LINE_STATUS_LABELS, LineStatus, stayNights, totalNights } from '@atlas/domain';
+import { CATEGORY_LABELS, ITEM_TYPE_LABELS, arrivalDayIssue, formatMinutes, budgetLines, compactRange, Destination, durationLabel, ID, itemTimeLabel, itemZoneLabel, LINE_STATUS_LABELS, LineStatus, stayNights, stayTotal, totalNights } from '@atlas/domain';
 import { ClickOutsideDirective } from '../../shared/click-outside.directive';
 import { MenuDirective } from '../../shared/menu.directive';
 import { IconComponent } from '../../shared/icon.component';
@@ -28,12 +29,14 @@ function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: numb
 
 @Component({
   selector: 'app-itinerary-panel',
-  imports: [TimePipe, TranslocoPipe, PluralPipe, IconComponent, MoneyPipe, DayPipe, CdkDropList, CdkDrag, CdkDragHandle, ClickOutsideDirective, MenuDirective, DayStripComponent],
+  imports: [TimePipe, TranslocoPipe, PluralPipe, IconComponent, MoneyPipe, DayPipe, CdkDropList, CdkDrag, CdkDragHandle, ClickOutsideDirective, MenuDirective, DayStripComponent, StayOverlapNoticeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './itinerary-panel.component.scss',
   templateUrl: './itinerary-panel.component.html',
 })
 export class ItineraryPanelComponent {
+  /** A stay's price: per night × nights × rooms, or the total × rooms. */
+  protected readonly stayTotal = stayTotal;
   protected readonly store = inject(AtlasStore);
   protected readonly state = inject(StudioState);
   protected readonly planner = inject(PlannerActions);
@@ -44,14 +47,11 @@ export class ItineraryPanelComponent {
   protected readonly menuFor = signal<ID | null>(null);
   /** Phones: day strip, tap to edit, a floating add button, no dragging. */
   protected readonly mobile = inject(Viewport).mobile;
-  /** The two views; on phones the agenda comes first (route and stays second). */
-  protected readonly modes = computed(() => {
-    const modes: { mode: 'route' | 'agenda'; icon: IconName; label: string }[] = [
-      { mode: 'route', icon: 'route', label: 'studio.route.title' },
-      { mode: 'agenda', icon: 'calendar', label: 'studio.agenda.title' },
-    ];
-    return this.mobile() ? modes.reverse() : modes;
-  });
+  /** The same order on every screen: the route first, then the daily agenda. */
+  protected readonly modes: { mode: 'route' | 'agenda'; icon: IconName; label: string }[] = [
+    { mode: 'route', icon: 'route', label: 'studio.route.title' },
+    { mode: 'agenda', icon: 'calendar', label: 'studio.agenda.title' },
+  ];
 
   protected readonly trip = this.store.currentTrip;
   protected readonly scenario = this.store.activeScenario;
@@ -152,6 +152,12 @@ export class ItineraryPanelComponent {
     void this.planner.editItem({ date: day?.date, destinationId: day?.destinationId }).then((id) => {
       if (id) this.state.select({ kind: 'item', id });
     });
+  }
+
+  /** A stay that starts on the chosen day, in its destination. */
+  protected addStay(): void {
+    const day = this.state.day();
+    this.planner.editStay({ destinationId: day?.destinationId, checkIn: day?.date });
   }
 
   protected toggleMenu(id: ID, event: Event): void {

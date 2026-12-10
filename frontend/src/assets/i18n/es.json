@@ -67,6 +67,11 @@
         "few": "{{count}} noches",
         "other": "{{count}} noches"
       },
+      "room": {
+        "one": "{{count}} habitación",
+        "few": "{{count}} habitaciones",
+        "other": "{{count}} habitaciones"
+      },
       "nightAssigned": {
         "one": "{{count}} noche asignada",
         "few": "{{count}} noches asignadas",
@@ -377,7 +382,20 @@
       "dateOrder": "La salida debe ser posterior a la entrada.",
       "location": "Ubicación",
       "locationLabel": "Ubicación del alojamiento",
-      "locationPlaceholder": "Buscar dirección…"
+      "locationPlaceholder": "Buscar dirección…",
+      "priceMode": "Precio",
+      "priceModes": {
+        "night": "Por noche",
+        "total": "Estancia completa"
+      },
+      "pricePerNight": "Precio por noche y habitación",
+      "priceTotal": "Precio total por habitación",
+      "rooms": "Habitaciones"
+    },
+    "stayOverlap": {
+      "title": "Alojamientos que coinciden",
+      "message": "«{{first}}» y «{{second}}» coinciden {{nights}} ({{dates}}).",
+      "hint": "Revisa sus fechas o borra uno: los dos cuentan en el presupuesto."
     },
     "destinationForm": {
       "eyebrow": {
@@ -496,7 +514,10 @@
       "optionLocked": "Esta opción tiene una reserva registrada. Elimina antes su registro para elegir otra.",
       "bookingConfirmed": "Reserva confirmada",
       "bookingRemoved": "Registro de reserva eliminado · si hace falta, anúlala con el proveedor",
-      "demoRestored": "Datos de ejemplo restaurados"
+      "demoRestored": "Datos de ejemplo restaurados",
+      "resolvedNoRoom": "Horarios ajustados, salvo {{plans}}: el {{date}} no queda ningún hueco libre.",
+      "noRoom": "El {{date}} no hay ningún hueco libre: no se ha movido ningún plan.",
+      "convertedToStay": "«{{name}}» ahora es un alojamiento"
     },
     "resize": {
       "valueText": "{{px}} píxeles de ancho"
@@ -521,6 +542,15 @@
     "dayStrip": {
       "label": "Días del viaje",
       "day": "Día {{n}}"
+    },
+    "convertToStay": {
+      "action": "Convertir en alojamiento",
+      "eyebrow": "Convertir en alojamiento",
+      "note": "Este alojamiento sustituirá al plan «{{name}}».",
+      "noteBooked": "Este alojamiento sustituirá al plan «{{name}}». Su reserva y sus pagos pasan al alojamiento.",
+      "confirmTitle": "¿Convertir «{{name}}» en alojamiento?",
+      "confirmMessage": "Se elimina su comparación de opciones: las opciones de un plan no pueden pasar a ser opciones de un alojamiento. Después puedes volver a comparar alojamientos.",
+      "confirm": "Continuar"
     }
   },
   "home": {
@@ -779,7 +809,8 @@
       "arrivalIssue": {
         "tooLong": "Dura {{duration}} con este día de llegada (más de 72 h)",
         "beforeDeparture": "Con este día de llegada, llega antes de salir"
-      }
+      },
+      "addStay": "Añadir alojamiento"
     },
     "route": {
       "title": "Ruta y estancias",
@@ -932,8 +963,7 @@
     "conflict": {
       "title": "Conflicto de horario el {{date}}",
       "message": "«{{first}}» termina a las {{end}} y «{{second}}» empieza a las {{start}}.",
-      "changeCheckIn": "Cambiar hora de check-in",
-      "changeCheckOut": "Cambiar hora de check-out",
+      "messageOtherDay": "«{{first}}» termina el {{endDay}} a las {{end}} y «{{second}}» empieza a las {{start}}.",
       "resolve": "Ajustar horarios",
       "badge": "Conflicto"
     },
