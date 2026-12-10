@@ -88,7 +88,7 @@
 - **`AccountAuthService`** dispatches: in development, `demo@atlas.studio` goes to `LocalAuthService` (`LOCAL_AUTH`); everything else to `HttpAuthService`. The saved session records its kind (`atlas.session.storage`). The token lives in `TokenStore`; `apiInterceptor` sends it and signs out on `401 notSignedIn`.
 - **IndexedDB only in development:** `environment.development.ts` imports `data/local.ts` (IndexedDB repositories and local accounts) like the demo; `frontend/scripts/check-bundle-demo.mjs` checks production has none of it.
 - **Account deletion:** the API deletes trips and preferences; the dialog only deletes them in the browser for the local account.
-- **Write order:** `tripChanges` writes records after what they point at (bookings of new targets in a second trip save, comparisons of new plans in a second scenario save). Duplicating a scenario goes through the queue to `ScenariosRepository.duplicate` (`POST …/duplicate` on the API).
+- **Write order:** `tripChanges` writes records after what they point at (bookings of new targets in a second trip save, comparisons of new plans in a second scenario save). A booking that moves to a new target ("Convert into a stay") keeps its old target in the first save, and the old plan is deleted last. Duplicating a scenario goes through the queue to `ScenariosRepository.duplicate` (`POST …/duplicate` on the API).
 - **Booking confirmations** match the API: deleting a trip with bookings sends `removeBookings=true` only after the dialog; removing a comparison with a booked option needs `removeReservations`.
 
 Unit tests register local storage (`provideIndexedDbRepositories()`) and `LocalAuthService`; `data/api.spec.ts` covers the HTTP side with `HttpTestingController`.

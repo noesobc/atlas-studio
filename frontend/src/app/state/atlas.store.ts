@@ -563,6 +563,35 @@ export class AtlasStore {
     });
   }
 
+  /**
+   * Replaces a plan (e.g. an accommodation entered as "Other") with a stay, in
+   * one change: the stay is added, the plan and its comparison removed, and its
+   * booking (with its payments) moves to the stay. TripSync saves the stay
+   * first, then the booking, then deletes the plan.
+   */
+  convertItemToStay(itemId: ID, draft: Omit<Stay, 'id'>): ID {
+    const id = uid('sty');
+    const rates = this._rates();
+    this.mutateCurrent((trip) => {
+      const scenarios = trip.scenarios.map((s) =>
+        s.id !== trip.activeScenarioId
+          ? s
+          : {
+              ...s,
+              items: s.items.filter((i) => i.id !== itemId),
+              alternativeGroups: s.alternativeGroups.filter((g) => g.targetId !== itemId),
+              stays: [...s.stays, stayInTripCurrency({ ...draft, id } as Stay, undefined, trip.currency, rates)].sort((a, b) => a.checkIn.localeCompare(b.checkIn)),
+            },
+      );
+      const reservations = trip.reservations.map((r) =>
+        r.scenarioId === trip.activeScenarioId && r.targetType === 'item' && r.targetId === itemId ? { ...r, targetType: 'stay' as const, targetId: id, alternativeId: undefined } : r,
+      );
+      return { ...trip, scenarios, reservations };
+    });
+    this.toast.show(t('shared.store.convertedToStay', { name: draft.name }));
+    return id;
+  }
+
   /** Refuses to delete a booked stay unless the user explicitly chose to delete its booking record. */
   removeStay(id: ID, opts: { removeReservation?: boolean } = {}): boolean {
     return this.removeTarget(id, 'stay', !!opts.removeReservation);

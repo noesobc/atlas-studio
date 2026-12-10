@@ -265,6 +265,9 @@
               @if (menuFor() === l.targetId) {
                 <div class="menu" appMenu [attr.aria-label]="'studio.route.optionsFor' | transloco: { name: l.title }" (click)="menuFor.set(null)">
                   <button (click)="openLine(l)"><app-icon name="edit" /> {{ 'shared.actions.edit' | transloco }}</button>
+                  @if (otherItem(l); as item) {
+                    <button (click)="planner.convertToStay(item)"><app-icon name="hotel" /> {{ 'shared.convertToStay.action' | transloco }}</button>
+                  }
                   <button (click)="planner.booking(l.targetType, l.targetId)"><app-icon name="ticket" /> {{ (l.reservation ? 'studio.agenda.bookingAndPayments' : 'budget.expenses.confirmBooking') | transloco }}</button>
                   <button class="danger" (click)="removeLine(l)"><app-icon name="trash" /> {{ 'shared.actions.delete' | transloco }}</button>
                 </div>

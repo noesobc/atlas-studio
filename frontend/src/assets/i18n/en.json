@@ -511,7 +511,8 @@
       "bookingRemoved": "Booking record deleted · cancel it with the provider if needed",
       "demoRestored": "Sample data restored",
       "resolvedNoRoom": "Times adjusted, except {{plans}}: there is no free slot left on {{date}}.",
-      "noRoom": "There is no free slot on {{date}}: no plan was moved."
+      "noRoom": "There is no free slot on {{date}}: no plan was moved.",
+      "convertedToStay": "“{{name}}” is now a stay"
     },
     "resize": {
       "valueText": "{{px}} pixels wide"
@@ -536,6 +537,15 @@
     "dayStrip": {
       "label": "Days of the trip",
       "day": "Day {{n}}"
+    },
+    "convertToStay": {
+      "action": "Convert into a stay",
+      "eyebrow": "Convert into a stay",
+      "note": "This stay will replace the plan “{{name}}”.",
+      "noteBooked": "This stay will replace the plan “{{name}}”. Its booking and payments move to the stay.",
+      "confirmTitle": "Convert “{{name}}” into a stay?",
+      "confirmMessage": "Its comparison of options is removed: options of a plan cannot become options of a stay. You can compare stays again afterwards.",
+      "confirm": "Continue"
     }
   },
   "home": {

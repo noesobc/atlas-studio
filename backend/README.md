@@ -190,6 +190,7 @@ A record can only point at what is already saved: bookings at their scenario, pl
 - The trip goes first without the bookings of new plans, stays or options, and again at the end with them.
 - A scenario goes before its plans without the comparisons of new plans, and again after them.
 - Duplicating a scenario uses `POST …/duplicate`.
+- A booking that moves to a new target (a plan converted into a stay) keeps its old target, without its option, in the first trip save, so it is never deleted with its payments. It moves in the last trip save, and only then is the old plan deleted, with no `removeBookings` needed.
 
 `activeScenarioId` and `primaryScenarioId` have no foreign key, so a new trip can be saved before its first scenario.
 

@@ -511,7 +511,8 @@
       "bookingRemoved": "Registro de reserva eliminado · si hace falta, anúlala con el proveedor",
       "demoRestored": "Datos de ejemplo restaurados",
       "resolvedNoRoom": "Horarios ajustados, salvo {{plans}}: el {{date}} no queda ningún hueco libre.",
-      "noRoom": "El {{date}} no hay ningún hueco libre: no se ha movido ningún plan."
+      "noRoom": "El {{date}} no hay ningún hueco libre: no se ha movido ningún plan.",
+      "convertedToStay": "«{{name}}» ahora es un alojamiento"
     },
     "resize": {
       "valueText": "{{px}} píxeles de ancho"
@@ -536,6 +537,15 @@
     "dayStrip": {
       "label": "Días del viaje",
       "day": "Día {{n}}"
+    },
+    "convertToStay": {
+      "action": "Convertir en alojamiento",
+      "eyebrow": "Convertir en alojamiento",
+      "note": "Este alojamiento sustituirá al plan «{{name}}».",
+      "noteBooked": "Este alojamiento sustituirá al plan «{{name}}». Su reserva y sus pagos pasan al alojamiento.",
+      "confirmTitle": "¿Convertir «{{name}}» en alojamiento?",
+      "confirmMessage": "Se elimina su comparación de opciones: las opciones de un plan no pueden pasar a ser opciones de un alojamiento. Después puedes volver a comparar alojamientos.",
+      "confirm": "Continuar"
     }
   },
   "home": {

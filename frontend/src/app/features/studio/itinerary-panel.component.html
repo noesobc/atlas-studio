@@ -78,6 +78,9 @@
                 <div class="menu" appMenu [attr.aria-label]="'studio.agenda.options' | transloco" (click)="menuFor.set(null); $event.stopPropagation()">
                   <button (click)="planner.editItem({ item: entry.item })"><app-icon name="edit" /> {{ 'shared.actions.edit' | transloco }}</button>
                   <button (click)="planner.booking('item', entry.id)"><app-icon name="ticket" /> {{ 'studio.agenda.bookingAndPayments' | transloco }}</button>
+                  @if (entry.item.type === 'other') {
+                    <button (click)="planner.convertToStay(entry.item)"><app-icon name="hotel" /> {{ 'shared.convertToStay.action' | transloco }}</button>
+                  }
                   @if (entry.item.type === 'transport' || entry.item.type === 'activity') {
                     <button (click)="state.select({ kind: 'item', id: entry.id }); alternatives.addOption(entry.item.type === 'transport' ? 'transport' : 'activity', entry.id, entry.item.title)">
                       <app-icon name="plus" /> {{ (optionTags()[entry.id] ? 'studio.agenda.viewOptions' : 'studio.agenda.addAnotherOption') | transloco }}

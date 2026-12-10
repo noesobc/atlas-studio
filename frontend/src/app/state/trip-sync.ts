@@ -53,7 +53,25 @@ export function tripChanges(before: Trip | null, after: Trip | null, stored?: ID
 
   const record = tripRecord(after);
   const pending = after.reservations.filter((r) => !storedTarget(before, r));
-  const first = pending.length ? { ...record, reservations: after.reservations.filter((r) => !pending.includes(r)) } : record;
+  const previous = new Map((before?.reservations ?? []).map((r) => [r.id, r]));
+  // A booking that moves to a target not saved yet (a plan converted into a stay) keeps
+  // its old target, without its option, in the first save: leaving it out would delete
+  // it with its payments. It moves in the second save, once its new target exists.
+  const firstReservations = after.reservations.flatMap((r) => {
+    if (!pending.includes(r)) return [r];
+    const old = previous.get(r.id);
+    const kept = old && { ...r, targetType: old.targetType, targetId: old.targetId, alternativeId: undefined };
+    return kept && storedTarget(before, kept) ? [kept] : [];
+  });
+  const first = pending.length ? { ...record, reservations: firstReservations } : record;
+  // Plans whose booking moved elsewhere are deleted only after the booking has moved.
+  const movedFrom = new Set(
+    after.reservations.flatMap((r) => {
+      const old = previous.get(r.id);
+      return old && old.targetType === 'item' && (old.targetType !== r.targetType || old.targetId !== r.targetId) ? [old.targetId] : [];
+    }),
+  );
+  const lateDeletes: WriteOp[] = [];
   if (!before || shallowChanged(tripRecord(before), first)) ops.push({ type: 'saveTrip', trip: first });
 
   // Scenarios and their plans.
@@ -72,7 +90,7 @@ export function tripChanges(before: Trip | null, after: Trip | null, stored?: ID
       if (oldItems.get(plan.id) !== plan) ops.push({ type: 'savePlan', tripId, scenarioId, plan });
     }
     const ids = new Set(scenario.items.map((i) => i.id));
-    for (const id of oldItems.keys()) if (!ids.has(id)) ops.push({ type: 'deletePlan', tripId, scenarioId, planId: id });
+    for (const id of oldItems.keys()) if (!ids.has(id)) (movedFrom.has(id) ? lateDeletes : ops).push({ type: 'deletePlan', tripId, scenarioId, planId: id });
     // New plans are appended; anything else needs the order sent explicitly.
     const expected = [...(old?.items ?? []).filter((i) => ids.has(i.id)).map((i) => i.id), ...scenario.items.filter((i) => !oldItems.has(i.id)).map((i) => i.id)];
     const actual = scenario.items.map((i) => i.id);
@@ -80,6 +98,7 @@ export function tripChanges(before: Trip | null, after: Trip | null, stored?: ID
     if (waiting.length) ops.push({ type: 'saveScenario', tripId, scenario: fullRecord });
   }
   if (pending.length) ops.push({ type: 'saveTrip', trip: record });
+  ops.push(...lateDeletes);
   for (const id of oldScenarios.keys()) ops.push({ type: 'deleteScenario', tripId, scenarioId: id });
 
   // Expenses.

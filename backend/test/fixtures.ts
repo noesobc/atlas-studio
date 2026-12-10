@@ -142,7 +142,7 @@ export async function bookPlan(t: TestApp, s: Awaited<ReturnType<typeof seedTrip
   return { reservation, payment };
 }
 
-async function expectOk(pending: Promise<{ status: number; body: unknown }>) {
+export async function expectOk(pending: Promise<{ status: number; body: unknown }>) {
   const res = await pending;
   if (res.status >= 300) throw new Error(`Expected success, got ${res.status} ${JSON.stringify(res.body)}`);
   return res;

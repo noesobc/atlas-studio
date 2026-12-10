@@ -511,7 +511,8 @@
       "bookingRemoved": "Înregistrarea rezervării a fost ștearsă · dacă e nevoie, anuleaz-o la furnizor",
       "demoRestored": "Datele de exemplu au fost restabilite",
       "resolvedNoRoom": "Orele au fost ajustate, cu excepția {{plans}}: pe {{date}} nu mai există niciun interval liber.",
-      "noRoom": "Pe {{date}} nu există niciun interval liber: niciun plan nu a fost mutat."
+      "noRoom": "Pe {{date}} nu există niciun interval liber: niciun plan nu a fost mutat.",
+      "convertedToStay": "„{{name}}” este acum o cazare"
     },
     "resize": {
       "valueText": "{{px}} pixeli lățime"
@@ -536,6 +537,15 @@
     "dayStrip": {
       "label": "Zilele călătoriei",
       "day": "Ziua {{n}}"
+    },
+    "convertToStay": {
+      "action": "Transformă în cazare",
+      "eyebrow": "Transformă în cazare",
+      "note": "Această cazare va înlocui planul „{{name}}”.",
+      "noteBooked": "Această cazare va înlocui planul „{{name}}”. Rezervarea și plățile lui trec la cazare.",
+      "confirmTitle": "Transformi „{{name}}” în cazare?",
+      "confirmMessage": "Comparația sa de opțiuni se șterge: opțiunile unui plan nu pot deveni opțiuni ale unei cazări. Poți compara din nou cazări după aceea.",
+      "confirm": "Continuă"
     }
   },
   "home": {
