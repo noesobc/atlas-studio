@@ -6,7 +6,7 @@ import { AuthService, normalizeEmail } from '../core/auth/auth.service';
 import { DEMO } from '../core/demo';
 import { AppSettings } from '../data/repositories';
 import { TripSync } from './trip-sync';
-import { addDays, Alternative, AlternativeGroup, applyAlternative, budgetLines, BudgetSummary, buildDays, convert, CURRENCIES, currenciesInUse, CurrencyCode, currencyName, currencySymbol, DEFAULT_RATES, Destination, diffDays, emptyScenario, ExchangeRates, findConflicts, ID, isBuiltInCurrency, isCurrencyCode, ISODate, ItineraryItem, itemInTripCurrency, migrateTripZones, Money, moveItem, Payment, pendingPayments, removeDestination, repriceScenario, Reservation, ReservationTargetType, resolveConflicts, Scenario, shiftScenario, Stay, STAY_EVENT_MINUTES, stayEvents, stayInTripCurrency, summarize, timeToMinutes, today, Trip, TripStatus, uid, withDestinationZone, withInferredArrival, withZones } from '@atlas/domain';
+import { addDays, Alternative, AlternativeGroup, applyAlternative, budgetLines, BudgetSummary, buildDays, convert, CURRENCIES, currenciesInUse, CurrencyCode, currencyName, currencySymbol, DEFAULT_RATES, Destination, diffDays, emptyScenario, ExchangeRates, findConflicts, ID, isBuiltInCurrency, isCurrencyCode, ISODate, ItineraryItem, itemInTripCurrency, migrateTripZones, Money, moveItem, Payment, pendingPayments, removeDestination, repriceScenario, Reservation, ReservationTargetType, resolveConflicts, Scenario, shiftScenario, Stay, stayInTripCurrency, summarize, today, Trip, TripStatus, uid, withDestinationZone, withInferredArrival, withZones } from '@atlas/domain';
 import { ToastService } from '../core/toast.service';
 
 export interface NewTripDraft {
@@ -645,12 +645,8 @@ export class AtlasStore {
   resolveConflicts(date: ISODate): void {
     const trip = this.currentTrip();
     const locked = new Set(trip?.reservations.filter((r) => r.scenarioId === trip.activeScenarioId).map((r) => r.targetId) ?? []);
-    // Check-in/out times the user set are fixed points too.
-    const stayBlocks = (s: Scenario) =>
-      stayEvents(s, date)
-        .filter((e) => e.explicit)
-        .map((e): [number, number] => [timeToMinutes(e.time), timeToMinutes(e.time) + STAY_EVENT_MINUTES]);
-    this.mutateScenario((s) => ({ ...s, items: resolveConflicts(s.items, date, locked, stayBlocks(s)) }));
+    // Check-in and check-out are markers, not plans: they never block a time.
+    this.mutateScenario((s) => ({ ...s, items: resolveConflicts(s.items, date, locked) }));
     this.toast.show(t(locked.size ? 'shared.store.resolvedLocked' : 'shared.store.resolved'));
   }
 

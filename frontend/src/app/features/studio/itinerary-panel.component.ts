@@ -154,6 +154,12 @@ export class ItineraryPanelComponent {
     });
   }
 
+  /** A stay that starts on the chosen day, in its destination. */
+  protected addStay(): void {
+    const day = this.state.day();
+    this.planner.editStay({ destinationId: day?.destinationId, checkIn: day?.date });
+  }
+
   protected toggleMenu(id: ID, event: Event): void {
     event.stopPropagation();
     this.menuFor.set(this.menuFor() === id ? null : id);

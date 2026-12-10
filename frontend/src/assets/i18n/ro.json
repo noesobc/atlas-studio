@@ -779,7 +779,8 @@
       "arrivalIssue": {
         "tooLong": "Durează {{duration}} cu această zi de sosire (peste 72 h)",
         "beforeDeparture": "Cu această zi de sosire, ajunge înainte de plecare"
-      }
+      },
+      "addStay": "Adaugă cazare"
     },
     "route": {
       "title": "Traseu și șederi",
@@ -932,8 +933,6 @@
     "conflict": {
       "title": "Conflict de program pe {{date}}",
       "message": "„{{first}}” se termină la {{end}}, iar „{{second}}” începe la {{start}}.",
-      "changeCheckIn": "Schimbă ora de check-in",
-      "changeCheckOut": "Schimbă ora de check-out",
       "resolve": "Ajustează orele",
       "badge": "Conflict"
     },

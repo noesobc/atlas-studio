@@ -137,9 +137,13 @@
     </div>
 
     @if (mobile()) {
+      <button type="button" class="link-button add-stay" (click)="addStay()"><app-icon name="hotel" /> {{ 'studio.agenda.addStay' | transloco }}</button>
       <button class="primary-button collapse-mobile" (click)="addToDay()"><app-icon name="plus" /> {{ 'studio.agenda.addToDayLabel' | transloco }}</button>
     } @else {
-    <button class="dashed-add" (click)="addToDay()"><app-icon name="plus" /> {{ 'studio.agenda.addToItinerary' | transloco }}</button>
+    <div class="add-row">
+      <button class="dashed-add" (click)="addToDay()"><app-icon name="plus" /> {{ 'studio.agenda.addToItinerary' | transloco }}</button>
+      <button class="dashed-add" (click)="addStay()"><app-icon name="hotel" /> {{ 'studio.agenda.addStay' | transloco }}</button>
+    </div>
     }
 
     @for (p of mobile() ? [] : previews(); track p.day.date) {

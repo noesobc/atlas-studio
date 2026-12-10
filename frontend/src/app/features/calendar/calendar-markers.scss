@@ -1,0 +1,51 @@
+// Check-in and check-out in the time grid: a marker at their time, drawn over the
+// plans. They take no lane and never raise conflicts (see findConflicts).
+.stay-marker {
+  position: absolute;
+  z-index: 12;
+  left: 0;
+  right: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  border-top: 2px solid #7d93b8;
+  background: none;
+  cursor: pointer;
+
+  // The label sits just above the line, at the start of the column.
+  span {
+    position: absolute;
+    left: 4px;
+    bottom: 1px;
+    max-width: calc(100% - 8px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 1px 6px 1px 20px;
+    border-radius: 6px 6px 6px 0;
+    background: #edf1fa;
+    color: #49627e;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+  }
+  .icon {
+    position: absolute;
+    z-index: 1;
+    left: 9px;
+    bottom: 4px;
+    width: 12px;
+    height: 12px;
+    color: #49627e;
+  }
+
+  // The usual time (not set by the user): a dashed line.
+  &.usual {
+    border-top-style: dashed;
+  }
+
+  &:hover span,
+  &:focus-visible span {
+    background: #dfe7f6;
+  }
+}

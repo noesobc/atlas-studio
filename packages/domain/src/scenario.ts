@@ -144,7 +144,7 @@ export interface StayEvent {
   moment: 'in' | 'out';
   date: ISODate;
   time: TimeOfDay;
-  /** The user set this time; defaults are only a reference and never raise conflicts. */
+  /** The user set this time (otherwise it is the usual one, shown as a reference). */
   explicit: boolean;
 }
 
@@ -218,13 +218,14 @@ function overlaps(a: TimedInterval, b: TimedInterval): boolean {
   return as < bs ? bs < ae : as < be;
 }
 
+/**
+ * Plans that overlap. Check-in and check-out are markers, not plans: arriving
+ * at the hotel never clashes with a flight or a visit, so they are left out.
+ */
 export function findConflicts(scenario: Scenario): Conflict[] {
   const zoneOf = (destinationId?: ID) => scenario.destinations.find((d) => d.id === destinationId)?.timeZone;
-  // Only check-in/out times the user set count: default times would flag false clashes.
-  const stayItems = stayEvents(scenario)
-    .filter((e) => e.explicit)
-    .map((e) => ({ item: stayEventAsItem(e), zone: zoneOf(e.stay.destinationId) }));
-  const intervals = [...scenario.items.map((item) => ({ item, zone: zoneOf(item.destinationId) })), ...stayItems]
+  const intervals = scenario.items
+    .map((item) => ({ item, zone: zoneOf(item.destinationId) }))
     .map(({ item, zone }) => timedInterval(item, zone))
     .filter((x): x is TimedInterval => !!x)
     .sort((a, b) => a.wallStart - b.wallStart || a.item.startTime!.localeCompare(b.item.startTime!));

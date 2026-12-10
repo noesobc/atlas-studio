@@ -45,9 +45,6 @@
                 <span>{{ 'calendar.conflict.message' | transloco: { first: c.first.title, end: (c.first.endTime | time), second: c.second.title, start: (c.second.startTime | time) } }}</span>
               </div>
               <span class="conflict-actions">
-                @if (stayEventOf(c.first) ?? stayEventOf(c.second); as se) {
-                  <button type="button" (click)="planner.editStay({ stay: se.stay })">{{ (se.moment === 'in' ? 'calendar.conflict.changeCheckIn' : 'calendar.conflict.changeCheckOut') | transloco }}</button>
-                }
                 <button type="button" (click)="store.resolveConflicts(c.date)">{{ 'calendar.conflict.resolve' | transloco }}</button>
               </span>
             </div>
@@ -239,9 +236,6 @@
               <span>{{ 'calendar.conflict.message' | transloco: { first: c.first.title, end: (c.first.endTime | time), second: c.second.title, start: (c.second.startTime | time) } }}</span>
             </div>
             <span class="conflict-actions">
-              @if (stayEventOf(c.first) ?? stayEventOf(c.second); as se) {
-                <button (click)="planner.editStay({ stay: se.stay })">{{ (se.moment === 'in' ? 'calendar.conflict.changeCheckIn' : 'calendar.conflict.changeCheckOut') | transloco }}</button>
-              }
               <button (click)="store.resolveConflicts(c.date)">{{ 'calendar.conflict.resolve' | transloco }}</button>
             </span>
           </div>
@@ -264,6 +258,20 @@
               (dblclick)="createAt(col.date, $event)"
               (click)="selectedDate.set(col.date)"
             >
+              @for (m of col.markers; track m.event.id) {
+                <!-- Check-in / check-out: a marker at its time over the plans, never a block (no lane, no conflict). -->
+                <button
+                  type="button"
+                  class="stay-marker"
+                  [class.usual]="!m.event.explicit"
+                  [style.top.px]="m.top"
+                  [title]="m.label + ' · ' + (m.event.time | time) + (m.event.explicit ? '' : ' · ' + ('studio.agenda.usualTime' | transloco))"
+                  (click)="openStay(m.event.stay, $event)"
+                  (dblclick)="$event.stopPropagation()"
+                >
+                  <app-icon name="hotel" /><span>{{ m.event.time | time }} · {{ m.label }}</span>
+                </button>
+              }
               @if (dragPreview(); as drop) {
                 @if (drop.date === col.date) {
                   <!-- Where the plan being dragged would land, with its new time. -->
@@ -275,13 +283,13 @@
               @for (ev of col.events; track ev.item.id) {
                 <div
                   class="calendar-event"
-                  [class]="(stayEventOf(ev.item) ? 'ev-stay' : eventClass(ev.item)) + (ev.part ? ' part-' + ev.part : '')"
+                  [class]="eventClass(ev.item) + (ev.part ? ' part-' + ev.part : '')"
                   [class.conflict]="ev.conflict"
                   [class.compact]="ev.height < 58"
                   [class.tiny]="ev.height < 40"
                   [class.selected]="ev.item.id === selectedItemId()"
                   [class.dragging]="dragPreview()?.id === ev.item.id"
-                  [class.movable]="!ev.part && !stayEventOf(ev.item)"
+                  [class.movable]="!ev.part"
                   [style.top.px]="ev.top"
                   [style.height.px]="ev.height"
                   [style.left]="eventLeft(ev)"
@@ -298,7 +306,7 @@
                   @if (ev.conflict) {
                     <span class="conflict-badge"><app-icon name="warning" /> {{ 'calendar.conflict.badge' | transloco }}</span>
                   }
-                  <div class="ev-title"><app-icon [name]="stayEventOf(ev.item) ? 'hotel' : icon(ev.item)" /><strong>{{ ev.item.title }}</strong></div>
+                  <div class="ev-title"><app-icon [name]="icon(ev.item)" /><strong>{{ ev.item.title }}</strong></div>
                   <span>
                     @switch (ev.part) {
                       @case ('departure') { {{ 'calendar.segment.departure' | transloco: { time: (ev.item.startTime | time), date: (ev.item.endDate | day: 'short') } }} }

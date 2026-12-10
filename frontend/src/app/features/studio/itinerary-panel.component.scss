@@ -556,3 +556,28 @@
     }
   }
 }
+
+// "Add to itinerary" and "Add stay", side by side.
+.add-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+
+  .dashed-add {
+    width: 100%;
+  }
+}
+
+// Phones: "Add stay" as a link under the plans (the floating button adds a plan).
+.add-stay {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: 4px;
+
+  .icon {
+    width: 16px;
+    height: 16px;
+  }
+}

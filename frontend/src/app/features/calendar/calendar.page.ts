@@ -3,7 +3,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { CdkScrollable } from '@angular/cdk/scrolling';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
-import { addDays, addMonths, budgetLines, diffDays, endsOnLaterDay, formatDate, formatHour, formatTime, ID, isBetween, ISODate, itemTimeLabel, itemZoneLabel, ItineraryItem, LINE_STATUS_LABELS, minutesToTime, monthLabel, rangeLabel, sentenceDayLabel, shortDayLabel, startOfMonth, startOfWeek, StayEvent, stayEventAsItem, stayEvents, timeToMinutes, today, tripCountries } from '@atlas/domain';
+import { addDays, addMonths, budgetLines, diffDays, endsOnLaterDay, formatDate, formatHour, formatTime, ID, isBetween, ISODate, itemTimeLabel, itemZoneLabel, ItineraryItem, LINE_STATUS_LABELS, minutesToTime, monthLabel, rangeLabel, sentenceDayLabel, shortDayLabel, startOfMonth, startOfWeek, Stay, StayEvent, stayEventAsItem, stayEvents, timeToMinutes, today, tripCountries } from '@atlas/domain';
 import { ToastService } from '../../core/toast.service';
 import { MapMarker, TripMapComponent } from '../../map/trip-map.component';
 import { IconComponent } from '../../shared/icon.component';
@@ -56,7 +56,7 @@ const WEEK_COLUMN_MIN = 120;
   selector: 'app-calendar-page',
   imports: [TimePipe, TranslocoPipe, PluralPipe, IconComponent, MoneyPipe, DayPipe, RangePipe, TripMapComponent, CdkDropListGroup, CdkDropList, CdkDrag, CdkScrollable, ResizeHandleDirective, DayStripComponent, SwipeDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['./calendar.page.scss', './calendar-mobile.scss', './calendar-drag.scss'],
+  styleUrls: ['./calendar.page.scss', './calendar-mobile.scss', './calendar-drag.scss', './calendar-markers.scss'],
   templateUrl: './calendar.page.html',
 })
 export class CalendarPage {
@@ -238,11 +238,7 @@ export class CalendarPage {
     const days = this.store.days();
     return this.visibleDates().map((date) => {
       // Items that start here, plus overnight journeys still under way or arriving here.
-      const items = [
-        ...scenario.items.filter((i) => i.date === date || (endsOnLaterDay(i) && i.date! < date && i.endDate! >= date)),
-        // Check-in / check-out sit in the grid at their time instead of a separate stays band.
-        ...stayEvents(scenario, date).map(stayEventAsItem),
-      ];
+      const items = scenario.items.filter((i) => i.date === date || (endsOnLaterDay(i) && i.date! < date && i.endDate! >= date));
       const segments = new Map<ID, DaySegment>();
       for (const i of items) {
         if (!endsOnLaterDay(i) || !i.startTime) continue;
@@ -258,6 +254,12 @@ export class CalendarPage {
         dayNumber: diffDays(trip.startDate, date) + 1,
         destination: day?.destinationName,
         events: layoutDay(items, min, HOUR_PX, this.conflictIds(), segments),
+        // Check-in and check-out: a marker at their time, over the plans, never a block of the grid.
+        markers: stayEvents(scenario, date).map((event) => ({
+          event,
+          top: ((timeToMinutes(event.time) - min * 60) / 60) * HOUR_PX,
+          label: stayEventAsItem(event).title,
+        })),
         untimed: items.filter((i) => !i.startTime && i.date === date),
       };
     });
@@ -520,32 +522,22 @@ export class CalendarPage {
   }
 
   /** Stay check-in/out blocks, keyed by their synthetic item id. */
-  private readonly stayEventsById = computed(() => {
-    const scenario = this.store.activeScenario();
-    return new Map(scenario ? stayEvents(scenario).map((e) => [e.id, e] as const) : []);
-  });
-
-  protected stayEventOf(item: ItineraryItem): StayEvent | undefined {
-    return this.stayEventsById().get(item.id);
-  }
 
   /** Click: plans get selected (inspector + map), check-in/out open their stay. */
   protected openEvent(item: ItineraryItem, event: Event): void {
     if (this.suppressClick) return;
-    const stayEvent = this.stayEventOf(item);
-    if (stayEvent) {
-      event.stopPropagation();
-      this.planner.editStay({ stay: stayEvent.stay });
-    } else {
-      this.selectItem(item, event);
-    }
+    this.selectItem(item, event);
+  }
+
+  /** A check-in or check-out marker opens its stay. */
+  protected openStay(stay: Stay, event: Event): void {
+    event.stopPropagation();
+    void this.planner.editStay({ stay });
   }
 
   protected edit(item: ItineraryItem, event?: Event): void {
     event?.stopPropagation();
-    const stayEvent = this.stayEventOf(item);
-    if (stayEvent) this.planner.editStay({ stay: stayEvent.stay });
-    else void this.planner.editItem({ item });
+    void this.planner.editItem({ item });
   }
 
   protected addActivity(date?: ISODate, startTime?: string): void {
@@ -594,7 +586,7 @@ export class CalendarPage {
    * still opens the plan.
    */
   protected startDrag(ev: PositionedEvent, date: ISODate, event: PointerEvent): void {
-    if (event.button !== 0 || event.pointerType === 'touch' || ev.part || this.stayEventOf(ev.item) || !ev.item.startTime) return;
+    if (event.button !== 0 || event.pointerType === 'touch' || ev.part || !ev.item.startTime) return;
     const scroller = this.layoutEl()?.nativeElement.querySelector<HTMLElement>('.week-calendar');
     if (!scroller) return;
     const start = timeToMinutes(ev.item.startTime);

@@ -4,7 +4,7 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { GeoResult } from '../../core/geocoding.service';
-import { CurrencyCode, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, diffDays, enteredPrice, formatMoney, GeoPoint, ID, savedPrice, Stay } from '@atlas/domain';
+import { CurrencyCode, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, diffDays, enteredPrice, formatMoney, GeoPoint, ID, ISODate, savedPrice, Stay } from '@atlas/domain';
 import { DirtyAware } from '../../shared/dialog/close-guard';
 import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.component';
 import { IconComponent } from '../../shared/icon.component';
@@ -15,6 +15,8 @@ import { PluralPipe, TimePipe } from '../../shared/pipes';
 export interface StayFormData {
   stay?: Stay;
   destinationId?: ID;
+  /** Check-in day of a new stay (e.g. the day chosen in the agenda). */
+  checkIn?: ISODate;
 }
 
 function stayDates(group: AbstractControl): ValidationErrors | null {
@@ -137,7 +139,7 @@ export class StayFormDialog implements DirtyAware {
     {
       destinationId: [this.data.stay?.destinationId ?? this.data.destinationId ?? this.scenario()?.destinations[0]?.id ?? '', Validators.required],
       name: [this.data.stay?.name ?? '', Validators.required],
-      checkIn: [this.data.stay?.checkIn ?? this.lastCheckout, Validators.required],
+      checkIn: [this.data.stay?.checkIn ?? this.data.checkIn ?? this.lastCheckout, Validators.required],
       checkOut: [this.data.stay?.checkOut ?? this.trip.endDate, Validators.required],
       checkInTime: [this.data.stay?.checkInTime ?? ''],
       checkOutTime: [this.data.stay?.checkOutTime ?? ''],

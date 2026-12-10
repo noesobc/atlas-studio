@@ -779,7 +779,8 @@
       "arrivalIssue": {
         "tooLong": "Takes {{duration}} with this arrival day (over 72 h)",
         "beforeDeparture": "Arrives before it leaves with this arrival day"
-      }
+      },
+      "addStay": "Add stay"
     },
     "route": {
       "title": "Route & stays",
@@ -932,8 +933,6 @@
     "conflict": {
       "title": "Schedule conflict on {{date}}",
       "message": "“{{first}}” ends at {{end}} and “{{second}}” starts at {{start}}.",
-      "changeCheckIn": "Change check-in time",
-      "changeCheckOut": "Change check-out time",
       "resolve": "Adjust times",
       "badge": "Conflict"
     },
