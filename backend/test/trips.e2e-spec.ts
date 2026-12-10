@@ -92,6 +92,28 @@ describe('trips and their resources', () => {
       assert.equal(res2.body.code, 'referenceNotFound');
     });
 
+    it('keeps how a stay is priced: per night or in total, and per room', async () => {
+      const s = await seedTrip(t);
+      const stays = async () => (await t.request('GET', `${s.base}/scenarios`, { token: s.token })).body[0].stays;
+      // Stays saved without them (older clients) are per night, one room.
+      const { priceMode: _mode, rooms: _rooms, ...older } = s.scenario.stays[0];
+      assert.equal((await t.request('PUT', s.scenarioPath, { token: s.token, body: { ...s.scenario, stays: [older] } })).status, 200);
+      const [plain] = await stays();
+      assert.equal(plain.priceMode, 'night');
+      assert.equal(plain.rooms, 1);
+
+      const total = { ...s.scenario.stays[0], priceMode: 'total', rooms: 2 };
+      assert.equal((await t.request('PUT', s.scenarioPath, { token: s.token, body: { ...s.scenario, stays: [total] } })).status, 200);
+      const [saved] = await stays();
+      assert.equal(saved.priceMode, 'total');
+      assert.equal(saved.rooms, 2);
+
+      for (const bad of [{ priceMode: 'week' }, { rooms: 0 }, { rooms: 1.5 }, { rooms: 1000 }]) {
+        const res = await t.request('PUT', s.scenarioPath, { token: s.token, body: { ...s.scenario, stays: [{ ...s.scenario.stays[0], ...bad }] } });
+        assert.equal(res.status, 400, JSON.stringify(bad));
+      }
+    });
+
     it('keeps at least one scenario and moves the trip to another one when deleting', async () => {
       const s = await seedTrip(t);
       const last = await t.request('DELETE', s.scenarioPath, { token: s.token });

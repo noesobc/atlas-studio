@@ -67,6 +67,11 @@
         "few": "{{count}} nights",
         "other": "{{count}} nights"
       },
+      "room": {
+        "one": "{{count}} room",
+        "few": "{{count}} rooms",
+        "other": "{{count}} rooms"
+      },
       "nightAssigned": {
         "one": "{{count}} night assigned",
         "few": "{{count}} nights assigned",
@@ -377,7 +382,15 @@
       "dateOrder": "Check-out must be after check-in.",
       "location": "Location",
       "locationLabel": "Accommodation location",
-      "locationPlaceholder": "Search for an address…"
+      "locationPlaceholder": "Search for an address…",
+      "priceMode": "Price",
+      "priceModes": {
+        "night": "Per night",
+        "total": "Whole stay"
+      },
+      "pricePerNight": "Price per night and room",
+      "priceTotal": "Total price per room",
+      "rooms": "Rooms"
     },
     "destinationForm": {
       "eyebrow": {

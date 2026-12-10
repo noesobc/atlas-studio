@@ -40,6 +40,8 @@ export function scenarioRecord(id: string, ids: { destination: string; stay: str
         checkOut: '2027-10-08',
         checkInTime: '15:00',
         nightlyRate: { amount: 120, currency: 'EUR' },
+        priceMode: 'night',
+        rooms: 1,
         location: { lat: 38.72, lng: -9.14 },
       },
     ],

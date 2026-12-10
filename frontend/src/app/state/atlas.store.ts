@@ -6,7 +6,7 @@ import { AuthService, normalizeEmail } from '../core/auth/auth.service';
 import { DEMO } from '../core/demo';
 import { AppSettings } from '../data/repositories';
 import { TripSync } from './trip-sync';
-import { addDays, Alternative, AlternativeGroup, applyAlternative, budgetLines, BudgetSummary, buildDays, convert, CURRENCIES, currenciesInUse, CurrencyCode, currencyName, currencySymbol, DEFAULT_RATES, Destination, diffDays, emptyScenario, ExchangeRates, findConflicts, ID, isBuiltInCurrency, isCurrencyCode, ISODate, ItineraryItem, itemInTripCurrency, migrateTripZones, Money, moveItem, Payment, pendingPayments, removeDestination, repriceScenario, Reservation, sentenceDayLabel, ReservationTargetType, resolveConflicts, Scenario, shiftScenario, Stay, stayInTripCurrency, summarize, today, Trip, TripStatus, uid, withDestinationZone, withInferredArrival, withZones } from '@atlas/domain';
+import { addDays, Alternative, AlternativeGroup, applyAlternative, budgetLines, BudgetSummary, buildDays, convert, CURRENCIES, currenciesInUse, CurrencyCode, currencyName, currencySymbol, DEFAULT_RATES, Destination, diffDays, emptyScenario, ExchangeRates, findConflicts, ID, isBuiltInCurrency, isCurrencyCode, ISODate, ItineraryItem, itemInTripCurrency, migrateTripZones, Money, moveItem, Payment, pendingPayments, removeDestination, repriceScenario, Reservation, sentenceDayLabel, ReservationTargetType, resolveConflicts, Scenario, shiftScenario, Stay, stayInTripCurrency, stayNightPrice, summarize, today, Trip, TripStatus, uid, withDestinationZone, withInferredArrival, withZones } from '@atlas/domain';
 import { ToastService } from '../core/toast.service';
 
 export interface NewTripDraft {
@@ -701,7 +701,7 @@ export class AtlasStore {
       } else {
         const stay = s.stays.find((x) => x.id === targetId);
         if (!stay) return s;
-        current = { id: uid('alt'), title: stay.name, provider: '', details: t('shared.store.currentOption'), price: { ...stay.nightlyRate }, location: stay.location };
+        current = { id: uid('alt'), title: stay.name, provider: '', details: t('shared.store.currentOption'), price: stayNightPrice(stay), location: stay.location };
       }
       const group: AlternativeGroup = { id: groupId, kind, title, targetId, alternatives: [current], selectedAlternativeId: current.id };
       created = true;

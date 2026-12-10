@@ -111,6 +111,8 @@ erDiagram
     decimal nightlyRateOriginalAmount "OriginalPrice, nullable"
     varchar nightlyRateOriginalCurrency "OriginalPrice, nullable"
     decimal nightlyRateExchangeRate "OriginalPrice, nullable"
+    varchar priceMode "night | total, default night"
+    int rooms "default 1"
     varchar address "nullable"
     float locationLat "GeoPoint, nullable"
     float locationLng "GeoPoint, nullable"

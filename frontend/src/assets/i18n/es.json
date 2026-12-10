@@ -67,6 +67,11 @@
         "few": "{{count}} noches",
         "other": "{{count}} noches"
       },
+      "room": {
+        "one": "{{count}} habitación",
+        "few": "{{count}} habitaciones",
+        "other": "{{count}} habitaciones"
+      },
       "nightAssigned": {
         "one": "{{count}} noche asignada",
         "few": "{{count}} noches asignadas",
@@ -377,7 +382,15 @@
       "dateOrder": "La salida debe ser posterior a la entrada.",
       "location": "Ubicación",
       "locationLabel": "Ubicación del alojamiento",
-      "locationPlaceholder": "Buscar dirección…"
+      "locationPlaceholder": "Buscar dirección…",
+      "priceMode": "Precio",
+      "priceModes": {
+        "night": "Por noche",
+        "total": "Estancia completa"
+      },
+      "pricePerNight": "Precio por noche y habitación",
+      "priceTotal": "Precio total por habitación",
+      "rooms": "Habitaciones"
     },
     "destinationForm": {
       "eyebrow": {

@@ -394,7 +394,7 @@ export function applyAlternative(scenario: Scenario, groupId: ID, alternativeId:
   } else {
     next.stays = scenario.stays.map((stay) =>
       stay.id === group.targetId
-        ? { ...stay, name: alt.title, nightlyRate: { ...alt.price }, nightlyRateOriginal: undefined, location: alt.location ?? stay.location }
+        ? { ...stay, name: alt.title, nightlyRate: { ...alt.price }, nightlyRateOriginal: undefined, priceMode: 'night', location: alt.location ?? stay.location }
         : stay,
     );
   }

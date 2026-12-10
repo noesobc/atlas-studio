@@ -1,10 +1,11 @@
 import { t } from '../../core/i18n/locale';
+import { plural } from '../../core/i18n/plural';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { GeoResult } from '../../core/geocoding.service';
-import { CurrencyCode, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, diffDays, enteredPrice, formatMoney, GeoPoint, ID, ISODate, savedPrice, Stay } from '@atlas/domain';
+import { CurrencyCode, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, diffDays, enteredPrice, formatMoney, GeoPoint, ID, ISODate, savedPrice, Stay, StayPriceMode, stayRooms, stayUnits } from '@atlas/domain';
 import { DirtyAware } from '../../shared/dialog/close-guard';
 import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.component';
 import { IconComponent } from '../../shared/icon.component';
@@ -65,8 +66,18 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
         @if (showDateError()) {
           <p class="field-error inline-error">{{ 'shared.stayForm.dateOrder' | transloco }}</p>
         }
+        <div class="form-row">
+          <label class="field">
+            {{ 'shared.stayForm.priceMode' | transloco }}
+            <select formControlName="priceMode" name="priceMode">
+              <option value="night">{{ 'shared.stayForm.priceModes.night' | transloco }}</option>
+              <option value="total">{{ 'shared.stayForm.priceModes.total' | transloco }}</option>
+            </select>
+          </label>
+          <label class="field">{{ 'shared.stayForm.rooms' | transloco }}<input type="number" min="1" max="999" step="1" formControlName="rooms" name="rooms" autocomplete="off" inputmode="numeric" /></label>
+        </div>
         <div class="form-row wide-first">
-          <label class="field">{{ 'studio.alternatives.form.pricePerNight' | transloco }}<input type="number" min="0" step="0.01" formControlName="rate" name="rate" autocomplete="off" inputmode="decimal" /></label>
+          <label class="field">{{ (values().priceMode === 'total' ? 'shared.stayForm.priceTotal' : 'shared.stayForm.pricePerNight') | transloco }}<input type="number" min="0" step="0.01" formControlName="rate" name="rate" autocomplete="off" inputmode="decimal" /></label>
           <label class="field">
             {{ 'shared.fields.currency' | transloco }}
             <select formControlName="currency" name="currency">
@@ -94,7 +105,7 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
           <p class="notice"><app-icon name="ticket" /> {{ bookingNote }}</p>
         }
         <div class="drawer-total">
-          <span>{{ nights() | plural: 'night' }}</span><strong>{{ total() }}</strong>
+          <span>{{ quantity() }}</span><strong>{{ total() }}</strong>
         </div>
       </form>
       <div class="form-actions" modal-actions>
@@ -146,6 +157,8 @@ export class StayFormDialog implements DirtyAware {
       // A converted stay shows the price as it was entered, to correct it.
       rate: [this.data.stay ? enteredPrice(this.data.stay.nightlyRate, this.data.stay.nightlyRateOriginal).amount : 0, Validators.min(0)],
       currency: [(this.data.stay ? enteredPrice(this.data.stay.nightlyRate, this.data.stay.nightlyRateOriginal).currency : this.trip.currency) as CurrencyCode],
+      priceMode: [(this.data.stay?.priceMode ?? 'night') as StayPriceMode],
+      rooms: [this.data.stay ? stayRooms(this.data.stay) : 1, [Validators.required, Validators.min(1), Validators.max(999)]],
       notes: [this.data.stay?.notes ?? ''],
     },
     { validators: stayDates },
@@ -153,7 +166,19 @@ export class StayFormDialog implements DirtyAware {
 
   private readonly values = signal(this.form.getRawValue());
   protected readonly nights = computed(() => Math.max(0, diffDays(this.values().checkIn, this.values().checkOut)));
-  protected readonly total = computed(() => formatMoney(this.nights() * (Number(this.values().rate) || 0), this.values().currency, { decimals: true }));
+  /** The stay as the form describes it, to count its price like the budget does. */
+  private readonly draft = computed(() => {
+    const v = this.values();
+    return { checkIn: v.checkIn, checkOut: v.checkOut, priceMode: v.priceMode, rooms: Number(v.rooms) || 1 };
+  });
+  protected readonly total = computed(() => formatMoney(stayUnits(this.draft()) * (Number(this.values().rate) || 0), this.values().currency, { decimals: true }));
+  /** "3 nights × 2 rooms", "whole stay". */
+  protected readonly quantity = computed(() => {
+    const d = this.draft();
+    const rooms = stayRooms(d);
+    const base = d.priceMode === 'total' ? t('shared.stayForm.priceModes.total') : plural(this.nights(), 'night');
+    return rooms > 1 ? `${base} × ${plural(rooms, 'room')}` : base;
+  });
 
   /** The price per night in the trip's currency, as saving will store it. */
   protected readonly conversion = computed(() => {
@@ -200,6 +225,8 @@ export class StayFormDialog implements DirtyAware {
       // The price as entered; the store converts it to the trip's currency and keeps this as the original.
       nightlyRate: { amount: Number(v.rate) || 0, currency: v.currency },
       nightlyRateOriginal: undefined,
+      priceMode: v.priceMode,
+      rooms: Math.max(1, Math.floor(Number(v.rooms) || 1)),
       location: this.location() ?? undefined,
       notes: v.notes.trim() || undefined,
     });

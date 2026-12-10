@@ -65,8 +65,31 @@ export function stayNights(stay: Pick<Stay, 'checkIn' | 'checkOut'>): number {
   return Math.max(0, diffDays(stay.checkIn, stay.checkOut));
 }
 
+/** Rooms of a stay (at least 1). */
+export function stayRooms(stay: Pick<Stay, 'rooms'>): number {
+  return Math.max(1, Math.floor(stay.rooms ?? 1));
+}
+
+/** What a stay's price is multiplied by: nights × rooms for a price per night, rooms for a total. */
+export function stayUnits(stay: Pick<Stay, 'checkIn' | 'checkOut' | 'priceMode' | 'rooms'>): number {
+  return (stay.priceMode === 'total' ? 1 : stayNights(stay)) * stayRooms(stay);
+}
+
 export function stayTotal(stay: Stay): Money {
-  return { amount: stay.nightlyRate.amount * stayNights(stay), currency: stay.nightlyRate.currency };
+  return { amount: stay.nightlyRate.amount * stayUnits(stay), currency: stay.nightlyRate.currency };
+}
+
+/** Price of one night of one room (comparisons of stays are per night). */
+export function stayNightPrice(stay: Stay): Money {
+  const amount = stay.priceMode === 'total' ? stay.nightlyRate.amount / Math.max(1, stayNights(stay)) : stay.nightlyRate.amount;
+  return { amount: Math.round(amount * 100) / 100, currency: stay.nightlyRate.currency };
+}
+
+/** "3 nights", "3 nights × 2 rooms", "whole stay", "whole stay × 2 rooms". */
+export function stayQuantityLabel(stay: Stay): string {
+  const rooms = stayRooms(stay);
+  const base = stay.priceMode === 'total' ? t('shared.stayForm.priceModes.total') : plural(stayNights(stay), 'night');
+  return rooms > 1 ? `${base} × ${plural(rooms, 'room')}` : base;
 }
 
 export function itemTotal(item: ItineraryItem): Money {
@@ -111,7 +134,7 @@ export function budgetLines(trip: Trip, scenario: Scenario, rates: ExchangeRates
   };
 
   for (const stay of scenario.stays) {
-    const nights = stayNights(stay);
+    const units = stayUnits(stay);
     const total = stayTotal(stay);
     lines.push(
       withStatus({
@@ -122,11 +145,11 @@ export function budgetLines(trip: Trip, scenario: Scenario, rates: ExchangeRates
         date: stay.checkIn,
         dateLabel: `${compactRange(stay.checkIn, stay.checkOut)}`,
         unit: stay.nightlyRate,
-        quantity: nights,
-        quantityLabel: plural(nights, 'night'),
+        quantity: units,
+        quantityLabel: stayQuantityLabel(stay),
         total,
         totalBase: convert(total, trip.currency, rates),
-        ...(stay.nightlyRateOriginal ? { original: { amount: stay.nightlyRateOriginal.amount * nights, currency: stay.nightlyRateOriginal.currency } } : {}),
+        ...(stay.nightlyRateOriginal ? { original: { amount: stay.nightlyRateOriginal.amount * units, currency: stay.nightlyRateOriginal.currency } } : {}),
       }),
     );
   }

@@ -2,7 +2,7 @@ import { t } from '../../core/i18n/locale';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { CATEGORY_LABELS, ITEM_TYPE_LABELS, arrivalDayIssue, formatMinutes, budgetLines, compactRange, Destination, durationLabel, ID, itemTimeLabel, itemZoneLabel, LINE_STATUS_LABELS, LineStatus, stayNights, totalNights } from '@atlas/domain';
+import { CATEGORY_LABELS, ITEM_TYPE_LABELS, arrivalDayIssue, formatMinutes, budgetLines, compactRange, Destination, durationLabel, ID, itemTimeLabel, itemZoneLabel, LINE_STATUS_LABELS, LineStatus, stayNights, stayTotal, totalNights } from '@atlas/domain';
 import { ClickOutsideDirective } from '../../shared/click-outside.directive';
 import { MenuDirective } from '../../shared/menu.directive';
 import { IconComponent } from '../../shared/icon.component';
@@ -34,6 +34,8 @@ function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: numb
   templateUrl: './itinerary-panel.component.html',
 })
 export class ItineraryPanelComponent {
+  /** A stay's price: per night × nights × rooms, or the total × rooms. */
+  protected readonly stayTotal = stayTotal;
   protected readonly store = inject(AtlasStore);
   protected readonly state = inject(StudioState);
   protected readonly planner = inject(PlannerActions);

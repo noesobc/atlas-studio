@@ -105,7 +105,7 @@
             </div>
             <span class="event-price">
               @if (entry.moment === 'in') {
-                {{ entry.stay.nightlyRate.amount * entry.nights | money: entry.stay.nightlyRate.currency }}
+                {{ stayTotal(entry.stay).amount | money: entry.stay.nightlyRate.currency }}
               } @else {
                 <span class="muted">—</span>
               }

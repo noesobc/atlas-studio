@@ -67,6 +67,11 @@
         "few": "{{count}} nopți",
         "other": "{{count}} de nopți"
       },
+      "room": {
+        "one": "{{count}} cameră",
+        "few": "{{count}} camere",
+        "other": "{{count}} de camere"
+      },
       "nightAssigned": {
         "one": "{{count}} noapte atribuită",
         "few": "{{count}} nopți atribuite",
@@ -377,7 +382,15 @@
       "dateOrder": "Check-out-ul trebuie să fie după check-in.",
       "location": "Locație",
       "locationLabel": "Locația cazării",
-      "locationPlaceholder": "Caută o adresă…"
+      "locationPlaceholder": "Caută o adresă…",
+      "priceMode": "Preț",
+      "priceModes": {
+        "night": "Pe noapte",
+        "total": "Tot sejurul"
+      },
+      "pricePerNight": "Preț pe noapte și cameră",
+      "priceTotal": "Preț total pe cameră",
+      "rooms": "Camere"
     },
     "destinationForm": {
       "eyebrow": {

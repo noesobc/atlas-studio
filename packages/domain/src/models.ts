@@ -52,6 +52,9 @@ export type ExpenseCategory = 'transport' | 'stay' | 'activity' | 'food' | 'othe
 
 export type ItemType = 'transport' | 'activity' | 'food' | 'other';
 
+/** A stay's price is per night (and room), or for the whole stay (per room). */
+export type StayPriceMode = 'night' | 'total';
+
 export type TransportMode = 'flight' | 'train' | 'bus' | 'car' | 'ferry' | 'transfer' | 'other';
 
 export type TripStatus = 'planning' | 'confirmed' | 'finished';
@@ -123,8 +126,15 @@ export interface Stay {
   checkInTime?: TimeOfDay;
   /** Departure time from the accommodation; unset means "usual" (see DEFAULT_CHECK_OUT). */
   checkOutTime?: TimeOfDay;
-  /** Price per night in the trip's currency. */
+  /**
+   * Price in the trip's currency, per room: per night, or for the whole stay
+   * (`priceMode`). See stayTotal.
+   */
   nightlyRate: Money;
+  /** How the price is given: per night (the default) or for the whole stay. */
+  priceMode?: StayPriceMode;
+  /** Rooms booked at that price (1 by default). */
+  rooms?: number;
   /** The price per night as entered, when it was in another currency. */
   nightlyRateOriginal?: OriginalPrice;
   address?: string;
@@ -245,6 +255,7 @@ export const TRANSPORT_MODES: readonly TransportMode[] = ['flight', 'train', 'bu
 export const TRIP_STATUSES: readonly TripStatus[] = ['planning', 'confirmed', 'finished'];
 export const ALTERNATIVE_KINDS: readonly AlternativeKind[] = ['transport', 'stay', 'activity'];
 export const RESERVATION_TARGET_TYPES: readonly ReservationTargetType[] = ['item', 'stay'];
+export const STAY_PRICE_MODES: readonly StayPriceMode[] = ['night', 'total'];
 
 export const ITEM_TYPE_LABELS = translatedLabels<ItemType>('shared.itemTypes', ITEM_TYPES);
 

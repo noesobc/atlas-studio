@@ -58,6 +58,7 @@ export type PluralKey =
   | 'trip'
   | 'savedTrip'
   | 'night'
+  | 'room'
   | 'nightAssigned'
   | 'day'
   | 'dayWord'

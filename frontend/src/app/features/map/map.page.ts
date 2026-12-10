@@ -1,7 +1,7 @@
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CurrencyCode, ID, itemTimeLabel, LINE_STATUS_LABELS, LineStatus, stayNights } from '@atlas/domain';
+import { CurrencyCode, ID, itemTimeLabel, LINE_STATUS_LABELS, LineStatus, stayNights, stayTotal } from '@atlas/domain';
 import { t } from '../../core/i18n/locale';
 import { plural } from '../../core/i18n/plural';
 import { TripMapComponent } from '../../map/trip-map.component';
@@ -163,7 +163,7 @@ export class MapPage {
         detail: plural(stayNights(stay), 'night'),
         icon: 'hotel',
         tile: 'stay',
-        price: stay.nightlyRate.amount * stayNights(stay),
+        price: stayTotal(stay).amount,
         currency: stay.nightlyRate.currency,
         status: status(stay.id),
       };
