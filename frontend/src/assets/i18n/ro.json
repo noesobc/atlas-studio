@@ -365,6 +365,19 @@
       },
       "conversion": "{{from}} ≈ {{to}} la salvare"
     },
+    "generalExpense": {
+      "eyebrow": {
+        "edit": "EDITEAZĂ CHELTUIALA GENERALĂ",
+        "new": "CHELTUIALĂ GENERALĂ NOUĂ"
+      },
+      "heading": "Adaugă o cheltuială generală",
+      "hint": "O cheltuială a călătoriei fără o zi anume: contează în buget, nu în agendă sau în calendar.",
+      "concept": "Concept",
+      "conceptPlaceholder": "Asigurare de călătorie",
+      "conceptRequired": "Scrie în ce constă cheltuiala.",
+      "category": "Categorie",
+      "quantity": "Cantitate"
+    },
     "stayForm": {
       "eyebrow": {
         "edit": "EDITEAZĂ ȘEDEREA",
@@ -882,7 +895,7 @@
         "freeDay": "Zi liberă",
         "more": "+{{count}} în plus",
         "bookedNote": "Planurile scrise îngroșat cu verde sunt rezervate.",
-        "undated": "Fără dată",
+        "generalExpenses": "Cheltuieli generale",
         "stays": "Cazare",
         "noStays": "Nu s-a adăugat nicio cazare.",
         "costs": "Rezumatul costurilor",
@@ -1062,6 +1075,13 @@
       "confirmBooking": "Confirmă rezervarea",
       "empty": "Nicio cheltuială nu corespunde filtrelor.",
       "enteredAs": "Introdus ca {{amount}}, convertit în moneda călătoriei la salvare"
+    },
+    "general": {
+      "kicker": "Cheltuieli generale",
+      "title": "Fără o zi anume",
+      "hint": "Asigurarea de călătorie, un eSIM, taxa de oraș… Contează în buget, nu în agendă sau în calendar.",
+      "add": "Adaugă o cheltuială generală",
+      "empty": "Încă nu ai cheltuieli generale: adaugă aici asigurarea de călătorie, un eSIM sau taxa de oraș."
     },
     "currency": {
       "eyebrow": "MONEDA CĂLĂTORIEI",

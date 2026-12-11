@@ -365,6 +365,19 @@
       },
       "conversion": "{{from}} ≈ {{to}} when saved"
     },
+    "generalExpense": {
+      "eyebrow": {
+        "edit": "EDIT GENERAL EXPENSE",
+        "new": "NEW GENERAL EXPENSE"
+      },
+      "heading": "Add a general expense",
+      "hint": "A cost of the trip with no day: it counts in the budget, not in the agenda or the calendar.",
+      "concept": "Concept",
+      "conceptPlaceholder": "Travel insurance",
+      "conceptRequired": "Write what the expense is.",
+      "category": "Category",
+      "quantity": "Quantity"
+    },
     "stayForm": {
       "eyebrow": {
         "edit": "EDIT STAY",
@@ -882,7 +895,7 @@
         "freeDay": "Free day",
         "more": "+{{count}} more",
         "bookedNote": "Plans in bold green are booked.",
-        "undated": "Without a date",
+        "generalExpenses": "General expenses",
         "stays": "Accommodation",
         "noStays": "No accommodation added.",
         "costs": "Cost summary",
@@ -1062,6 +1075,13 @@
       "confirmBooking": "Confirm booking",
       "empty": "No expenses match the filters.",
       "enteredAs": "Entered as {{amount}}, converted to the trip currency when saved"
+    },
+    "general": {
+      "kicker": "General expenses",
+      "title": "Without a day of the trip",
+      "hint": "Travel insurance, an eSIM, a city tax… They count in the budget, not in the agenda or the calendar.",
+      "add": "Add general expense",
+      "empty": "No general expenses yet: add travel insurance, an eSIM or a city tax here."
     },
     "currency": {
       "eyebrow": "TRIP CURRENCY",

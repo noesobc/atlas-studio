@@ -213,7 +213,7 @@
       <div class="section-card-head">
         <div>
           <span class="kicker">{{ 'budget.expenses.kicker' | transloco }}</span>
-          <h2>{{ 'budget.expenses.title' | transloco }} <small>{{ filteredLines().length | plural: 'expense' }}</small></h2>
+          <h2>{{ 'budget.expenses.title' | transloco }} <small>{{ datedLines().length | plural: 'expense' }}</small></h2>
         </div>
         <div class="expense-tools">
           <label class="search">
@@ -239,47 +239,80 @@
         <div class="expense-tr expense-th">
           <span>{{ 'budget.expenses.columns.item' | transloco }}</span><span>{{ 'budget.expenses.columns.date' | transloco }}</span><span>{{ 'budget.expenses.columns.price' | transloco }}</span><span>{{ 'budget.expenses.columns.qty' | transloco }}</span><span>{{ 'budget.expenses.columns.total' | transloco }}</span><span>{{ 'budget.expenses.columns.status' | transloco }}</span><span></span>
         </div>
-        @for (l of filteredLines(); track l.targetId) {
-          <div class="expense-tr" (click)="openLine(l)" tabindex="0" (keydown.enter)="openLine(l)">
-            <span class="concept">
-              <i class="expense-avatar tile" [class]="l.category"><app-icon [name]="categoryIcons[l.category]" /></i>
-              <b>{{ l.title }}</b>
-              <small>{{ categoryLabels[l.category] }}</small>
-            </span>
-            <span class="date-cell">{{ l.dateLabel }}</span>
-            <span class="price-cell">{{ l.unit.amount | money: l.unit.currency : true }}</span>
-            <span class="qty-cell">{{ l.quantityLabel }}</span>
-            <span class="total-cell">
-              <strong>{{ l.totalBase | money: trip.currency }}</strong>
-              @if (l.original; as o) {
-                <!-- Entered in another currency and converted when saved: the price as entered. -->
-                <small class="original-price" [title]="'budget.expenses.enteredAs' | transloco: { amount: (o.amount | money: o.currency : true) }">{{ l.totalBase | money: trip.currency }} · {{ o.amount | money: o.currency : true }}</small>
-              } @else if (l.total.currency !== trip.currency) {
-                <small>{{ l.total.amount | money: l.total.currency }}</small>
-              }
-              @if (l.reservation && differs(l)) {
-                <small class="estimate-note" [title]="'budget.expenses.changedAfterBooking' | transloco">{{ 'budget.expenses.planEstimate' | transloco: { amount: (l.estimateBase | money: trip.currency) } }}</small>
-              }
-            </span>
-            <span class="status-cell"><em class="badge" [class]="l.status">{{ statusLabels[l.status] }}</em></span>
-            <span class="row-menu" (click)="$event.stopPropagation()" (appClickOutside)="menuFor() === l.targetId && menuFor.set(null)">
-              <button class="icon-button plain" (click)="menuFor.set(menuFor() === l.targetId ? null : l.targetId)" [attr.aria-label]="'studio.route.optionsFor' | transloco: { name: l.title }" aria-haspopup="menu" [attr.aria-expanded]="menuFor() === l.targetId"><app-icon name="dots" /></button>
-              @if (menuFor() === l.targetId) {
-                <div class="menu" appMenu [attr.aria-label]="'studio.route.optionsFor' | transloco: { name: l.title }" (click)="menuFor.set(null)">
-                  <button (click)="openLine(l)"><app-icon name="edit" /> {{ 'shared.actions.edit' | transloco }}</button>
-                  @if (otherItem(l); as item) {
-                    <button (click)="planner.convertToStay(item)"><app-icon name="hotel" /> {{ 'shared.convertToStay.action' | transloco }}</button>
-                  }
-                  <button (click)="planner.booking(l.targetType, l.targetId)"><app-icon name="ticket" /> {{ (l.reservation ? 'studio.agenda.bookingAndPayments' : 'budget.expenses.confirmBooking') | transloco }}</button>
-                  <button class="danger" (click)="removeLine(l)"><app-icon name="trash" /> {{ 'shared.actions.delete' | transloco }}</button>
-                </div>
-              }
-            </span>
-          </div>
+        @for (l of datedLines(); track l.targetId) {
+          <ng-container *ngTemplateOutlet="lineRow; context: { $implicit: l, general: false }" />
         } @empty {
           <div class="empty-row">{{ 'budget.expenses.empty' | transloco }}</div>
         }
       </div>
     </article>
+
+    <!-- Costs of the trip with no day (insurance, eSIM, city tax…): plans without a date. -->
+    <article class="card expenses-section general-expenses" aria-labelledby="general-expenses-title">
+      <div class="section-card-head">
+        <div>
+          <span class="kicker">{{ 'budget.general.kicker' | transloco }}</span>
+          <h2 id="general-expenses-title">{{ 'budget.general.title' | transloco }} <small>{{ generalTotal() | money: trip.currency }}</small></h2>
+          <p class="section-hint">{{ 'budget.general.hint' | transloco }}</p>
+        </div>
+        <button type="button" class="secondary-button" (click)="planner.editGeneralExpense()"><app-icon name="plus" /> {{ 'budget.general.add' | transloco }}</button>
+      </div>
+
+      <div class="expense-table general">
+        @if (generalLines().length) {
+          <div class="expense-tr expense-th">
+            <span>{{ 'budget.expenses.columns.item' | transloco }}</span><span>{{ 'budget.expenses.columns.price' | transloco }}</span><span>{{ 'budget.expenses.columns.qty' | transloco }}</span><span>{{ 'budget.expenses.columns.total' | transloco }}</span><span>{{ 'budget.expenses.columns.status' | transloco }}</span><span></span>
+          </div>
+        }
+        @for (l of generalLines(); track l.targetId) {
+          <ng-container *ngTemplateOutlet="lineRow; context: { $implicit: l, general: true }" />
+        } @empty {
+          <div class="empty-row">{{ (hasGeneralExpenses() ? 'budget.expenses.empty' : 'budget.general.empty') | transloco }}</div>
+        }
+      </div>
+    </article>
   }
 </section>
+
+<!-- One expense: concept (always the title, with its category below), date, price, quantity, total, status and menu. -->
+<ng-template #lineRow let-row let-general="general">
+  @let l = asLine(row);
+  <div class="expense-tr" (click)="openLine(l)" tabindex="0" (keydown.enter)="openLine(l)">
+    <span class="concept">
+      <i class="expense-avatar tile" [class]="l.category"><app-icon [name]="categoryIcons[l.category]" /></i>
+      <b>{{ l.title }}</b>
+      <small>{{ categoryLabels[l.category] }}</small>
+    </span>
+    @if (!general) {
+      <span class="date-cell">{{ l.dateLabel }}</span>
+    }
+    <span class="price-cell">{{ l.unit.amount | money: l.unit.currency : true }}</span>
+    <span class="qty-cell">{{ l.quantityLabel }}</span>
+    <span class="total-cell">
+      <strong>{{ l.totalBase | money: trip.currency }}</strong>
+      @if (l.original; as o) {
+        <!-- Entered in another currency and converted when saved: the price as entered. -->
+        <small class="original-price" [title]="'budget.expenses.enteredAs' | transloco: { amount: (o.amount | money: o.currency : true) }">{{ l.totalBase | money: trip.currency }} · {{ o.amount | money: o.currency : true }}</small>
+      } @else if (l.total.currency !== trip.currency) {
+        <small>{{ l.total.amount | money: l.total.currency }}</small>
+      }
+      @if (l.reservation && differs(l)) {
+        <small class="estimate-note" [title]="'budget.expenses.changedAfterBooking' | transloco">{{ 'budget.expenses.planEstimate' | transloco: { amount: (l.estimateBase | money: trip.currency) } }}</small>
+      }
+    </span>
+    <span class="status-cell"><em class="badge" [class]="l.status">{{ statusLabels[l.status] }}</em></span>
+    <span class="row-menu" (click)="$event.stopPropagation()" (appClickOutside)="menuFor() === l.targetId && menuFor.set(null)">
+      <button class="icon-button plain" (click)="menuFor.set(menuFor() === l.targetId ? null : l.targetId)" [attr.aria-label]="'studio.route.optionsFor' | transloco: { name: l.title }" aria-haspopup="menu" [attr.aria-expanded]="menuFor() === l.targetId"><app-icon name="dots" /></button>
+      @if (menuFor() === l.targetId) {
+        <div class="menu" appMenu [attr.aria-label]="'studio.route.optionsFor' | transloco: { name: l.title }" (click)="menuFor.set(null)">
+          <button (click)="openLine(l)"><app-icon name="edit" /> {{ 'shared.actions.edit' | transloco }}</button>
+          @if (otherItem(l); as item) {
+            <button (click)="planner.convertToStay(item)"><app-icon name="hotel" /> {{ 'shared.convertToStay.action' | transloco }}</button>
+          }
+          <button (click)="planner.booking(l.targetType, l.targetId)"><app-icon name="ticket" /> {{ (l.reservation ? 'studio.agenda.bookingAndPayments' : 'budget.expenses.confirmBooking') | transloco }}</button>
+          <button class="danger" (click)="removeLine(l)"><app-icon name="trash" /> {{ 'shared.actions.delete' | transloco }}</button>
+        </div>
+      }
+    </span>
+  </div>
+</ng-template>

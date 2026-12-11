@@ -37,6 +37,7 @@
   - Conflicts (`findConflicts`): no minimum length or margin, touching plans are fine, zoned plans compare real instants (frontend/README.md "Calendar: dragging and conflicts").
   - Trip Studio has no budget panel: its "Budget" button opens the budget page.
   - Stays: check-in/check-out are markers (never conflicts, never busy when adjusting times); the price is per room, per night or for the whole stay (`priceMode`, `rooms`, `stayTotal`; migration `*_stay_price_mode`). "Adjust times" never squeezes plans to 23:59: what does not fit stays put and the toast says so. Two stays sharing a night are a warning in Route & stays and Budget (`overlappingStays`), never a conflict.
+  - General expenses: plans without a date (insurance, eSIM, city tax), in their own section on Budget and the PDF's last row, always named by their concept (with the category unless it is "Other"); optional `ItineraryItem.category` overrides the type's budget category (migration `*_item_category`).
   - Maps and place search: Stadia Maps (`map/map-provider.ts`; frontend/README.md "Maps", docs/deployment.md "Maps and place search"):
     - Alidade Smooth raster tiles with the Stadia, OpenMapTiles and OpenStreetMap attribution; autocomplete with the existing pause, 3-character minimum, cache and one request at a time; the offline cities stay as the fallback;
     - the website is authorized by domain (no key); a quota (429) or domain (401/403) refusal shows a notice instead of tiles;

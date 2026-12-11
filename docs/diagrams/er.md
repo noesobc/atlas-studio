@@ -139,6 +139,7 @@ erDiagram
     varchar costOriginalCurrency "OriginalPrice, nullable"
     decimal costExchangeRate "OriginalPrice, nullable"
     int quantity
+    varchar category "nullable: budget category of a general expense (CHECK)"
     varchar transportMode "nullable"
     varchar subtitle "nullable"
     varchar notes "nullable"

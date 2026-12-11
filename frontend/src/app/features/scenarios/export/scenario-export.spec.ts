@@ -131,7 +131,7 @@ describe('scenario PDF export', () => {
     expect(plain.more).toBe('+1 more');
     expect(first.cost).toBe('€468'); // flight 184 + transfer 74 + 1 of 3 nights at Casa Angelina (630)
 
-    expect(report.undated?.date).toBe('Without a date');
+    expect(report.undated?.date).toBe('General expenses');
     expect(report.undated?.plans.map((p) => p.text)).toEqual(['Travel insurance']);
 
     expect(report.stays.map((s) => [s.name, s.place, s.nights, s.booked])).toEqual([
@@ -141,6 +141,29 @@ describe('scenario PDF export', () => {
     ]);
     expect(report.costs!.rows.map((r) => r.category)).toEqual(['stay', 'transport', 'activity', 'food', 'other']);
     expect(report.costs!.total).toBe(report.facts[2].value);
+  });
+
+  it('names every general expense by its concept, with its category unless it is Other', () => {
+    const { trip, scenario } = sample();
+    const general = (id: string, title: string, patch: Partial<ItineraryItem> = {}): ItineraryItem => ({ id, type: 'other', title, cost: { amount: 10, currency: 'EUR' }, quantity: 1, ...patch });
+    const withGeneral: Scenario = {
+      ...scenario,
+      items: [
+        ...scenario.items.filter((i) => i.date),
+        general('ins', 'Travel insurance', { category: 'other' }),
+        general('tax', 'City tax', { category: 'stay' }),
+        general('pass', 'Metro pass', { type: 'transport', category: 'transport' }),
+        general('esim', 'Data eSIM'),
+      ],
+    };
+    const report = buildScenarioReport(trip, withGeneral, DEFAULT_RATES, { includePrices: false });
+    expect(report.undated?.date).toBe('General expenses');
+    expect(report.undated?.plans.map((p) => p.text)).toEqual(['Travel insurance', 'City tax (Accommodation)', 'Metro pass (Transport)', 'Data eSIM']);
+    // A general expense counts in its own category.
+    const costs = buildScenarioReport(trip, withGeneral, DEFAULT_RATES, { includePrices: true }).costs!;
+    const without = buildScenarioReport(trip, { ...withGeneral, items: withGeneral.items.filter((i) => i.id !== 'tax') }, DEFAULT_RATES, { includePrices: true }).costs!;
+    const stayTotal = (c: typeof costs) => Number(c.rows.find((r) => r.category === 'stay')!.total.replace(/[^\d.]/g, ''));
+    expect(stayTotal(costs) - stayTotal(without)).toBeCloseTo(10, 2);
   });
 
   it('fits a 20-day trip: one line per day, the rest as "+N more", and the days add up to the total', () => {
@@ -276,8 +299,8 @@ describe('scenario PDF export', () => {
     const content = scenarioDocument(buildScenarioReport(trip, scenario, DEFAULT_RATES, { includePrices: true })).content as Block[];
     const block = content.find((b) => b.stack?.some((s) => s.text === 'Plans in bold green are booked.'))!;
     expect(block.unbreakable).toBe(true);
-    // The undated row is the table's last one here.
-    expect(block.stack![0].table!.body.map((row) => row[1].text)).toEqual(['Without a date']);
+    // The general expenses row is the table's last one here.
+    expect(block.stack![0].table!.body.map((row) => row[1].text)).toEqual(['General expenses']);
     // The rows before it stay in the main table, whose header repeats on every page.
     const main = content.find((b) => b.table?.body.some((row) => row[1].text === 'Wed, Sep 12'))!;
     expect(main.table!.body.length).toBe(1 + 8);

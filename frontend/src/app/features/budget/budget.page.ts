@@ -1,6 +1,7 @@
 import { TranslocoPipe } from '@jsverse/transloco';
 import { StayOverlapNoticeComponent } from '../../shared/stay-overlap-notice.component';
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { BudgetLine, CATEGORY_LABELS, CATEGORY_ORDER, diffDays, ExpenseCategory, ItineraryItem, LINE_STATUS_LABELS, LineStatus } from '@atlas/domain';
 import { DialogService } from '../../shared/dialog/dialog.service';
@@ -23,7 +24,7 @@ const CATEGORY_COLORS: Record<ExpenseCategory, string> = {
 
 @Component({
   selector: 'app-budget-page',
-  imports: [PctPipe, TranslocoPipe, PluralPipe, IconComponent, MoneyPipe, RangePipe, DayPipe, RouterLink, ClickOutsideDirective, MenuDirective, StayOverlapNoticeComponent],
+  imports: [PctPipe, TranslocoPipe, PluralPipe, IconComponent, MoneyPipe, RangePipe, DayPipe, RouterLink, NgTemplateOutlet, ClickOutsideDirective, MenuDirective, StayOverlapNoticeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './budget.page.scss',
   templateUrl: './budget.page.html',
@@ -101,7 +102,8 @@ export class BudgetPage {
     });
   });
 
-  protected readonly filteredLines = computed(() => {
+  /** The lines that pass the filters (category, status, search), in both sections. */
+  private readonly filteredLines = computed(() => {
     const q = this.query().trim().toLowerCase();
     return this.store
       .lines()
@@ -110,7 +112,13 @@ export class BudgetPage {
       .filter((l) => !q || l.title.toLowerCase().includes(q));
   });
 
-
+  /** Stays and plans with a day: the table of the trip's expenses. */
+  protected readonly datedLines = computed(() => this.filteredLines().filter((l) => !isGeneralLine(l)));
+  /** Plans without a day (insurance, eSIM, city tax…): the "General expenses" section. */
+  protected readonly generalLines = computed(() => this.filteredLines().filter(isGeneralLine));
+  protected readonly hasGeneralExpenses = computed(() => this.store.lines().some(isGeneralLine));
+  /** What every general expense adds up to, whatever the filters. */
+  protected readonly generalTotal = computed(() => this.store.lines().filter(isGeneralLine).reduce((sum, l) => sum + l.totalBase, 0));
 
   protected openCurrency(): void {
     this.dialogs.open<boolean>(CurrencyDialog);
@@ -123,6 +131,11 @@ export class BudgetPage {
 
   protected setLimit(c: ExpenseCategory, raw: string): void {
     this.store.setCategoryLimit(c, raw === '' ? null : Number(raw));
+  }
+
+  /** Types the line handed to the row template (its context is untyped). */
+  protected asLine(line: BudgetLine): BudgetLine {
+    return line;
   }
 
   /** Booked line whose plan estimate drifted from the confirmed amount. */
@@ -144,7 +157,7 @@ export class BudgetPage {
       if (stay) this.planner.editStay({ stay });
     } else {
       const item = scenario.items.find((i) => i.id === line.targetId);
-      if (item) void this.planner.editItem({ item });
+      if (item) void this.planner.openItem(item);
     }
   }
 
@@ -158,4 +171,9 @@ export class BudgetPage {
       if (item) void this.planner.deleteItem(item);
     }
   }
+}
+
+/** A plan without a date: it belongs to the general expenses. */
+function isGeneralLine(line: BudgetLine): boolean {
+  return line.targetType === 'item' && !line.date;
 }
