@@ -2,12 +2,11 @@ import { t } from '../../core/i18n/locale';
 import { plural } from '../../core/i18n/plural';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { CATEGORY_LABELS, convert, Destination, formatMoney, ID, isGeneralExpense, ItineraryItem, Reservation, Scenario, Stay } from '@atlas/domain';
+import { CATEGORY_LABELS, convert, Destination, formatMoney, ID, ItineraryItem, Reservation, Scenario, Stay } from '@atlas/domain';
 import { DialogService } from '../../shared/dialog/dialog.service';
 import { AtlasStore } from '../../state/atlas.store';
 import { BookingData, BookingDialog } from './booking.dialog';
 import { DestinationFormData, DestinationFormDialog } from './destination-form.dialog';
-import { GeneralExpenseFormData, GeneralExpenseFormDialog } from './general-expense-form.dialog';
 import { ItemFormData, ItemFormDialog } from './item-form.dialog';
 import { ScenarioFormData, ScenarioFormDialog } from './scenario-form.dialog';
 import { StayFormData, StayFormDialog } from './stay-form.dialog';
@@ -27,23 +26,13 @@ export class PlannerActions {
     return firstValueFrom(this.dialogs.open<ID, ItemFormData>(ItemFormDialog, data).closed);
   }
 
-  /** Expense drawer from the budget page uses the same form. */
-  async addExpense(): Promise<ID | undefined> {
-    return firstValueFrom(this.dialogs.drawer<ID, ItemFormData>(ItemFormDialog, { type: 'other', drawer: true }).closed);
-  }
-
-  /** The short form of a general expense (no date): concept, category, price and quantity. */
-  async editGeneralExpense(item?: ItineraryItem): Promise<ID | undefined> {
-    return firstValueFrom(this.dialogs.open<ID, GeneralExpenseFormData>(GeneralExpenseFormDialog, { item }).closed);
-  }
-
   /**
-   * Opens a plan in its form: a general expense (no date, entered as one or as
-   * "Other") in the short one, any other plan in the full one, so an activity
-   * still waiting for its day keeps its date, times and place.
+   * The expense panel of the budget page: the plan form as a side drawer, with
+   * no day by default (a general expense). Editing a plan without a date opens
+   * it here too.
    */
-  openItem(item: ItineraryItem): Promise<ID | undefined> {
-    return usesGeneralForm(item) ? this.editGeneralExpense(item) : this.editItem({ item });
+  async addExpense(item?: ItineraryItem): Promise<ID | undefined> {
+    return firstValueFrom(this.dialogs.drawer<ID, ItemFormData>(ItemFormDialog, { item, type: 'other', drawer: true }).closed);
   }
 
   editStay(data: StayFormData = {}): void {
@@ -164,9 +153,4 @@ export class PlannerActions {
     const amount = formatMoney(total, trip.currency);
     return paid > 0 ? t('shared.confirmDelete.summaryPaid', { amount, paid: formatMoney(paid, trip.currency) }) : t('shared.confirmDelete.summary', { amount });
   }
-}
-
-/** A plan with no date entered as a general expense (it has a category) or of type "Other". */
-export function usesGeneralForm(item: ItineraryItem): boolean {
-  return isGeneralExpense(item) && (!!item.category || item.type === 'other');
 }

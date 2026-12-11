@@ -139,15 +139,10 @@ export function itemCategory(item: ItineraryItem): ExpenseCategory {
 
 /**
  * A plan without a date (travel insurance, an eSIM, a pass…): it counts only in
- * the budget, in its "General expenses" section and the PDF's last row.
+ * the budget (in the expenses table, "No date") and in the PDF's last row.
  */
 export function isGeneralExpense(item: Pick<ItineraryItem, 'date'>): boolean {
   return !item.date;
-}
-
-/** The plan type that goes with a general expense's category ("other" for a stay cost such as a city tax). */
-export function typeForCategory(category: ExpenseCategory): ItineraryItem['type'] {
-  return category === 'stay' ? 'other' : category;
 }
 
 /** "Travel insurance", or "City tax (Stay)": the concept, always, with its category unless it is "Other". */

@@ -272,6 +272,7 @@
     "itemForm": {
       "eyebrow": {
         "edit": "EDIT PLAN",
+        "editExpense": "EDIT EXPENSE",
         "newExpense": "NEW EXPENSE",
         "newPlan": "NEW PLAN"
       },
@@ -363,20 +364,9 @@
         "noPaymentsRecorded": "No payments recorded",
         "priceNote": "If you change the price, the budget keeps counting the confirmed amount until you edit the booking."
       },
-      "conversion": "{{from}} ≈ {{to}} when saved"
-    },
-    "generalExpense": {
-      "eyebrow": {
-        "edit": "EDIT GENERAL EXPENSE",
-        "new": "NEW GENERAL EXPENSE"
-      },
-      "heading": "Add a general expense",
-      "hint": "A cost of the trip with no day: it counts in the budget, not in the agenda or the calendar.",
-      "concept": "Concept",
-      "conceptPlaceholder": "Travel insurance",
-      "conceptRequired": "Write what the expense is.",
+      "conversion": "{{from}} ≈ {{to}} when saved",
       "category": "Category",
-      "quantity": "Quantity"
+      "undatedHint": "Without a day it is a general expense (insurance, eSIM, city tax…): it counts in the budget, not in the agenda or the calendar."
     },
     "stayForm": {
       "eyebrow": {
@@ -1075,13 +1065,6 @@
       "confirmBooking": "Confirm booking",
       "empty": "No expenses match the filters.",
       "enteredAs": "Entered as {{amount}}, converted to the trip currency when saved"
-    },
-    "general": {
-      "kicker": "General expenses",
-      "title": "Without a day of the trip",
-      "hint": "Travel insurance, an eSIM, a city tax… They count in the budget, not in the agenda or the calendar.",
-      "add": "Add general expense",
-      "empty": "No general expenses yet: add travel insurance, an eSIM or a city tax here."
     },
     "currency": {
       "eyebrow": "TRIP CURRENCY",

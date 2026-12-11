@@ -4,7 +4,7 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, Signal, signal } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { GeoResult } from '../../core/geocoding.service';
-import { addDays, arrivalDayIssue, CurrencyCode, enteredPrice, formatDate, formatMinutes, formatMoney, ID, inferArrivalDate, ISODate, ITEM_TYPE_LABELS, ItemType, ItineraryItem, Place, realMinutes, savedPrice, TRANSPORT_MODE_LABELS, TransportMode, zoneAt, zoneShortName } from '@atlas/domain';
+import { addDays, arrivalDayIssue, CATEGORY_LABELS, CATEGORY_ORDER, CurrencyCode, enteredPrice, ExpenseCategory, formatDate, formatMinutes, formatMoney, ID, inferArrivalDate, ISODate, itemCategory, ITEM_TYPE_LABELS, ItemType, ItineraryItem, Place, realMinutes, savedPrice, TRANSPORT_MODE_LABELS, TransportMode, zoneAt, zoneShortName } from '@atlas/domain';
 import { DialogService } from '../../shared/dialog/dialog.service';
 import { DirtyAware } from '../../shared/dialog/close-guard';
 import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.component';
@@ -39,7 +39,8 @@ function timeOrder(zones: () => ZonePair) {
     if (!startTime || !endTime) return null;
     const date = group.get('date')?.value;
     const endDate = group.get('endDate')?.value;
-    if (!date) return endTime <= startTime ? { timeOrder: true } : null;
+    // Without a day the times are hidden and not saved (a general expense).
+    if (!date) return null;
     const { start, end } = zones();
     const mins = realMinutes({ date, endDate: endDate || undefined, startTime, endTime, startZone: start, endZone: end });
     return mins !== null && mins <= 0 ? { timeOrder: true } : null;
@@ -59,7 +60,7 @@ const cents = (n: number) => Math.round(n * 100) / 100;
     <app-modal
       [wide]="!data.drawer"
       [variant]="data.drawer ? 'drawer' : 'modal'"
-      [eyebrow]="(data.item ? 'shared.itemForm.eyebrow.edit' : data.drawer ? 'shared.itemForm.eyebrow.newExpense' : 'shared.itemForm.eyebrow.newPlan') | transloco"
+      [eyebrow]="(data.item ? (data.drawer ? 'shared.itemForm.eyebrow.editExpense' : 'shared.itemForm.eyebrow.edit') : data.drawer ? 'shared.itemForm.eyebrow.newExpense' : 'shared.itemForm.eyebrow.newPlan') | transloco"
       [heading]="data.item ? data.item.title : ((data.drawer ? 'budget.addExpense' : 'studio.agenda.addToItinerary') | transloco)"
     >
       <!-- The plan type works as the dialog's tabs: in its header, always in view. -->
@@ -79,7 +80,17 @@ const cents = (n: number) => Math.round(n * 100) / 100;
               <span class="field-error">{{ 'shared.itemForm.titleRequired' | transloco }}</span>
             }
           </label>
-          @if (isTransport()) {
+          @if (undated()) {
+            <!-- A general expense counts in the budget under this category (a city tax as accommodation). -->
+            <label class="field">
+              {{ 'shared.itemForm.category' | transloco }}
+              <select formControlName="category" name="category">
+                @for (c of categories; track c) {
+                  <option [value]="c">{{ categoryLabels[c] }}</option>
+                }
+              </select>
+            </label>
+          } @else if (isTransport()) {
             <label class="field">
               {{ 'shared.itemForm.mode' | transloco }}
               <select formControlName="transportMode" name="transportMode">
@@ -106,7 +117,7 @@ const cents = (n: number) => Math.round(n * 100) / 100;
           <input formControlName="subtitle" name="subtitle" autocomplete="off" [placeholder]="example().detail | transloco" />
         </label>
 
-        <div class="form-row three">
+        <div class="form-row" [class.three]="!undated()">
           <label class="field">
             {{ 'shared.fields.day' | transloco }}
             <select formControlName="date" name="date">
@@ -116,10 +127,14 @@ const cents = (n: number) => Math.round(n * 100) / 100;
               }
             </select>
           </label>
-          <label class="field">{{ (isTransport() ? 'shared.fields.departure' : 'shared.fields.start') | transloco }}<input type="time" formControlName="startTime" name="startTime" autocomplete="off" /></label>
-          <label class="field" [class.invalid]="showTimeError()">{{ (isTransport() ? 'shared.fields.arrival' : 'shared.fields.end') | transloco }}<input type="time" formControlName="endTime" name="endTime" autocomplete="off" [attr.aria-invalid]="showTimeError()" /></label>
+          @if (undated()) {
+            <p class="undated-hint">{{ 'shared.itemForm.undatedHint' | transloco }}</p>
+          } @else {
+            <label class="field">{{ (isTransport() ? 'shared.fields.departure' : 'shared.fields.start') | transloco }}<input type="time" formControlName="startTime" name="startTime" autocomplete="off" /></label>
+            <label class="field" [class.invalid]="showTimeError()">{{ (isTransport() ? 'shared.fields.arrival' : 'shared.fields.end') | transloco }}<input type="time" formControlName="endTime" name="endTime" autocomplete="off" [attr.aria-invalid]="showTimeError()" /></label>
+          }
         </div>
-        @if (isTransport()) {
+        @if (isTransport() && !undated()) {
           <div class="form-row">
             <div class="field">
               {{ 'shared.itemForm.origin' | transloco }}
@@ -178,6 +193,7 @@ const cents = (n: number) => Math.round(n * 100) / 100;
           </p>
         }
 
+        @if (!undated()) {
         <div class="field">
           {{ (isTransport() ? 'shared.itemForm.arrivalPlace' : 'shared.itemForm.mapLocation') | transloco }}
           <app-place-search
@@ -194,6 +210,7 @@ const cents = (n: number) => Math.round(n * 100) / 100;
             <small>{{ 'shared.itemForm.noLocation' | transloco }}</small>
           }
         </div>
+        }
 
         <div class="form-row three">
           <label class="field">{{ 'shared.itemForm.unitPrice' | transloco }}<input type="number" min="0" step="0.01" formControlName="amount" name="amount" autocomplete="off" inputmode="decimal" /></label>
@@ -331,6 +348,8 @@ export class ItemFormDialog implements DirtyAware {
   protected readonly scenario = this.store.activeScenario;
   protected readonly types: ItemType[] = ['activity', 'transport', 'food', 'other'];
   protected readonly typeLabels = ITEM_TYPE_LABELS;
+  protected readonly categories = CATEGORY_ORDER;
+  protected readonly categoryLabels = CATEGORY_LABELS;
   protected readonly modes = Object.keys(TRANSPORT_MODE_LABELS) as TransportMode[];
   protected readonly modeLabels = TRANSPORT_MODE_LABELS;
   /** Built-in currencies, the ones the user added and any already in use. */
@@ -344,6 +363,10 @@ export class ItemFormDialog implements DirtyAware {
   /** The user picked the arrival day by hand: stop inferring it. */
   private endDateManual = ((i) => !!i?.endDate && !!i.date && !!i.startTime && !!i.endTime && inferArrivalDate(i.date, i.startTime, i.endTime, i.startZone, i.endZone) !== i.endDate)(this.data.item);
   private inferring = false;
+
+  private initialDate(): string {
+    return this.data.item ? (this.data.item.date ?? '') : (this.data.date ?? '');
+  }
 
   protected readonly form = this.fb.nonNullable.group(
     {
@@ -359,7 +382,9 @@ export class ItemFormDialog implements DirtyAware {
       // A converted plan shows the price as it was entered, to correct it.
       amount: [this.data.item ? enteredPrice(this.data.item.cost, this.data.item.costOriginal).amount : 0, [Validators.min(0)]],
       currency: [(this.data.item ? enteredPrice(this.data.item.cost, this.data.item.costOriginal).currency : this.trip.currency) as CurrencyCode],
-      quantity: [this.data.item?.quantity ?? this.trip.travelers, [Validators.min(1)]],
+      // A plan is for every traveller; a general expense (no day) is usually one purchase.
+      quantity: [this.data.item?.quantity ?? (this.initialDate() ? this.trip.travelers : 1), [Validators.min(1)]],
+      category: [(this.data.item ? itemCategory(this.data.item) : (this.data.type ?? 'activity')) as ExpenseCategory],
       notes: [this.data.item?.notes ?? ''],
     },
     { validators: timeOrder((): ZonePair => this.zones?.() ?? {}) },
@@ -376,6 +401,8 @@ export class ItemFormDialog implements DirtyAware {
   protected readonly payments = this.bookingForm.controls.payments;
 
   protected readonly values = signal(this.form.getRawValue());
+  /** No day chosen: a general expense, so no times, place or destination, and a category. */
+  protected readonly undated = computed(() => !this.values().date);
   protected readonly bookingValues = signal(this.bookingForm.getRawValue());
 
   /** Examples for the title and the detail, by type (and by mode for transport). */
@@ -467,6 +494,14 @@ export class ItemFormDialog implements DirtyAware {
     });
     this.form.controls.endDate.valueChanges.subscribe(() => {
       if (!this.inferring) this.endDateManual = true;
+    });
+    // The category follows the type until the user picks one.
+    this.form.controls.type.valueChanges.subscribe((type) => {
+      if (!this.form.controls.category.dirty) this.form.controls.category.setValue(type);
+    });
+    // A new plan: one for a general expense, every traveller once it has a day (until the user changes it).
+    this.form.controls.date.valueChanges.subscribe((date) => {
+      if (!this.data.item && !this.form.controls.quantity.dirty) this.form.controls.quantity.setValue(date ? this.trip.travelers : 1);
     });
     for (const c of ['date', 'startTime', 'endTime', 'destinationId', 'type'] as const) {
       this.form.controls[c].valueChanges.subscribe(() => queueMicrotask(() => this.inferArrival()));
@@ -598,6 +633,8 @@ export class ItemFormDialog implements DirtyAware {
       return;
     }
     const v = this.form.getRawValue();
+    // Without a day it is a general expense: no times, and its own category.
+    const dated = !!v.date;
     const id = this.store.saveItem(
       {
         id: this.data.item?.id,
@@ -606,8 +643,8 @@ export class ItemFormDialog implements DirtyAware {
         title: v.title.trim(),
         subtitle: v.subtitle.trim() || undefined,
         date: v.date || undefined,
-        startTime: v.startTime || undefined,
-        endTime: v.endTime || undefined,
+        startTime: (dated && v.startTime) || undefined,
+        endTime: (dated && v.endTime) || undefined,
         endDate: v.date && v.endDate && v.endDate > v.date ? v.endDate : undefined,
         destinationId: v.destinationId || undefined,
         location: this.location() ?? undefined,
@@ -616,6 +653,7 @@ export class ItemFormDialog implements DirtyAware {
         cost: { amount: Number(v.amount) || 0, currency: v.currency },
         costOriginal: undefined,
         quantity: Math.max(1, Number(v.quantity) || 1),
+        category: dated ? undefined : v.category,
         notes: v.notes.trim() || undefined,
       },
       booked ? this.bookingInput(v.currency) : undefined,

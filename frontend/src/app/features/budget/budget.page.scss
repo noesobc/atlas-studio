@@ -389,21 +389,6 @@
   margin-top: 14px;
 }
 
-// General expenses: the same rows as the table above, without the date column.
-.general-expenses .section-hint {
-  margin: 4px 0 0;
-  max-width: 520px;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--muted);
-}
-
-@media (min-width: 768px) {
-  .expense-table.general .expense-tr {
-    grid-template-columns: 2.9fr 0.8fr 0.6fr 0.8fr 0.8fr 34px;
-  }
-}
-
 .expense-tools {
   display: flex;
   gap: 7px;

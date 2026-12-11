@@ -272,6 +272,7 @@
     "itemForm": {
       "eyebrow": {
         "edit": "EDITAR PLAN",
+        "editExpense": "EDITAR GASTO",
         "newExpense": "NUEVO GASTO",
         "newPlan": "NUEVO PLAN"
       },
@@ -363,20 +364,9 @@
         "noPaymentsRecorded": "Sin pagos registrados",
         "priceNote": "Si cambias el precio, el presupuesto seguirá contando el importe confirmado hasta que modifiques la reserva."
       },
-      "conversion": "{{from}} ≈ {{to}} al guardar"
-    },
-    "generalExpense": {
-      "eyebrow": {
-        "edit": "EDITAR GASTO GENERAL",
-        "new": "NUEVO GASTO GENERAL"
-      },
-      "heading": "Añadir gasto general",
-      "hint": "Un gasto del viaje sin día concreto: cuenta en el presupuesto, no en la agenda ni en el calendario.",
-      "concept": "Concepto",
-      "conceptPlaceholder": "Seguro de viaje",
-      "conceptRequired": "Escribe en qué consiste el gasto.",
+      "conversion": "{{from}} ≈ {{to}} al guardar",
       "category": "Categoría",
-      "quantity": "Cantidad"
+      "undatedHint": "Sin día es un gasto general (seguro, eSIM, tasa turística…): cuenta en el presupuesto, no en la agenda ni en el calendario."
     },
     "stayForm": {
       "eyebrow": {
@@ -1075,13 +1065,6 @@
       "confirmBooking": "Confirmar reserva",
       "empty": "No hay gastos que coincidan con los filtros.",
       "enteredAs": "Introducido como {{amount}}, convertido a la moneda del viaje al guardar"
-    },
-    "general": {
-      "kicker": "Gastos generales",
-      "title": "Sin día del viaje",
-      "hint": "Seguro de viaje, eSIM, tasa turística… Cuentan en el presupuesto, no en la agenda ni en el calendario.",
-      "add": "Añadir gasto general",
-      "empty": "Aún no hay gastos generales: añade aquí el seguro de viaje, una eSIM o la tasa turística."
     },
     "currency": {
       "eyebrow": "MONEDA DEL VIAJE",
