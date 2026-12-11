@@ -367,7 +367,27 @@
       },
       "conversion": "{{from}} ≈ {{to}} al guardar",
       "category": "Categoría",
-      "concept": "Concepto"
+      "concept": "Concepto",
+      "stops": {
+        "title": "Escalas",
+        "add": "Añadir escala",
+        "stop": "Escala {{n}}",
+        "remove": "Quitar la escala {{n}}",
+        "place": "Aeropuerto o estación de la escala",
+        "placePlaceholder": "Buscar aeropuerto, estación o ciudad…",
+        "clearPlace": "Quitar el lugar de la escala",
+        "arrives": "Llega",
+        "departs": "Vuelve a salir",
+        "leaveAirport": "Salgo del aeropuerto",
+        "leaveAirportHint": "Ese tiempo queda libre para planes y no choca con ellos.",
+        "leg": "Tramo {{n}} · {{from}} → {{to}}",
+        "carrier": "Compañía",
+        "number": "Nº de vuelo o tren",
+        "needsDate": "Elige un día para añadir escalas.",
+        "needsEnds": "Un trayecto con escalas necesita el día, las dos horas, el origen y el lugar de llegada.",
+        "incomplete": "Cada escala necesita su lugar y sus horas de llegada y salida.",
+        "order": "Las horas deben ir en orden: cada salida, después de la llegada anterior."
+      }
     },
     "stayForm": {
       "eyebrow": {
@@ -555,6 +575,11 @@
       "confirmTitle": "¿Convertir «{{name}}» en alojamiento?",
       "confirmMessage": "Se elimina su comparación de opciones: las opciones de un plan no pueden pasar a ser opciones de un alojamiento. Después puedes volver a comparar alojamientos.",
       "confirm": "Continuar"
+    },
+    "layover": {
+      "summary": "Escala {{duration}} en {{place}}",
+      "leaveAirport": "sales del aeropuerto",
+      "via": "vía {{places}}"
     }
   },
   "home": {

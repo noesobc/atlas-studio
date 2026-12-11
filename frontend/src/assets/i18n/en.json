@@ -367,7 +367,27 @@
       },
       "conversion": "{{from}} ≈ {{to}} when saved",
       "category": "Category",
-      "concept": "Description"
+      "concept": "Description",
+      "stops": {
+        "title": "Stops",
+        "add": "Add a stop",
+        "stop": "Stop {{n}}",
+        "remove": "Remove stop {{n}}",
+        "place": "Airport or station of the stop",
+        "placePlaceholder": "Search an airport, station or city…",
+        "clearPlace": "Remove the place of the stop",
+        "arrives": "Lands",
+        "departs": "Leaves again",
+        "leaveAirport": "I leave the airport",
+        "leaveAirportHint": "That time is free for plans and never clashes with them.",
+        "leg": "Leg {{n}} · {{from}} → {{to}}",
+        "carrier": "Carrier",
+        "number": "Flight or train number",
+        "needsDate": "Choose a day to add stops.",
+        "needsEnds": "A journey with stops needs the day, both times, the origin and the arrival place.",
+        "incomplete": "Each stop needs its place and its arrival and departure times.",
+        "order": "The times must follow each other: each departure after the previous arrival."
+      }
     },
     "stayForm": {
       "eyebrow": {
@@ -555,6 +575,11 @@
       "confirmTitle": "Convert “{{name}}” into a stay?",
       "confirmMessage": "Its comparison of options is removed: options of a plan cannot become options of a stay. You can compare stays again afterwards.",
       "confirm": "Continue"
+    },
+    "layover": {
+      "summary": "{{duration}} layover in {{place}}",
+      "leaveAirport": "you leave the airport",
+      "via": "via {{places}}"
     }
   },
   "home": {

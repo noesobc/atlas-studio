@@ -367,7 +367,27 @@
       },
       "conversion": "{{from}} ≈ {{to}} la salvare",
       "category": "Categorie",
-      "concept": "Descriere"
+      "concept": "Descriere",
+      "stops": {
+        "title": "Escale",
+        "add": "Adaugă o escală",
+        "stop": "Escala {{n}}",
+        "remove": "Elimină escala {{n}}",
+        "place": "Aeroportul sau gara escalei",
+        "placePlaceholder": "Caută un aeroport, o gară sau un oraș…",
+        "clearPlace": "Elimină locul escalei",
+        "arrives": "Aterizează",
+        "departs": "Pleacă din nou",
+        "leaveAirport": "Ies din aeroport",
+        "leaveAirportHint": "Timpul acela rămâne liber pentru planuri și nu intră în conflict cu ele.",
+        "leg": "Segmentul {{n}} · {{from}} → {{to}}",
+        "carrier": "Companie",
+        "number": "Nr. zbor sau tren",
+        "needsDate": "Alege o zi pentru a adăuga escale.",
+        "needsEnds": "O călătorie cu escale are nevoie de zi, de ambele ore, de origine și de locul de sosire.",
+        "incomplete": "Fiecare escală are nevoie de loc și de orele de sosire și de plecare.",
+        "order": "Orele trebuie să fie în ordine: fiecare plecare după sosirea anterioară."
+      }
     },
     "stayForm": {
       "eyebrow": {
@@ -555,6 +575,11 @@
       "confirmTitle": "Transformi „{{name}}” în cazare?",
       "confirmMessage": "Comparația sa de opțiuni se șterge: opțiunile unui plan nu pot deveni opțiuni ale unei cazări. Poți compara din nou cazări după aceea.",
       "confirm": "Continuă"
+    },
+    "layover": {
+      "summary": "Escală {{duration}} în {{place}}",
+      "leaveAirport": "ieși din aeroport",
+      "via": "prin {{places}}"
     }
   },
   "home": {

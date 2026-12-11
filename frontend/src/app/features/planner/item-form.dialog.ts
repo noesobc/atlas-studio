@@ -3,8 +3,38 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, Signal, signal } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { Observable } from 'rxjs';
 import { GeoResult } from '../../core/geocoding.service';
-import { addDays, arrivalDayIssue, CATEGORY_LABELS, CATEGORY_ORDER, CurrencyCode, enteredPrice, ExpenseCategory, formatDate, formatMinutes, formatMoney, ID, inferArrivalDate, ISODate, itemCategory, ITEM_TYPE_LABELS, ItemType, ItineraryItem, Place, realMinutes, savedPrice, TRANSPORT_MODE_LABELS, TransportMode, zoneAt, zoneShortName } from '@atlas/domain';
+import {
+  addDays,
+  arrivalDayIssue,
+  CATEGORY_LABELS,
+  CATEGORY_ORDER,
+  CurrencyCode,
+  diffDays,
+  enteredPrice,
+  ExpenseCategory,
+  formatDate,
+  formatMinutes,
+  formatMoney,
+  ID,
+  inferArrivalDate,
+  ISODate,
+  itemCategory,
+  ITEM_TYPE_LABELS,
+  ItemType,
+  ItineraryItem,
+  MAX_SEGMENTS,
+  Place,
+  realMinutes,
+  savedPrice,
+  toInstant,
+  TRANSPORT_MODE_LABELS,
+  TransportMode,
+  TransportSegment,
+  zoneAt,
+  zoneShortName,
+} from '@atlas/domain';
 import { DialogService } from '../../shared/dialog/dialog.service';
 import { DirtyAware } from '../../shared/dialog/close-guard';
 import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.component';
@@ -54,6 +84,41 @@ function timeOrder(zones: () => ZonePair) {
     const { start, end } = zones();
     const mins = realMinutes({ date, endDate: endDate || undefined, startTime, endTime, startZone: start, endZone: end });
     return mins !== null && mins <= 0 ? { timeOrder: true } : null;
+  };
+}
+
+/** A stop of a journey: where it is, when the traveller lands and leaves, and the leg that leaves it. */
+type StopGroup = FormGroup<{
+  place: FormControl<Place | null>;
+  arriveDate: FormControl<string>;
+  arriveTime: FormControl<string>;
+  departDate: FormControl<string>;
+  departTime: FormControl<string>;
+  leaveAirport: FormControl<boolean>;
+  carrier: FormControl<string>;
+  number: FormControl<string>;
+}>;
+type StopValue = ReturnType<StopGroup['getRawValue']>;
+type StopContext = { zones: ZonePair; origin: Place | null; location: Place | null };
+
+/**
+ * A journey with stops needs both ends, and each stop its place and times; then
+ * every time follows the one before in real time (each local to its place).
+ */
+function stopsCheck(context: () => StopContext | null) {
+  return (group: AbstractControl): ValidationErrors | null => {
+    const v = group.value as { type: ItemType; date: string; startTime: string; endTime: string; endDate: string; stops?: StopValue[] };
+    if (v.type !== 'transport' || !v.stops?.length) return null;
+    const c = context();
+    if (!c) return null;
+    if (!v.date || !v.startTime || !v.endTime || !c.origin || !c.location) return { stopsNeedEnds: true };
+    if (v.stops.some((s) => !s.place || !s.arriveDate || !s.arriveTime || !s.departDate || !s.departTime)) return { stopsIncomplete: true };
+    const times = [
+      toInstant(v.date, v.startTime, c.zones.start),
+      ...v.stops.flatMap((s) => [toInstant(s.arriveDate, s.arriveTime, zoneAt(s.place)), toInstant(s.departDate, s.departTime, zoneAt(s.place))]),
+      toInstant(v.endDate || v.date, v.endTime, c.zones.end),
+    ];
+    return times.some((time, i) => i > 0 && time <= times[i - 1]) ? { stopOrder: true } : null;
   };
 }
 
@@ -169,6 +234,93 @@ const cents = (n: number) => Math.round(n * 100) / 100;
               </select>
             </label>
           </div>
+
+          <!-- Stops: each one splits the journey into legs; the times above are the first departure and the final arrival. -->
+          <section class="stops" [attr.aria-label]="'shared.itemForm.stops.title' | transloco">
+            @if (stops.length) {
+              <div class="leg-edit">
+                <span class="leg-label">{{ legLabel(0) }}</span>
+                <div class="form-row">
+                  <label class="field">{{ 'shared.itemForm.stops.carrier' | transloco }}<input formControlName="carrier" name="carrier-0" autocomplete="off" /></label>
+                  <label class="field">{{ 'shared.itemForm.stops.number' | transloco }}<input formControlName="number" name="number-0" autocomplete="off" /></label>
+                </div>
+              </div>
+            }
+            <div formArrayName="stops">
+              @for (stop of stops.controls; track stop; let i = $index) {
+                <fieldset class="stop-edit" [formGroupName]="i">
+                  <legend>
+                    <app-icon name="pin" />
+                    {{ 'shared.itemForm.stops.stop' | transloco: { n: i + 1 } }}
+                    @if (layoverLength(i); as length) {
+                      <span class="stop-length">· {{ length }}</span>
+                    }
+                  </legend>
+                  <button type="button" class="icon-button plain remove-stop" (click)="removeStop(i)" [attr.aria-label]="'shared.itemForm.stops.remove' | transloco: { n: i + 1 }">
+                    <app-icon name="trash" />
+                  </button>
+                  <div class="field">
+                    {{ 'shared.itemForm.stops.place' | transloco }}
+                    <app-place-search
+                      [label]="'shared.itemForm.stops.place' | transloco"
+                      [value]="stop.controls.place.value?.name ?? null"
+                      [clearLabel]="'shared.itemForm.stops.clearPlace' | transloco"
+                      [placeholder]="'shared.itemForm.stops.placePlaceholder' | transloco"
+                      (picked)="setStopPlace(i, { name: $event.name, lat: $event.lat, lng: $event.lng })"
+                      (cleared)="setStopPlace(i, null)"
+                    />
+                  </div>
+                  <div class="form-row stop-times">
+                    <div class="field">
+                      <span [id]="formId + '-arrive-' + i">{{ 'shared.itemForm.stops.arrives' | transloco }}</span>
+                      <div class="day-time">
+                        <select formControlName="arriveDate" [name]="'arriveDate-' + i" [attr.aria-labelledby]="formId + '-arrive-' + i" (change)="markDayManual(stop.controls.arriveDate)">
+                          @for (o of stopDays(); track o.value) {
+                            <option [value]="o.value">{{ o.label }}</option>
+                          }
+                        </select>
+                        <input type="time" formControlName="arriveTime" [name]="'arriveTime-' + i" autocomplete="off" [attr.aria-labelledby]="formId + '-arrive-' + i" />
+                      </div>
+                    </div>
+                    <div class="field">
+                      <span [id]="formId + '-depart-' + i">{{ 'shared.itemForm.stops.departs' | transloco }}</span>
+                      <div class="day-time">
+                        <select formControlName="departDate" [name]="'departDate-' + i" [attr.aria-labelledby]="formId + '-depart-' + i" (change)="markDayManual(stop.controls.departDate)">
+                          @for (o of stopDays(); track o.value) {
+                            <option [value]="o.value">{{ o.label }}</option>
+                          }
+                        </select>
+                        <input type="time" formControlName="departTime" [name]="'departTime-' + i" autocomplete="off" [attr.aria-labelledby]="formId + '-depart-' + i" />
+                      </div>
+                    </div>
+                  </div>
+                  <label class="check-field stop-check">
+                    <input type="checkbox" formControlName="leaveAirport" [name]="'leaveAirport-' + i" />
+                    <span>
+                      <strong>{{ 'shared.itemForm.stops.leaveAirport' | transloco }}</strong>
+                      <small>{{ 'shared.itemForm.stops.leaveAirportHint' | transloco }}</small>
+                    </span>
+                  </label>
+                  <div class="leg-edit">
+                    <span class="leg-label">{{ legLabel(i + 1) }}</span>
+                    <div class="form-row">
+                      <label class="field">{{ 'shared.itemForm.stops.carrier' | transloco }}<input formControlName="carrier" [name]="'carrier-' + (i + 1)" autocomplete="off" /></label>
+                      <label class="field">{{ 'shared.itemForm.stops.number' | transloco }}<input formControlName="number" [name]="'number-' + (i + 1)" autocomplete="off" /></label>
+                    </div>
+                  </div>
+                </fieldset>
+              }
+            </div>
+            @if (stopsError(); as key) {
+              <p class="field-error inline-error stops-error" role="alert" tabindex="-1">{{ key | transloco }}</p>
+            }
+            @if (stops.length < maxStops) {
+              <button type="button" class="link-button add-stop" [disabled]="!values().date" (click)="addStop()"><app-icon name="plus" /> {{ 'shared.itemForm.stops.add' | transloco }}</button>
+              @if (!values().date) {
+                <small class="stops-hint">{{ 'shared.itemForm.stops.needsDate' | transloco }}</small>
+              }
+            }
+          </section>
         }
         @if (showArrivalDay()) {
           <label class="field arrival-day">
@@ -395,9 +547,22 @@ export class ItemFormDialog implements DirtyAware {
       // Only a general expense shows it: the budget category (a city tax as accommodation).
       category: [(this.data.item ? itemCategory(this.data.item) : 'other') as ExpenseCategory],
       notes: [this.data.item?.notes ?? ''],
+      // The first leg's carrier and number; each stop holds those of the leg that leaves it.
+      carrier: [this.data.item?.segments?.[0]?.carrier ?? ''],
+      number: [this.data.item?.segments?.[0]?.number ?? ''],
+      stops: this.fb.array<StopGroup>(this.initialStops()),
     },
-    { validators: timeOrder((): ZonePair => this.zones?.() ?? {}) },
+    {
+      validators: [
+        timeOrder((): ZonePair => this.zones?.() ?? {}),
+        stopsCheck(() => (this.zones ? { zones: this.zones(), origin: this.origin(), location: this.location() } : null)),
+      ],
+    },
   );
+  protected readonly stops = this.form.controls.stops;
+  protected readonly maxStops = MAX_SEGMENTS - 1;
+  /** Stop days the user picked by hand: no longer inferred from the times. */
+  private readonly manualDays = new WeakSet<AbstractControl>();
 
   /** "Already booked?" on a new plan: the booking and its payments, saved with it. */
   protected readonly bookingForm = this.fb.nonNullable.group({
@@ -495,16 +660,184 @@ export class ItemFormDialog implements DirtyAware {
     });
     this.bookingForm.controls.amount.setValue(this.totalAmount());
     // An arrival day only makes sense after the departure day.
+    let previousDate = this.form.controls.date.value;
     this.form.controls.date.valueChanges.subscribe((date) => {
+      // Another departure day moves the stops' days with it.
+      if (previousDate && date && date !== previousDate) {
+        const days = diffDays(previousDate, date);
+        for (const group of this.stops.controls) {
+          for (const control of [group.controls.arriveDate, group.controls.departDate]) {
+            if (control.value) control.setValue(addDays(control.value, days), { emitEvent: false });
+          }
+        }
+        const end = this.form.controls.endDate.value;
+        if (end && this.stops.length) {
+          this.inferring = true;
+          this.form.controls.endDate.setValue(addDays(end, days), { emitEvent: false });
+          this.inferring = false;
+        }
+      }
+      if (date) previousDate = date;
       const end = this.form.controls.endDate.value;
       if (end && (!date || end <= date)) this.form.controls.endDate.setValue('');
     });
     this.form.controls.endDate.valueChanges.subscribe(() => {
       if (!this.inferring) this.endDateManual = true;
     });
-    for (const c of ['date', 'startTime', 'endTime', 'destinationId', 'type'] as const) {
-      this.form.controls[c].valueChanges.subscribe(() => queueMicrotask(() => this.inferArrival()));
+    for (const c of ['date', 'startTime', 'endTime', 'destinationId', 'type', 'stops'] as const) {
+      (this.form.controls[c].valueChanges as Observable<unknown>).subscribe(() => queueMicrotask(() => this.inferArrival()));
     }
+  }
+
+  private stopGroup(s: Partial<StopValue> = {}): StopGroup {
+    return this.fb.nonNullable.group({
+      place: this.fb.control<Place | null>(s.place ?? null),
+      arriveDate: [s.arriveDate ?? ''],
+      arriveTime: [s.arriveTime ?? ''],
+      departDate: [s.departDate ?? ''],
+      departTime: [s.departTime ?? ''],
+      leaveAirport: [s.leaveAirport ?? false],
+      carrier: [s.carrier ?? ''],
+      number: [s.number ?? ''],
+    });
+  }
+
+  /** The saved legs as stops: each leg but the last lands at one. Their days count as chosen. */
+  private initialStops(): StopGroup[] {
+    const legs = this.data.item?.segments ?? [];
+    return legs.slice(0, -1).map((leg, i) => {
+      const next = legs[i + 1];
+      const group = this.stopGroup({
+        place: leg.to,
+        arriveDate: leg.arriveDate,
+        arriveTime: leg.arriveTime,
+        departDate: next.departDate,
+        departTime: next.departTime,
+        leaveAirport: !!leg.leaveAirport,
+        carrier: next.carrier ?? '',
+        number: next.number ?? '',
+      });
+      // manualDays is not created yet while the form is built: mark them after.
+      queueMicrotask(() => {
+        this.manualDays.add(group.controls.arriveDate);
+        this.manualDays.add(group.controls.departDate);
+      });
+      return group;
+    });
+  }
+
+  /** A new stop before the final arrival, on the day the journey is at by then. */
+  protected addStop(): void {
+    const v = this.form.getRawValue();
+    if (!v.date || this.stops.length >= this.maxStops) return;
+    const day = v.stops.at(-1)?.departDate || v.date;
+    this.stops.push(this.stopGroup({ arriveDate: day, departDate: day }));
+    this.stops.markAsDirty();
+    this.form.updateValueAndValidity();
+    // Straight to the new stop's place.
+    queueMicrotask(() => this.host.nativeElement.querySelectorAll<HTMLElement>('.stop-edit .place-search input').item(this.stops.length - 1)?.focus());
+  }
+
+  /** The legs around the stop join again: the leg that left it goes with it. */
+  protected removeStop(index: number): void {
+    this.stops.removeAt(index);
+    this.stops.markAsDirty();
+    this.inferArrival();
+  }
+
+  protected setStopPlace(index: number, place: Place | null): void {
+    const control = this.stops.at(index).controls.place;
+    control.setValue(place);
+    control.markAsDirty();
+    this.inferArrival();
+  }
+
+  protected markDayManual(control: AbstractControl): void {
+    this.manualDays.add(control);
+  }
+
+  /** "Leg 2 · Zurich → Tokyo": where a leg starts and ends, as far as it is known. */
+  protected legLabel(index: number): string {
+    const stops = this.values().stops;
+    const from = index === 0 ? this.origin()?.name : stops[index - 1]?.place?.name;
+    const to = index === stops.length ? this.location()?.name : stops[index]?.place?.name;
+    return t('shared.itemForm.stops.leg', { n: index + 1, from: from ?? '…', to: to ?? '…' });
+  }
+
+  /** "12h" at a stop, once its times are complete and in order. */
+  protected layoverLength(index: number): string {
+    const s = this.values().stops[index];
+    if (!s?.arriveDate || !s.arriveTime || !s.departDate || !s.departTime) return '';
+    const zone = zoneAt(s.place);
+    const minutes = Math.round(toInstant(s.departDate, s.departTime, zone).diff(toInstant(s.arriveDate, s.arriveTime, zone), 'minutes').minutes);
+    return minutes > 0 ? formatMinutes(minutes) : '';
+  }
+
+  /** The departure day and the next ones, for the stop days; always including the chosen ones. */
+  protected readonly stopDays = computed(() => {
+    const v = this.values();
+    if (!v.date) return [];
+    const chosen = v.stops.flatMap((s) => [s.arriveDate, s.departDate]).filter(Boolean);
+    const last = Math.max(3, ...chosen.map((d) => diffDays(v.date, d)));
+    return Array.from({ length: last + 1 }, (_, n) => {
+      const value = addDays(v.date, n);
+      return { value, label: `${n ? `+${n} · ` : ''}${formatDate(value, { weekday: 'short', day: 'numeric', month: 'short' })}` };
+    });
+  });
+
+  /** The stops' error key, once a stop field was left or after trying to save. */
+  protected stopsError(): string | null {
+    const errors = this.form.errors;
+    const key = errors?.['stopsNeedEnds'] ? 'needsEnds' : errors?.['stopsIncomplete'] ? 'incomplete' : errors?.['stopOrder'] ? 'order' : null;
+    if (!key) return null;
+    return this.submitted() || this.stops.touched ? `shared.itemForm.stops.${key}` : null;
+  }
+
+  /**
+   * Infers each stop's days from the times before it (a 23:10 departure that
+   * lands at 06:30 lands the next day), unless the user picked the day.
+   */
+  private inferStopDays(): void {
+    const v = this.form.getRawValue();
+    if (v.type !== 'transport' || !v.date || !v.startTime || !this.stops.length) return;
+    let prev = { date: v.date, time: v.startTime, zone: this.zones().start };
+    for (const group of this.stops.controls) {
+      const s = group.getRawValue();
+      const zone = zoneAt(s.place);
+      for (const [dateControl, time] of [
+        [group.controls.arriveDate, s.arriveTime],
+        [group.controls.departDate, s.departTime],
+      ] as const) {
+        if (!time) continue;
+        if (!this.manualDays.has(dateControl)) dateControl.setValue(inferArrivalDate(prev.date, prev.time, time, prev.zone, zone), { emitEvent: false });
+        prev = { date: dateControl.value || prev.date, time, zone };
+      }
+    }
+    this.values.set(this.form.getRawValue());
+  }
+
+  /** The legs to save, from the ends and the stops; none without stops. */
+  private segments(v: ReturnType<typeof this.form.getRawValue>): TransportSegment[] | undefined {
+    const origin = this.origin();
+    const location = this.location();
+    if (v.type !== 'transport' || !v.stops.length || !v.date || !origin || !location) return undefined;
+    const { start, end } = this.zones();
+    const points = [
+      { place: origin, date: v.date, time: v.startTime, zone: start },
+      ...v.stops.map((s) => ({ place: s.place!, date: s.arriveDate, time: s.arriveTime, zone: undefined as string | undefined })),
+    ];
+    const departures = [{ date: v.date, time: v.startTime, zone: start, carrier: v.carrier, number: v.number }, ...v.stops.map((s) => ({ date: s.departDate, time: s.departTime, zone: undefined, carrier: s.carrier, number: s.number }))];
+    const arrivals = [...v.stops.map((s) => ({ place: s.place!, date: s.arriveDate, time: s.arriveTime, zone: undefined as string | undefined, leaveAirport: s.leaveAirport })), { place: location, date: v.endDate && v.endDate > v.date ? v.endDate : v.date, time: v.endTime, zone: end, leaveAirport: false }];
+    return arrivals.map((arrive, i) => {
+      const depart = departures[i];
+      const leg: TransportSegment = { from: points[i].place, to: arrive.place, departDate: depart.date, departTime: depart.time, arriveDate: arrive.date, arriveTime: arrive.time };
+      if (depart.zone) leg.departZone = depart.zone;
+      if (arrive.zone) leg.arriveZone = arrive.zone;
+      if (depart.carrier.trim()) leg.carrier = depart.carrier.trim();
+      if (depart.number.trim()) leg.number = depart.number.trim();
+      if (arrive.leaveAirport) leg.leaveAirport = true;
+      return leg;
+    });
   }
 
   /** Errors show once the field was left, or after trying to save; never just for opening the form. */
@@ -519,10 +852,14 @@ export class ItemFormDialog implements DirtyAware {
 
   /** Sets the arrival day from the zones (15:45 GMT-6 → 10:30 CEST lands the next day) unless the user chose one. */
   private inferArrival(): void {
+    this.inferStopDays();
     const v = this.form.getRawValue();
     if (!this.endDateManual && v.type === 'transport' && v.date && v.startTime && v.endTime) {
       const { start, end } = this.zones();
-      const arrival = inferArrivalDate(v.date, v.startTime, v.endTime, start, end);
+      // With stops, the last leg leaves the last stop.
+      const last = v.stops.at(-1);
+      const arrival =
+        last?.departDate && last.departTime ? inferArrivalDate(last.departDate, last.departTime, v.endTime, zoneAt(last.place), end) : inferArrivalDate(v.date, v.startTime, v.endTime, start, end);
       this.inferring = true;
       this.form.controls.endDate.setValue(arrival > v.date ? arrival : '');
       this.inferring = false;
@@ -573,9 +910,13 @@ export class ItemFormDialog implements DirtyAware {
   /** Transport always offers an arrival day; other plans only once they already span days. */
   protected readonly showArrivalDay = computed(() => !!this.values().date && (this.isTransport() || !!this.values().endDate));
   protected readonly arrivalOptions = computed(() => {
-    const date = this.values().date;
+    const v = this.values();
+    const date = v.date;
     if (!date) return [];
-    return [1, 2, 3].map((n) => {
+    // A journey with stops may arrive later: up to three days after the last stop, and the day already chosen.
+    const lastStop = v.stops.reduce((latest, s) => Math.max(latest, s.departDate ? diffDays(date, s.departDate) : 0), 0);
+    const days = Math.max(lastStop + 3, v.endDate ? diffDays(date, v.endDate) : 0);
+    return Array.from({ length: days }, (_, i) => i + 1).map((n) => {
       const value = addDays(date, n);
       return { value, label: `+${n} · ${formatDate(value, { weekday: 'short', day: 'numeric', month: 'short' })}` };
     });
@@ -628,7 +969,7 @@ export class ItemFormDialog implements DirtyAware {
     if (booked) this.bookingForm.markAllAsTouched();
     if (this.form.invalid || (booked && (this.bookingForm.invalid || this.paymentsExceed()))) {
       // Leave the user on the first field to fix.
-      queueMicrotask(() => this.host.nativeElement.querySelector<HTMLElement>('input.ng-invalid, select.ng-invalid')?.focus());
+      queueMicrotask(() => this.host.nativeElement.querySelector<HTMLElement>('input.ng-invalid, select.ng-invalid, .stops-error')?.focus());
       return;
     }
     const v = this.form.getRawValue();
@@ -648,6 +989,8 @@ export class ItemFormDialog implements DirtyAware {
         destinationId: v.destinationId || undefined,
         location: this.location() ?? undefined,
         origin: v.type === 'transport' ? (this.origin() ?? undefined) : undefined,
+        // Always set, so removing the last stop clears the saved legs.
+        segments: this.segments(v),
         // The price as entered; the store converts it to the trip's currency and keeps this as the original.
         cost: { amount: Number(v.amount) || 0, currency: v.currency },
         costOriginal: undefined,

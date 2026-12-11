@@ -1,8 +1,62 @@
-import { CATEGORY_ORDER, ITEM_TYPES, TRANSPORT_MODES, type ExpenseCategory, type ItemType, type TransportMode } from '@atlas/domain';
+import { CATEGORY_ORDER, ITEM_TYPES, MAX_SEGMENTS, TRANSPORT_MODES, type ExpenseCategory, type ItemType, type TransportMode } from '@atlas/domain';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsString, Length, Max, Min, ValidateNested } from 'class-validator';
-import { IdField, MoneyDto, OriginalPriceDto, OptionalDateField, OptionalIdField, OptionalTextField, OptionalTimeField, PlaceDto, TextField } from './common.dto';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsOptional, IsString, Length, Max, Min, ValidateNested } from 'class-validator';
+import {
+  DateField,
+  IdField,
+  MoneyDto,
+  OriginalPriceDto,
+  OptionalDateField,
+  OptionalFlagField,
+  OptionalIdField,
+  OptionalTextField,
+  OptionalTimeField,
+  OptionalTimeZoneField,
+  PlaceDto,
+  TextField,
+  TimeField,
+} from './common.dto';
+
+/** One leg of a journey with stops (`TransportSegment` of @atlas/domain). */
+export class SegmentDto {
+  @ApiProperty({ type: PlaceDto })
+  @ValidateNested()
+  @Type(() => PlaceDto)
+  from!: PlaceDto;
+
+  @ApiProperty({ type: PlaceDto })
+  @ValidateNested()
+  @Type(() => PlaceDto)
+  to!: PlaceDto;
+
+  @DateField()
+  departDate!: string;
+
+  @TimeField()
+  departTime!: string;
+
+  @OptionalTimeZoneField('Europe/Madrid')
+  departZone?: string;
+
+  @DateField()
+  arriveDate!: string;
+
+  @TimeField()
+  arriveTime!: string;
+
+  @OptionalTimeZoneField('Europe/Zurich')
+  arriveZone?: string;
+
+  @OptionalTextField(100, 'Swiss')
+  carrier?: string;
+
+  @OptionalTextField(20, 'LX 2027')
+  number?: string;
+
+  @OptionalFlagField('The traveller leaves the airport during the stop this leg arrives at, so that time is free for plans.')
+  leaveAirport?: boolean;
+}
 
 /** A plan: an itinerary item of a scenario (transport, activity, meal…). */
 export class PlanDto {
@@ -75,6 +129,15 @@ export class PlanDto {
   @IsOptional()
   @IsIn(TRANSPORT_MODES)
   transportMode?: TransportMode;
+
+  @ApiPropertyOptional({ type: [SegmentDto], minItems: 2, maxItems: MAX_SEGMENTS, description: 'Legs of a journey with stops, in order. Omit for a direct journey.' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(2)
+  @ArrayMaxSize(MAX_SEGMENTS)
+  @ValidateNested({ each: true })
+  @Type(() => SegmentDto)
+  segments?: SegmentDto[];
 
   @OptionalTextField(200, 'VY 6502 · Vueling')
   subtitle?: string;

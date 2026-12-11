@@ -486,3 +486,90 @@
     color: var(--teal-700);
   }
 }
+
+// ---------- Stops of a journey: one card per stop, with the leg that leaves it.
+.stops {
+  margin: 0 0 14px;
+
+  .add-stop {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+  }
+  .stops-hint {
+    display: block;
+    margin-top: 2px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .stops-error {
+    margin: 0 0 10px;
+  }
+}
+
+.leg-edit {
+  .leg-label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+}
+
+.stop-edit {
+  position: relative;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--teal-700);
+  border-radius: 10px;
+  padding: 4px 12px 0;
+  margin: 0 0 12px;
+  min-width: 0;
+
+  legend {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+
+    app-icon {
+      width: 14px;
+      height: 14px;
+    }
+  }
+  .stop-length {
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .remove-stop {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+  }
+  .day-time {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 6px;
+  }
+  .leg-edit {
+    border-top: 1px dashed var(--line);
+    padding-top: 10px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .stop-edit .remove-stop {
+    width: 44px;
+    height: 44px;
+    top: -6px;
+    right: 0;
+  }
+}

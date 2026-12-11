@@ -1,5 +1,5 @@
 import type { CurrencyCode, Scenario } from '@atlas/domain';
-import type { Prisma } from '../generated/prisma/client';
+import { Prisma } from '../generated/prisma/client';
 import type { ExpenseDto } from './dto/expense.dto';
 import type { PlanDto } from './dto/plan.dto';
 import type { AlternativeDto, AlternativeGroupDto, DestinationDto, ScenarioDto, StayDto } from './dto/scenario.dto';
@@ -286,6 +286,7 @@ export function toPlanDto(row: Prisma.ItineraryItemGetPayload<object>): PlanDto 
     quantity: row.quantity,
     ...opt('category', row.category as PlanDto['category'] | null),
     ...opt('transportMode', row.transportMode as PlanDto['transportMode'] | null),
+    ...opt('segments', row.segments as unknown as PlanDto['segments'] | null),
     ...opt('subtitle', row.subtitle),
     ...opt('notes', row.notes),
   };
@@ -317,6 +318,8 @@ export function planColumns(dto: PlanDto, position: number) {
     quantity: dto.quantity,
     category: dto.category ?? null,
     transportMode: dto.transportMode ?? null,
+    // Plain objects: the DTO instances would carry class metadata into the JSON.
+    segments: dto.segments ? (dto.segments.map((leg) => ({ ...leg, from: { ...leg.from }, to: { ...leg.to } })) as Prisma.InputJsonValue) : Prisma.DbNull,
     subtitle: dto.subtitle ?? null,
     notes: dto.notes ?? null,
   };
