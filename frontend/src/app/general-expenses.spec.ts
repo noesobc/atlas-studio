@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
 import { BudgetLine, generalExpenseLabel, isGeneralExpense, itemCategory, ItineraryItem } from '@atlas/domain';
 import en from '../assets/i18n/en.json';
@@ -15,6 +16,7 @@ import { provideIndexedDbRepositories } from './data/provide-repositories';
 import { buildSeedTrips } from './data/seed';
 import { BudgetPage } from './features/budget/budget.page';
 import { ItemFormData, ItemFormDialog } from './features/planner/item-form.dialog';
+import { DialogService } from './shared/dialog/dialog.service';
 import { PlannerActions } from './features/planner/planner-actions.service';
 import { AtlasStore } from './state/atlas.store';
 
@@ -55,7 +57,7 @@ describe('general expenses: rules', () => {
   });
 });
 
-/** Budget and the expense panel on the sample Moldova trip (2 travellers; insurance and an eSIM without a date). */
+/** Budget and the expense form on the sample Moldova trip (2 travellers; insurance and an eSIM without a date). */
 describe('general expenses on Budget', () => {
   let store: AtlasStore;
   let dialogData: ItemFormData = {};
@@ -75,13 +77,13 @@ describe('general expenses on Budget', () => {
         provideIndexedDbRepositories(),
         { provide: AuthService, useClass: LocalAuthService },
         provideRouter([]),
-        // The expense panel, as the budget page opens it.
+        // The expense form, as the budget page opens it.
         { provide: DIALOG_DATA, useFactory: () => dialogData },
         { provide: DialogRef, useValue: { close, containerInstance: {} } },
       ],
     });
     close.mockReset();
-    dialogData = { type: 'other', drawer: true };
+    dialogData = { type: 'other', general: true };
     use('es');
     const auth = TestBed.inject(AuthService);
     store = TestBed.inject(AtlasStore);
@@ -154,25 +156,19 @@ describe('general expenses on Budget', () => {
     fixture.destroy();
   });
 
-  it('adds an expense without a day in the panel: no times, place or destination, a category and one unit', () => {
+  it('adds a general expense in the short form: concept, category, price, quantity, notes and booking', () => {
     const { fixture, el, set, has } = renderForm();
-    // "Add expense" starts without a day.
-    expect((el.querySelector('[name=date]') as HTMLSelectElement).value).toBe('');
-    expect(has('startTime') || has('endTime') || has('destinationId')).toBe(false);
+    expect(el.textContent).toContain('NUEVO GASTO');
+    expect(el.querySelector('h2, h1')!.textContent).toContain('Añadir gasto');
+    expect(el.querySelector('.segmented')).toBeNull();
+    for (const name of ['date', 'startTime', 'endTime', 'destinationId', 'subtitle', 'transportMode']) expect(has(name), name).toBe(false);
     expect(el.querySelector('app-place-search')).toBeNull();
+    expect(el.querySelector('label.field span')!.textContent).toContain('Concepto');
+    for (const name of ['title', 'category', 'amount', 'currency', 'quantity', 'notes', 'booked']) expect(has(name), name).toBe(true);
     expect((el.querySelector('[name=category]') as HTMLSelectElement).value).toBe('other');
     expect((el.querySelector('[name=quantity]') as HTMLInputElement).value).toBe('1');
-    expect(el.querySelector('.undated-hint')!.textContent).toContain('gasto general');
 
-    // With a day it is a plan again: times, destination and place, for every traveller.
-    set('date', '2027-05-15');
-    expect(has('startTime') && has('endTime') && has('destinationId')).toBe(true);
-    expect(el.querySelector('app-place-search')).not.toBeNull();
-    expect(has('category')).toBe(false);
-    expect((el.querySelector('[name=quantity]') as HTMLInputElement).value).toBe('2');
-
-    // Back to no day: a city tax counted as accommodation.
-    set('date', '');
+    // A city tax counted as accommodation.
     set('title', 'Tasa turística');
     set('category', 'stay');
     set('amount', '4');
@@ -187,9 +183,13 @@ describe('general expenses on Budget', () => {
     fixture.destroy();
   });
 
-  it('keeps no category on a plan with a day', () => {
-    const { fixture, el, set } = renderForm();
-    set('date', '2027-05-15');
+  it('keeps the full plan form, with no category, for a plan with a day', () => {
+    dialogData = { date: '2027-05-15', type: 'activity' };
+    const { fixture, el, set, has } = renderForm();
+    expect(el.querySelector('.segmented')).not.toBeNull();
+    expect(has('date') && has('startTime') && has('destinationId')).toBe(true);
+    expect(has('category')).toBe(false);
+    expect((el.querySelector('[name=quantity]') as HTMLInputElement).value).toBe('2');
     set('title', 'Wine tasting');
     (el.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
     const tasting = store.activeScenario()!.items.find((i) => i.title === 'Wine tasting')!;
@@ -198,21 +198,45 @@ describe('general expenses on Budget', () => {
     fixture.destroy();
   });
 
-  it('edits an expense without a day in the same panel, in "Sin fecha" mode', async () => {
-    const insurance = store.activeScenario()!.items.find((i) => i.title === 'Travel insurance')!;
-    const panel = vi.spyOn(TestBed.inject(PlannerActions), 'addExpense').mockResolvedValue(undefined);
+  it('opens the short form as a centered dialog, never as a side panel', async () => {
+    const dialogs = TestBed.inject(DialogService);
+    const open = vi.spyOn(dialogs, 'open').mockReturnValue({ closed: of(undefined) } as never);
+    const drawer = vi.spyOn(dialogs, 'drawer');
+    await TestBed.inject(PlannerActions).addExpense();
+    expect(open).toHaveBeenCalledWith(ItemFormDialog, { item: undefined, type: 'other', general: true });
+    expect(drawer).not.toHaveBeenCalled();
+  });
+
+  it('edits an expense without a day in the short form, and a plan with a day in the full one', async () => {
+    const items = store.activeScenario()!.items;
+    const insurance = items.find((i) => i.title === 'Travel insurance')!;
+    const taxi = items.find((i) => i.title === 'Taxi to the center')!;
+    const planner = TestBed.inject(PlannerActions);
+    const short = vi.spyOn(planner, 'addExpense').mockResolvedValue(undefined);
+    const full = vi.spyOn(planner, 'editItem').mockResolvedValue(undefined);
     const page = await renderBudget();
-    const row = [...(page.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.expense-tr')].find((r) => r.textContent!.includes('Travel insurance'))!;
-    row.click();
-    expect(panel).toHaveBeenCalledWith(insurance);
+    const row = (title: string) => [...(page.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.expense-tr')].find((r) => r.textContent!.includes(title))!;
+    row('Travel insurance').click();
+    expect(short).toHaveBeenCalledWith(insurance);
+    row('Taxi to the center').click();
+    expect(full).toHaveBeenCalledWith({ item: taxi });
     page.destroy();
 
-    dialogData = { item: insurance, type: 'other', drawer: true };
+    dialogData = { item: insurance, type: 'other', general: true };
     const { fixture, el, has } = renderForm();
     expect(el.textContent).toContain('EDITAR GASTO');
     expect((el.querySelector('[name=category]') as HTMLSelectElement).value).toBe('other');
-    expect(has('startTime')).toBe(false);
+    expect(has('date') || has('startTime')).toBe(false);
     expect((el.querySelector('[name=quantity]') as HTMLInputElement).value).toBe('2');
+    fixture.destroy();
+  });
+
+  it('titles the page "Presupuesto" and the table "Gastos", without "del viaje"', async () => {
+    const fixture = await renderBudget();
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('h1')!.textContent!.trim()).toBe('Presupuesto');
+    expect(host.querySelector('.expenses-section h2')!.firstChild!.textContent!.trim()).toBe('Gastos');
+    expect(host.textContent).not.toContain('del viaje');
     fixture.destroy();
   });
 });

@@ -366,7 +366,7 @@
       },
       "conversion": "{{from}} ≈ {{to}} when saved",
       "category": "Category",
-      "undatedHint": "Without a day it is a general expense (insurance, eSIM, city tax…): it counts in the budget, not in the agenda or the calendar."
+      "concept": "Description"
     },
     "stayForm": {
       "eyebrow": {
@@ -996,7 +996,7 @@
     "addToDay": "Add a plan to this day"
   },
   "budget": {
-    "title": "Trip budget",
+    "title": "Budget",
     "currencyButtonLabel": "Trip currency: {{currency}}. Change currency and exchange rates",
     "currencyButtonTitle": "Trip currency and exchange rates",
     "compareScenarios": "Compare scenarios",
@@ -1046,14 +1046,14 @@
     },
     "expenses": {
       "kicker": "Details",
-      "title": "Trip expenses",
+      "title": "Expenses",
       "search": "Search expenses",
       "category": "Category",
       "allCategories": "All categories",
       "status": "Status",
       "allStatuses": "All statuses",
       "columns": {
-        "item": "Item",
+        "item": "Expense",
         "date": "Date",
         "price": "Price",
         "qty": "Qty",

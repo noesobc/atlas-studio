@@ -482,12 +482,3 @@
     color: var(--teal-700);
   }
 }
-
-// Beside "Day" when no day is chosen: what a plan without a date is.
-.undated-hint {
-  align-self: end;
-  margin: 0 0 4px;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--muted);
-}

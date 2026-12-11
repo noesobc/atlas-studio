@@ -27,12 +27,11 @@ export class PlannerActions {
   }
 
   /**
-   * The expense panel of the budget page: the plan form as a side drawer, with
-   * no day by default (a general expense). Editing a plan without a date opens
-   * it here too.
+   * Budget's "Add expense": a general expense (no day) in the short form,
+   * centered like the other forms. Opening an expense without a date uses it too.
    */
   async addExpense(item?: ItineraryItem): Promise<ID | undefined> {
-    return firstValueFrom(this.dialogs.drawer<ID, ItemFormData>(ItemFormDialog, { item, type: 'other', drawer: true }).closed);
+    return firstValueFrom(this.dialogs.open<ID, ItemFormData>(ItemFormDialog, { item, type: 'other', general: true }).closed);
   }
 
   editStay(data: StayFormData = {}): void {

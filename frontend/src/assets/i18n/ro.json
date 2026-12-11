@@ -366,7 +366,7 @@
       },
       "conversion": "{{from}} ≈ {{to}} la salvare",
       "category": "Categorie",
-      "undatedHint": "Fără o zi este o cheltuială generală (asigurare, eSIM, taxa de oraș…): contează în buget, nu în agendă sau în calendar."
+      "concept": "Descriere"
     },
     "stayForm": {
       "eyebrow": {
@@ -996,7 +996,7 @@
     "addToDay": "Adaugă un plan în această zi"
   },
   "budget": {
-    "title": "Bugetul călătoriei",
+    "title": "Buget",
     "currencyButtonLabel": "Moneda călătoriei: {{currency}}. Schimbă moneda și cursurile de schimb",
     "currencyButtonTitle": "Moneda călătoriei și cursurile de schimb",
     "compareScenarios": "Compară scenariile",
@@ -1046,14 +1046,14 @@
     },
     "expenses": {
       "kicker": "Detalii",
-      "title": "Cheltuielile călătoriei",
+      "title": "Cheltuieli",
       "search": "Caută cheltuieli",
       "category": "Categorie",
       "allCategories": "Toate categoriile",
       "status": "Stare",
       "allStatuses": "Toate stările",
       "columns": {
-        "item": "Element",
+        "item": "Cheltuială",
         "date": "Data",
         "price": "Preț",
         "qty": "Cant.",

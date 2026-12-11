@@ -366,7 +366,7 @@
       },
       "conversion": "{{from}} ≈ {{to}} al guardar",
       "category": "Categoría",
-      "undatedHint": "Sin día es un gasto general (seguro, eSIM, tasa turística…): cuenta en el presupuesto, no en la agenda ni en el calendario."
+      "concept": "Concepto"
     },
     "stayForm": {
       "eyebrow": {
@@ -996,7 +996,7 @@
     "addToDay": "Añadir un plan a este día"
   },
   "budget": {
-    "title": "Presupuesto del viaje",
+    "title": "Presupuesto",
     "currencyButtonLabel": "Moneda del viaje: {{currency}}. Cambiar moneda y tipos de cambio",
     "currencyButtonTitle": "Moneda del viaje y tipos de cambio",
     "compareScenarios": "Comparar escenarios",
@@ -1046,7 +1046,7 @@
     },
     "expenses": {
       "kicker": "Detalle",
-      "title": "Gastos del viaje",
+      "title": "Gastos",
       "search": "Buscar gastos",
       "category": "Categoría",
       "allCategories": "Todas las categorías",

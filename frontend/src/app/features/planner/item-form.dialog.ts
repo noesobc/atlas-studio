@@ -21,8 +21,12 @@ export interface ItemFormData {
   startTime?: string;
   type?: ItemType;
   destinationId?: ID;
-  /** Render as side drawer (budget "Add expense"). */
-  drawer?: boolean;
+  /**
+   * A general expense (Budget's "Add expense", or opening an expense without a
+   * date): concept, category, price, quantity, notes and booking only; no type,
+   * day, times, place or destination.
+   */
+  general?: boolean;
 }
 
 /**
@@ -39,8 +43,7 @@ function timeOrder(zones: () => ZonePair) {
     if (!startTime || !endTime) return null;
     const date = group.get('date')?.value;
     const endDate = group.get('endDate')?.value;
-    // Without a day the times are hidden and not saved (a general expense).
-    if (!date) return null;
+    if (!date) return endTime <= startTime ? { timeOrder: true } : null;
     const { start, end } = zones();
     const mins = realMinutes({ date, endDate: endDate || undefined, startTime, endTime, startZone: start, endZone: end });
     return mins !== null && mins <= 0 ? { timeOrder: true } : null;
@@ -58,12 +61,12 @@ const cents = (n: number) => Math.round(n * 100) / 100;
   styleUrl: './planner-forms.scss',
   template: `
     <app-modal
-      [wide]="!data.drawer"
-      [variant]="data.drawer ? 'drawer' : 'modal'"
-      [eyebrow]="(data.item ? (data.drawer ? 'shared.itemForm.eyebrow.editExpense' : 'shared.itemForm.eyebrow.edit') : data.drawer ? 'shared.itemForm.eyebrow.newExpense' : 'shared.itemForm.eyebrow.newPlan') | transloco"
-      [heading]="data.item ? data.item.title : ((data.drawer ? 'budget.addExpense' : 'studio.agenda.addToItinerary') | transloco)"
+      [wide]="true"
+      [eyebrow]="(data.item ? (general ? 'shared.itemForm.eyebrow.editExpense' : 'shared.itemForm.eyebrow.edit') : general ? 'shared.itemForm.eyebrow.newExpense' : 'shared.itemForm.eyebrow.newPlan') | transloco"
+      [heading]="data.item ? data.item.title : ((general ? 'budget.addExpense' : 'studio.agenda.addToItinerary') | transloco)"
     >
-      <!-- The plan type works as the dialog's tabs: in its header, always in view. -->
+      <!-- The plan type works as the dialog's tabs: in its header, always in view. A general expense has a category instead. -->
+      @if (!general) {
       <div class="segmented four" modal-tabs role="radiogroup" [attr.aria-label]="'shared.itemForm.type' | transloco">
         @for (t of types; track t) {
           <button type="button" role="radio" [attr.aria-checked]="form.controls.type.value === t" [class.active]="form.controls.type.value === t" (click)="form.controls.type.setValue(t)">
@@ -71,16 +74,17 @@ const cents = (n: number) => Math.round(n * 100) / 100;
           </button>
         }
       </div>
+      }
       <form [id]="formId" [formGroup]="form" (ngSubmit)="save()" novalidate>
         <div class="form-row title-row">
           <label class="field">
-            <span>{{ 'shared.fields.title' | transloco }} <span class="req" aria-hidden="true">*</span></span>
+            <span>{{ (general ? 'shared.itemForm.concept' : 'shared.fields.title') | transloco }} <span class="req" aria-hidden="true">*</span></span>
             <input formControlName="title" name="title" required autocomplete="off" [placeholder]="example().title | transloco" [attr.aria-invalid]="showError(form.controls.title)" />
             @if (showError(form.controls.title)) {
               <span class="field-error">{{ 'shared.itemForm.titleRequired' | transloco }}</span>
             }
           </label>
-          @if (undated()) {
+          @if (general) {
             <!-- A general expense counts in the budget under this category (a city tax as accommodation). -->
             <label class="field">
               {{ 'shared.itemForm.category' | transloco }}
@@ -112,12 +116,13 @@ const cents = (n: number) => Math.round(n * 100) / 100;
           }
         </div>
 
+        @if (!general) {
         <label class="field">
           {{ 'studio.details.detail' | transloco }}
           <input formControlName="subtitle" name="subtitle" autocomplete="off" [placeholder]="example().detail | transloco" />
         </label>
 
-        <div class="form-row" [class.three]="!undated()">
+        <div class="form-row three">
           <label class="field">
             {{ 'shared.fields.day' | transloco }}
             <select formControlName="date" name="date">
@@ -127,14 +132,11 @@ const cents = (n: number) => Math.round(n * 100) / 100;
               }
             </select>
           </label>
-          @if (undated()) {
-            <p class="undated-hint">{{ 'shared.itemForm.undatedHint' | transloco }}</p>
-          } @else {
-            <label class="field">{{ (isTransport() ? 'shared.fields.departure' : 'shared.fields.start') | transloco }}<input type="time" formControlName="startTime" name="startTime" autocomplete="off" /></label>
-            <label class="field" [class.invalid]="showTimeError()">{{ (isTransport() ? 'shared.fields.arrival' : 'shared.fields.end') | transloco }}<input type="time" formControlName="endTime" name="endTime" autocomplete="off" [attr.aria-invalid]="showTimeError()" /></label>
-          }
+          <label class="field">{{ (isTransport() ? 'shared.fields.departure' : 'shared.fields.start') | transloco }}<input type="time" formControlName="startTime" name="startTime" autocomplete="off" /></label>
+          <label class="field" [class.invalid]="showTimeError()">{{ (isTransport() ? 'shared.fields.arrival' : 'shared.fields.end') | transloco }}<input type="time" formControlName="endTime" name="endTime" autocomplete="off" [attr.aria-invalid]="showTimeError()" /></label>
         </div>
-        @if (isTransport() && !undated()) {
+        }
+        @if (isTransport() && !general) {
           <div class="form-row">
             <div class="field">
               {{ 'shared.itemForm.origin' | transloco }}
@@ -193,7 +195,7 @@ const cents = (n: number) => Math.round(n * 100) / 100;
           </p>
         }
 
-        @if (!undated()) {
+        @if (!general) {
         <div class="field">
           {{ (isTransport() ? 'shared.itemForm.arrivalPlace' : 'shared.itemForm.mapLocation') | transloco }}
           <app-place-search
@@ -345,6 +347,7 @@ export class ItemFormDialog implements DirtyAware {
   private readonly dialogs = inject(DialogService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  protected readonly general = !!this.data.general;
   protected readonly scenario = this.store.activeScenario;
   protected readonly types: ItemType[] = ['activity', 'transport', 'food', 'other'];
   protected readonly typeLabels = ITEM_TYPE_LABELS;
@@ -364,27 +367,25 @@ export class ItemFormDialog implements DirtyAware {
   private endDateManual = ((i) => !!i?.endDate && !!i.date && !!i.startTime && !!i.endTime && inferArrivalDate(i.date, i.startTime, i.endTime, i.startZone, i.endZone) !== i.endDate)(this.data.item);
   private inferring = false;
 
-  private initialDate(): string {
-    return this.data.item ? (this.data.item.date ?? '') : (this.data.date ?? '');
-  }
-
   protected readonly form = this.fb.nonNullable.group(
     {
       type: [this.data.item?.type ?? this.data.type ?? ('activity' as ItemType)],
       transportMode: [this.data.item?.transportMode ?? ('flight' as TransportMode)],
       title: [this.data.item?.title ?? '', Validators.required],
       subtitle: [this.data.item?.subtitle ?? ''],
-      date: [this.data.item ? (this.data.item.date ?? '') : (this.data.date ?? '')],
-      startTime: [this.data.item?.startTime ?? this.data.startTime ?? ''],
-      endTime: [this.data.item?.endTime ?? ''],
+      // A general expense has no day, so no times either.
+      date: [this.general ? '' : this.data.item ? (this.data.item.date ?? '') : (this.data.date ?? '')],
+      startTime: [this.general ? '' : (this.data.item?.startTime ?? this.data.startTime ?? '')],
+      endTime: [this.general ? '' : (this.data.item?.endTime ?? '')],
       endDate: [this.data.item?.endDate ?? ''],
       destinationId: [this.data.item?.destinationId ?? this.data.destinationId ?? ''],
       // A converted plan shows the price as it was entered, to correct it.
       amount: [this.data.item ? enteredPrice(this.data.item.cost, this.data.item.costOriginal).amount : 0, [Validators.min(0)]],
       currency: [(this.data.item ? enteredPrice(this.data.item.cost, this.data.item.costOriginal).currency : this.trip.currency) as CurrencyCode],
-      // A plan is for every traveller; a general expense (no day) is usually one purchase.
-      quantity: [this.data.item?.quantity ?? (this.initialDate() ? this.trip.travelers : 1), [Validators.min(1)]],
-      category: [(this.data.item ? itemCategory(this.data.item) : (this.data.type ?? 'activity')) as ExpenseCategory],
+      // A plan is for every traveller; a general expense is usually one purchase (insurance for everyone, one eSIM).
+      quantity: [this.data.item?.quantity ?? (this.general ? 1 : this.trip.travelers), [Validators.min(1)]],
+      // Only a general expense shows it: the budget category (a city tax as accommodation).
+      category: [(this.data.item ? itemCategory(this.data.item) : 'other') as ExpenseCategory],
       notes: [this.data.item?.notes ?? ''],
     },
     { validators: timeOrder((): ZonePair => this.zones?.() ?? {}) },
@@ -401,8 +402,6 @@ export class ItemFormDialog implements DirtyAware {
   protected readonly payments = this.bookingForm.controls.payments;
 
   protected readonly values = signal(this.form.getRawValue());
-  /** No day chosen: a general expense, so no times, place or destination, and a category. */
-  protected readonly undated = computed(() => !this.values().date);
   protected readonly bookingValues = signal(this.bookingForm.getRawValue());
 
   /** Examples for the title and the detail, by type (and by mode for transport). */
@@ -494,14 +493,6 @@ export class ItemFormDialog implements DirtyAware {
     });
     this.form.controls.endDate.valueChanges.subscribe(() => {
       if (!this.inferring) this.endDateManual = true;
-    });
-    // The category follows the type until the user picks one.
-    this.form.controls.type.valueChanges.subscribe((type) => {
-      if (!this.form.controls.category.dirty) this.form.controls.category.setValue(type);
-    });
-    // A new plan: one for a general expense, every traveller once it has a day (until the user changes it).
-    this.form.controls.date.valueChanges.subscribe((date) => {
-      if (!this.data.item && !this.form.controls.quantity.dirty) this.form.controls.quantity.setValue(date ? this.trip.travelers : 1);
     });
     for (const c of ['date', 'startTime', 'endTime', 'destinationId', 'type'] as const) {
       this.form.controls[c].valueChanges.subscribe(() => queueMicrotask(() => this.inferArrival()));
@@ -633,8 +624,8 @@ export class ItemFormDialog implements DirtyAware {
       return;
     }
     const v = this.form.getRawValue();
-    // Without a day it is a general expense: no times, and its own category.
-    const dated = !!v.date;
+    // A general expense keeps the category picked here; a plan given a day counts in its type.
+    const category = this.general ? v.category : v.date ? undefined : this.data.item?.category;
     const id = this.store.saveItem(
       {
         id: this.data.item?.id,
@@ -643,8 +634,8 @@ export class ItemFormDialog implements DirtyAware {
         title: v.title.trim(),
         subtitle: v.subtitle.trim() || undefined,
         date: v.date || undefined,
-        startTime: (dated && v.startTime) || undefined,
-        endTime: (dated && v.endTime) || undefined,
+        startTime: v.startTime || undefined,
+        endTime: v.endTime || undefined,
         endDate: v.date && v.endDate && v.endDate > v.date ? v.endDate : undefined,
         destinationId: v.destinationId || undefined,
         location: this.location() ?? undefined,
@@ -653,7 +644,7 @@ export class ItemFormDialog implements DirtyAware {
         cost: { amount: Number(v.amount) || 0, currency: v.currency },
         costOriginal: undefined,
         quantity: Math.max(1, Number(v.quantity) || 1),
-        category: dated ? undefined : v.category,
+        category,
         notes: v.notes.trim() || undefined,
       },
       booked ? this.bookingInput(v.currency) : undefined,
