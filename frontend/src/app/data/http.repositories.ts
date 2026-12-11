@@ -122,7 +122,7 @@ function scenarioBody(s: ScenarioRecord) {
 }
 
 function planBody(p: ItineraryItem) {
-  const { id, type, title, date, startTime, endTime, endDate, startZone, endZone, destinationId, quantity, transportMode, subtitle, notes } = p;
+  const { id, type, title, date, startTime, endTime, endDate, startZone, endZone, destinationId, quantity, category, transportMode, subtitle, notes } = p;
   return {
     id,
     type,
@@ -139,6 +139,7 @@ function planBody(p: ItineraryItem) {
     cost: money(p.cost),
     costOriginal: original(p.costOriginal),
     quantity,
+    category,
     transportMode,
     subtitle,
     notes,

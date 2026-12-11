@@ -228,6 +228,9 @@ model ItineraryItem {
   costOriginalCurrency String?         @db.VarChar(3)
   costExchangeRate     Decimal?        @db.Decimal(20, 10)
   quantity          Int
+  /// Budget category when it is not the type's own (general expenses):
+  /// stay | transport | activity | food | other (CHECK in the migration).
+  category          String?            @db.VarChar(12)
   transportMode     String?            @db.VarChar(12)
   subtitle          String?            @db.VarChar(200)
   notes             String?            @db.VarChar(2000)

@@ -1,4 +1,4 @@
-import { ITEM_TYPES, TRANSPORT_MODES, type ItemType, type TransportMode } from '@atlas/domain';
+import { CATEGORY_ORDER, ITEM_TYPES, TRANSPORT_MODES, type ExpenseCategory, type ItemType, type TransportMode } from '@atlas/domain';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsString, Length, Max, Min, ValidateNested } from 'class-validator';
@@ -65,6 +65,11 @@ export class PlanDto {
   @Min(0)
   @Max(100_000)
   quantity!: number;
+
+  @ApiPropertyOptional({ enum: CATEGORY_ORDER, description: "Budget category when it is not the type's own (general expenses, e.g. a city tax as stay)." })
+  @IsOptional()
+  @IsIn(CATEGORY_ORDER)
+  category?: ExpenseCategory;
 
   @ApiPropertyOptional({ enum: TRANSPORT_MODES })
   @IsOptional()
