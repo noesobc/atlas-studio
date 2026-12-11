@@ -2,8 +2,9 @@ import { t } from '../../core/i18n/locale';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { StayOverlapNoticeComponent } from '../../shared/stay-overlap-notice.component';
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { CATEGORY_LABELS, ITEM_TYPE_LABELS, arrivalDayIssue, formatMinutes, budgetLines, compactRange, Destination, durationLabel, ID, itemTimeLabel, itemZoneLabel, LINE_STATUS_LABELS, LineStatus, stayNights, stayTotal, totalNights } from '@atlas/domain';
+import { NgTemplateOutlet } from '@angular/common';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, signal } from '@angular/core';
+import { CATEGORY_LABELS, ITEM_TYPE_LABELS, arrivalDayIssue, formatMinutes, budgetLines, compactRange, Destination, formatDate, ID, ItemType, ItineraryItem, itemTimeLabel, itemZoneLabel, LINE_STATUS_LABELS, LineStatus, Place, plural, stayTotal, totalNights } from '@atlas/domain';
 import { ClickOutsideDirective } from '../../shared/click-outside.directive';
 import { MenuDirective } from '../../shared/menu.directive';
 import { IconComponent } from '../../shared/icon.component';
@@ -13,7 +14,8 @@ import { AtlasStore } from '../../state/atlas.store';
 import { AlternativeActions } from '../alternatives/alternative-actions.service';
 import { describeGroup } from '../alternatives/alternatives.logic';
 import { PlannerActions } from '../planner/planner-actions.service';
-import { AgendaEntry, StudioState } from './studio-state';
+import { AgendaEntry, Selection, StudioState } from './studio-state';
+import { RouteStop } from './route-logistics';
 import { Viewport } from '../../core/viewport';
 import { DayStripComponent } from '../../shared/day-strip.component';
 import { IconName } from '../../shared/icon.component';
@@ -29,7 +31,7 @@ function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: numb
 
 @Component({
   selector: 'app-itinerary-panel',
-  imports: [TimePipe, TranslocoPipe, PluralPipe, IconComponent, MoneyPipe, DayPipe, CdkDropList, CdkDrag, CdkDragHandle, ClickOutsideDirective, MenuDirective, DayStripComponent, StayOverlapNoticeComponent],
+  imports: [NgTemplateOutlet, TimePipe, TranslocoPipe, PluralPipe, IconComponent, MoneyPipe, DayPipe, CdkDropList, CdkDrag, CdkDragHandle, ClickOutsideDirective, MenuDirective, DayStripComponent, StayOverlapNoticeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './itinerary-panel.component.scss',
   templateUrl: './itinerary-panel.component.html',
@@ -45,6 +47,10 @@ export class ItineraryPanelComponent {
   protected readonly typeLabels = ITEM_TYPE_LABELS;
   protected readonly categoryLabels = CATEGORY_LABELS;
   protected readonly menuFor = signal<ID | null>(null);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  /** The daily agenda adds these; journeys are added in Route & logistics. */
+  private readonly agendaTypes: ItemType[] = ['activity', 'food', 'other'];
   /** Phones: day strip, tap to edit, a floating add button, no dragging. */
   protected readonly mobile = inject(Viewport).mobile;
   /** The same order on every screen: the route first, then the daily agenda. */
@@ -88,30 +94,6 @@ export class ItineraryPanelComponent {
       .map((d) => ({ day: d, count: scenario?.items.filter((i) => i.date === d.date).length ?? 0 }));
   });
 
-  protected readonly routeStops = computed(() => {
-    const scenario = this.scenario();
-    if (!scenario) return [];
-    return scenario.destinations.map((d, i) => {
-      const stays = scenario.stays.filter((s) => s.destinationId === d.id);
-      const first = stays[0];
-      const last = stays.at(-1);
-      const prev = scenario.destinations[i - 1];
-      const km = prev ? distanceKm(prev, d) : 0;
-      const transfer = scenario.items.find((it) => it.type === 'transport' && it.destinationId === d.id);
-      return {
-        destination: d,
-        stays: stays.map((s) => ({ stay: s, nights: stayNights(s) })),
-        range: first && last ? compactRange(first.checkIn, last.checkOut) : '',
-        km,
-        transfer: transfer
-          ? `${transfer.title}${transfer.startTime && transfer.endTime ? ' · ' + durationLabel(transfer.startTime, transfer.endTime) : ''}`
-          : prev
-            ? t('studio.route.distanceFrom', { km: Math.round(km), place: prev.name })
-            : '',
-      };
-    });
-  });
-
   protected icon = itemIcon;
   protected timeLabel = itemTimeLabel;
   /** Only an arrival before the departure, or a journey over 72 hours: a later day with a layover is fine. */
@@ -120,16 +102,99 @@ export class ItineraryPanelComponent {
   protected stayTitle = (place: string) => t('studio.agenda.stayIn', { place });
   protected zoneLabel = itemZoneLabel;
 
+  /** Journeys and stays: context in the agenda, edited in Route & logistics. */
+  protected isContext(entry: AgendaEntry): boolean {
+    return entry.kind === 'stay' || entry.item.type === 'transport';
+  }
+
+  /** A row of the template that lists journeys (its context is untyped). */
+  protected asItem(item: ItineraryItem): ItineraryItem {
+    return item;
+  }
+
+  /** "Edit in Route & logistics": opens the route tab with the element selected and in view. */
+  protected showInRoute(entry: AgendaEntry): void {
+    this.state.showInRoute({ kind: entry.kind, id: entry.id });
+    afterNextRender(() => this.host.nativeElement.querySelector(`[data-route-id="${entry.id}"]`)?.scrollIntoView({ block: 'nearest' }), { injector: this.injector });
+  }
+
+  /** A stay or a journey in the route: desktop selects it (map); phones open it for editing. */
+  protected openRow(selection: NonNullable<Selection>): void {
+    if (!this.mobile()) {
+      this.state.select(selection);
+      return;
+    }
+    const scenario = this.scenario();
+    if (selection.kind === 'item') {
+      const item = scenario?.items.find((i) => i.id === selection.id);
+      if (item) void this.planner.editItem({ item });
+    } else {
+      const stay = scenario?.stays.find((s) => s.id === selection.id);
+      if (stay) this.planner.editStay({ stay });
+    }
+  }
+
+  /** "4–8 Oct · 4 nights", a single day for a day trip, or why there are no dates yet. */
+  protected stopDates(stop: RouteStop): string {
+    const nights = stop.nights ? ` · ${plural(stop.nights, 'night')}` : '';
+    if (!stop.start || !stop.end) return t(stop.destination.dayTrip ? 'studio.route.dayTrip' : 'studio.route.noDates');
+    const dates = stop.start === stop.end ? formatDate(stop.start, { day: 'numeric', month: 'short' }) : compactRange(stop.start, stop.end);
+    return `${dates}${nights || (stop.destination.dayTrip ? ` · ${t('studio.route.dayTrip')}` : '')}`;
+  }
+
+  /** "≈ 45 km from Lisbon" under a leg with no journey yet. */
+  protected distanceFromPrevious(stop: RouteStop): number {
+    const prev = this.scenario()?.destinations[stop.index - 1];
+    return prev ? Math.round(distanceKm(prev, stop.destination)) : 0;
+  }
+
+  private place(d: Destination): Place {
+    return { name: d.name, lat: d.lat, lng: d.lng };
+  }
+
+  private addJourney(data: { date?: string; destinationId?: ID; origin?: Place }): void {
+    void this.planner.editItem({ ...data, type: 'transport', types: ['transport'] }).then((id) => {
+      if (id) this.state.select({ kind: 'item', id });
+    });
+  }
+
+  /** The journey that reaches a stop, leaving from the one before it. */
+  protected addArrival(stop: RouteStop): void {
+    const logistics = this.state.logistics();
+    const prev = logistics.stops[stop.index - 1];
+    this.addJourney({
+      date: stop.start ?? prev?.end ?? this.trip()?.startDate,
+      destinationId: stop.destination.id,
+      origin: prev ? this.place(prev.destination) : undefined,
+    });
+  }
+
+  /** A journey during the stay (a day trip, a taxi), leaving from the stop. */
+  protected addLocal(stop: RouteStop): void {
+    this.addJourney({ date: stop.start ?? this.trip()?.startDate, destinationId: stop.destination.id, origin: this.place(stop.destination) });
+  }
+
+  /** The way home, on the trip's last day, from the last stop. */
+  protected addReturn(): void {
+    const last = this.state.logistics().stops.at(-1);
+    this.addJourney({ date: this.trip()?.endDate, origin: last ? this.place(last.destination) : undefined });
+  }
+
+  /** A stay in the stop, from the end of its last stay (or its first day). */
+  protected addStayTo(stop: RouteStop): void {
+    this.planner.editStay({ destinationId: stop.destination.id, checkIn: stop.stays.at(-1)?.stay.checkOut ?? stop.start });
+  }
+
   protected isSelected(entry: AgendaEntry): boolean {
     const sel = this.state.selection();
     return !!sel && sel.id === entry.id;
   }
 
-  /** Desktop: selects it (details and map). Phones: opens it for editing. */
+  /** Desktop: selects it (details and map). Phones: opens a plan for editing, or a journey or stay in the route. */
   protected selectEntry(entry: AgendaEntry): void {
     if (!this.mobile()) this.state.select({ kind: entry.kind, id: entry.id });
+    else if (this.isContext(entry)) this.showInRoute(entry);
     else if (entry.kind === 'item') void this.planner.editItem({ item: entry.item });
-    else void this.planner.editStay({ stay: entry.stay });
   }
 
   protected setMode(mode: 'route' | 'agenda'): void {
@@ -149,15 +214,9 @@ export class ItineraryPanelComponent {
 
   protected addToDay(): void {
     const day = this.state.day();
-    void this.planner.editItem({ date: day?.date, destinationId: day?.destinationId }).then((id) => {
+    void this.planner.editItem({ date: day?.date, destinationId: day?.destinationId, types: this.agendaTypes }).then((id) => {
       if (id) this.state.select({ kind: 'item', id });
     });
-  }
-
-  /** A stay that starts on the chosen day, in its destination. */
-  protected addStay(): void {
-    const day = this.state.day();
-    this.planner.editStay({ destinationId: day?.destinationId, checkIn: day?.date });
   }
 
   protected toggleMenu(id: ID, event: Event): void {

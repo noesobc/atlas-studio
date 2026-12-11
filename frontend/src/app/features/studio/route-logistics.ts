@@ -1,0 +1,80 @@
+import { Day, Destination, ID, ISODate, ItineraryItem, Scenario, Stay, stayNights } from '@atlas/domain';
+
+/** A destination of the route with its dates, stays and the journeys around it. */
+export interface RouteStop {
+  destination: Destination;
+  /** Position in the route, from 0. */
+  index: number;
+  /** First and last day it covers: its stays, else its dated plans (not the journey home). */
+  start?: ISODate;
+  end?: ISODate;
+  /** Nights of its stays (none for a day trip). */
+  nights: number;
+  stays: { stay: Stay; nights: number }[];
+  /** Journeys that bring the traveller here: the leg before this stop (from home for the first one). */
+  arrival: ItineraryItem[];
+  /** Journeys during the stay: day trips, the bus back, a taxi to the station… */
+  local: ItineraryItem[];
+}
+
+export interface RouteLogistics {
+  stops: RouteStop[];
+  /** Journeys home, on the trip's last day. */
+  return: ItineraryItem[];
+}
+
+const byTime = (a: ItineraryItem, b: ItineraryItem) => `${a.date}${a.startTime ?? '99'}`.localeCompare(`${b.date}${b.startTime ?? '99'}`);
+
+/**
+ * The route as logistics: each destination with its stays and the journeys
+ * that reach it, the ones during the stay, and the way home. Only dated
+ * transport counts: a journey without a date is a general expense, which lives
+ * on Budget.
+ *
+ * A journey goes, in this order:
+ * - home, when it is on the trip's last day (or later);
+ * - to the leg of its destination, when it is on or before that destination's
+ *   first day (the flight there and the taxi from the airport);
+ * - to that destination's local journeys otherwise (a day trip, the bus back);
+ * - without a destination, to the destination of its day, else the first one.
+ */
+export function routeLogistics(scenario: Scenario, days: Day[], tripEnd: ISODate): RouteLogistics {
+  const dated = scenario.items.filter((i) => !!i.date);
+  const stops: RouteStop[] = scenario.destinations.map((destination, index) => {
+    const stays = scenario.stays.filter((s) => s.destinationId === destination.id);
+    // Without stays, its plans give the dates; the journey home does not (a flight back from where it started).
+    const plans = dated.filter((i) => i.destinationId === destination.id);
+    const beforeHome = plans.filter((i) => i.date! < tripEnd);
+    const dates = stays.length
+      ? stays.flatMap((s) => [s.checkIn, s.checkOut])
+      : (beforeHome.length ? beforeHome : plans).flatMap((i) => [i.date!, i.endDate ?? i.date!]);
+    const sorted = [...dates].sort();
+    return {
+      destination,
+      index,
+      start: sorted[0],
+      end: sorted.at(-1),
+      nights: stays.reduce((sum, s) => sum + stayNights(s), 0),
+      stays: [...stays].sort((a, b) => a.checkIn.localeCompare(b.checkIn)).map((stay) => ({ stay, nights: stayNights(stay) })),
+      arrival: [],
+      local: [],
+    };
+  });
+  const byId = new Map<ID, RouteStop>(stops.map((s) => [s.destination.id, s]));
+  const home: ItineraryItem[] = [];
+
+  for (const item of dated.filter((i) => i.type === 'transport').sort(byTime)) {
+    const date = item.date!;
+    const stop = item.destinationId ? byId.get(item.destinationId) : undefined;
+    if (date >= tripEnd) home.push(item);
+    else if (stop && (!stop.start || date <= stop.start)) stop.arrival.push(item);
+    else if (stop) stop.local.push(item);
+    else {
+      const dayStop = byId.get(days.find((d) => d.date === date)?.destinationId ?? '') ?? stops[0];
+      if (dayStop) dayStop.local.push(item);
+      else home.push(item);
+    }
+  }
+  return { stops, return: home };
+}
+

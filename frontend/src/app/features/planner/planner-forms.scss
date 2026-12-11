@@ -33,14 +33,18 @@
   }
 }
 
-// The four plan types always in one row; 2 × 2 where they do not fit.
-.segmented.four {
+// The plan types always in one row (four, or three from the daily agenda); 2 × 2 where four do not fit.
+.segmented.four,
+.segmented.three {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 
   button {
     min-width: 0;
     white-space: nowrap;
   }
+}
+.segmented.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 @media (max-width: 420px) {

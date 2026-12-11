@@ -80,7 +80,7 @@ describe('overlapping stays', () => {
   });
 });
 
-/** The warning on screen: in Route & stays (Trip Studio) and on the Budget page, never as a schedule conflict. */
+/** The warning on screen: in Route & logistics (Trip Studio) and on the Budget page, never as a schedule conflict. */
 describe('overlapping stays on screen', () => {
   let store: AtlasStore;
 
@@ -132,7 +132,7 @@ describe('overlapping stays on screen', () => {
     fixture.destroy();
   });
 
-  it('warns in Route & stays of Trip Studio', async () => {
+  it('warns in Route & logistics of Trip Studio', async () => {
     TestBed.inject(StudioState).mode.set('route');
     const fixture = TestBed.createComponent(ItineraryPanelComponent);
     fixture.detectChanges();

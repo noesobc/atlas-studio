@@ -814,11 +814,11 @@
         "tooLong": "Dura {{duration}} con este día de llegada (más de 72 h)",
         "beforeDeparture": "Con este día de llegada, llega antes de salir"
       },
-      "addStay": "Añadir alojamiento"
+      "editInRoute": "Editar en Ruta y logística"
     },
     "route": {
-      "title": "Ruta y estancias",
-      "addStay": "Añadir estancia",
+      "title": "Ruta y logística",
+      "addStay": "Añadir alojamiento",
       "dayTrip": "Excursión de un día",
       "noDates": "Sin fechas todavía",
       "optionsFor": "Opciones de {{name}}",
@@ -828,7 +828,13 @@
       "emptyMessage": "Añade el primer destino para empezar a trazar el viaje.",
       "addDestination": "Añadir destino",
       "scenarioHint": "La ruta es propia de «{{scenario}}»: los demás escenarios no cambian.",
-      "distanceFrom": "≈ {{km}} km desde {{place}}"
+      "distanceFrom": "≈ {{km}} km desde {{place}}",
+      "outbound": "Ida",
+      "leg": "{{from}} → {{to}}",
+      "addTransport": "Añadir transporte",
+      "addLocal": "Añadir desplazamiento",
+      "local": "Desplazamientos",
+      "return": "Vuelta"
     },
     "details": {
       "detail": "Detalle"

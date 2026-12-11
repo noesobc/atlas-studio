@@ -32,18 +32,45 @@
     }
 
     <div class="timeline">
-      @for (entry of state.agenda(); track entry.id; let last = $last) {
+      @for (entry of state.agenda(); track entry.id + (entry.kind === 'stay' ? entry.moment : ''); let last = $last) {
+        @if (isContext(entry)) {
+          <!-- Journeys and stays are edited in Route & logistics: here they are context for the day. -->
+          <article class="event context" [class.map-linked]="isSelected(entry)" (click)="selectEntry(entry)" tabindex="0" (keydown.enter)="selectEntry(entry)">
+            <span class="time" [class.approx]="entry.kind === 'stay' && !entry.explicit" [title]="entry.kind === 'stay' && !entry.explicit ? ('studio.agenda.usualTime' | transloco) : ''">{{ (entry.time | time) || '—' }}</span>
+            @if (entry.kind === 'item') {
+              <div class="tile transport"><app-icon [name]="icon(entry.item)" /></div>
+              <div class="event-copy">
+                <strong>{{ entry.item.title }}</strong>
+                @if (entry.arrival) {
+                  <span>{{ 'studio.agenda.arrival' | transloco: { date: (entry.item.date | day: 'short'), time: (entry.item.startTime | time) } }}</span>
+                } @else {
+                  <span>{{ entry.item.subtitle || timeLabel(entry.item) }}</span>
+                }
+                <button type="button" class="link-button edit-in-route" (click)="$event.stopPropagation(); showInRoute(entry)" (keydown.enter)="$event.stopPropagation()">{{ 'studio.agenda.editInRoute' | transloco }}</button>
+              </div>
+            } @else {
+              <div class="tile stay"><app-icon name="hotel" /></div>
+              <div class="event-copy">
+                <strong>{{ entry.stay.name }}</strong>
+                @if (entry.moment === 'in') {
+                  <span>{{ 'shared.checkIn' | transloco }} · {{ entry.nights | plural: 'night' }}{{ entry.explicit ? '' : ' · ' + ('studio.agenda.approxTime' | transloco) }}</span>
+                } @else {
+                  <span>{{ 'shared.checkOut' | transloco }}{{ entry.explicit ? '' : ' · ' + ('studio.agenda.approxTime' | transloco) }}</span>
+                }
+                <button type="button" class="link-button edit-in-route" (click)="$event.stopPropagation(); showInRoute(entry)" (keydown.enter)="$event.stopPropagation()">{{ 'studio.agenda.editInRoute' | transloco }}</button>
+              </div>
+            }
+            @if (!last) {
+              <i class="line"></i>
+            }
+          </article>
+        } @else if (entry.kind === 'item') {
         <article class="event" [class.map-linked]="isSelected(entry)" (click)="selectEntry(entry)" tabindex="0" (keydown.enter)="selectEntry(entry)">
-          <span class="time" [class.approx]="entry.kind === 'stay' && !entry.explicit" [title]="entry.kind === 'stay' && !entry.explicit ? ('studio.agenda.usualTime' | transloco) : ''">{{ (entry.time | time) || '—' }}@if (mobile()) {<span class="type-label"> · {{ entry.kind === 'item' ? typeLabels[entry.item.type] : categoryLabels.stay }}</span>}</span>
-          @if (entry.kind === 'item') {
+          <span class="time">{{ (entry.time | time) || '—' }}@if (mobile()) {<span class="type-label"> · {{ typeLabels[entry.item.type] }}</span>}</span>
             <div class="tile" [class]="entry.item.type"><app-icon [name]="icon(entry.item)" /></div>
             <div class="event-copy">
               <strong>{{ entry.item.title }}</strong>
-              @if (entry.arrival) {
-                <span>{{ 'studio.agenda.arrival' | transloco: { date: (entry.item.date | day: 'short'), time: (entry.item.startTime | time) } }}</span>
-              } @else {
-                <span>{{ entry.item.subtitle || timeLabel(entry.item) }}</span>
-              }
+              <span>{{ entry.item.subtitle || timeLabel(entry.item) }}</span>
               @if (zoneLabel(entry.item); as z) {
                 <span class="zone-line">{{ z }}</span>
               }
@@ -64,9 +91,7 @@
               }
             </div>
             <span class="event-price">
-              @if (entry.arrival) {
-                <span class="muted">—</span>
-              } @else if (entry.item.cost.amount) {
+              @if (entry.item.cost.amount) {
                 {{ entry.item.cost.amount * entry.item.quantity | money: entry.item.cost.currency }}
               } @else {
                 {{ 'studio.agenda.free' | transloco }}
@@ -81,8 +106,8 @@
                   @if (entry.item.type === 'other') {
                     <button (click)="planner.convertToStay(entry.item)"><app-icon name="hotel" /> {{ 'shared.convertToStay.action' | transloco }}</button>
                   }
-                  @if (entry.item.type === 'transport' || entry.item.type === 'activity') {
-                    <button (click)="state.select({ kind: 'item', id: entry.id }); alternatives.addOption(entry.item.type === 'transport' ? 'transport' : 'activity', entry.id, entry.item.title)">
+                  @if (entry.item.type === 'activity') {
+                    <button (click)="state.select({ kind: 'item', id: entry.id }); alternatives.addOption('activity', entry.id, entry.item.title)">
                       <app-icon name="plus" /> {{ (optionTags()[entry.id] ? 'studio.agenda.viewOptions' : 'studio.agenda.addAnotherOption') | transloco }}
                     </button>
                   }
@@ -90,47 +115,11 @@
                 </div>
               }
             </div>
-          } @else {
-            <div class="tile stay"><app-icon name="hotel" /></div>
-            <div class="event-copy">
-              <strong>{{ entry.stay.name }}</strong>
-              @if (entry.moment === 'in') {
-                <span>{{ 'shared.checkIn' | transloco }} · {{ entry.nights | plural: 'night' }}{{ entry.explicit ? '' : ' · ' + ('studio.agenda.approxTime' | transloco) }}</span>
-              } @else {
-                <span>{{ 'shared.checkOut' | transloco }}{{ entry.explicit ? '' : ' · ' + ('studio.agenda.approxTime' | transloco) }}</span>
-              }
-              @if (lineStatus()[entry.id] !== 'estimated') {
-                <em class="badge" [class]="lineStatus()[entry.id]">{{ statusLabels[lineStatus()[entry.id]] }}</em>
-              }
-              @if (optionTags()[entry.id]; as tag) {
-                <em class="options-tag" [class.pending]="tag.pending"><app-icon name="compare" /> {{ tag.count | plural: 'option' }}{{ tag.pending ? ' · ' + ('studio.agenda.toDecide' | transloco) : '' }}</em>
-              }
-            </div>
-            <span class="event-price">
-              @if (entry.moment === 'in') {
-                {{ stayTotal(entry.stay).amount | money: entry.stay.nightlyRate.currency }}
-              } @else {
-                <span class="muted">—</span>
-              }
-            </span>
-            <div class="event-menu" (appClickOutside)="menuFor() === entry.id && menuFor.set(null)">
-              <button class="icon-button plain" (click)="toggleMenu(entry.id, $event)" [attr.aria-label]="'studio.agenda.moreOptions' | transloco" aria-haspopup="menu" [attr.aria-expanded]="menuFor() === entry.id"><app-icon name="dots" /></button>
-              @if (menuFor() === entry.id) {
-                <div class="menu" appMenu [attr.aria-label]="'studio.agenda.options' | transloco" (click)="menuFor.set(null); $event.stopPropagation()">
-                  <button (click)="planner.editStay({ stay: entry.stay })"><app-icon name="edit" /> {{ 'shared.actions.edit' | transloco }}</button>
-                  <button (click)="planner.booking('stay', entry.id)"><app-icon name="ticket" /> {{ 'studio.agenda.bookingAndPayments' | transloco }}</button>
-                  <button (click)="state.select({ kind: 'stay', id: entry.id }); alternatives.addOption('stay', entry.id, stayTitle(day.destinationName ?? entry.stay.name))">
-                    <app-icon name="plus" /> {{ (optionTags()[entry.id] ? 'studio.agenda.viewOptions' : 'studio.agenda.addAnotherOption') | transloco }}
-                  </button>
-                  <button class="danger" (click)="planner.deleteStay(entry.stay)"><app-icon name="trash" /> {{ 'shared.actions.delete' | transloco }}</button>
-                </div>
-              }
-            </div>
-          }
           @if (!last) {
             <i class="line"></i>
           }
         </article>
+        }
       } @empty {
         <div class="empty-state">
           <strong>{{ 'studio.agenda.freeDay' | transloco }}</strong>
@@ -140,13 +129,9 @@
     </div>
 
     @if (mobile()) {
-      <button type="button" class="link-button add-stay" (click)="addStay()"><app-icon name="hotel" /> {{ 'studio.agenda.addStay' | transloco }}</button>
       <button class="primary-button collapse-mobile" (click)="addToDay()"><app-icon name="plus" /> {{ 'studio.agenda.addToDayLabel' | transloco }}</button>
     } @else {
-    <div class="add-row">
       <button class="dashed-add" (click)="addToDay()"><app-icon name="plus" /> {{ 'studio.agenda.addToItinerary' | transloco }}</button>
-      <button class="dashed-add" (click)="addStay()"><app-icon name="hotel" /> {{ 'studio.agenda.addStay' | transloco }}</button>
-    </div>
     }
 
     @for (p of mobile() ? [] : previews(); track p.day.date) {
@@ -158,55 +143,148 @@
     }
   }
 } @else {
+  @let logistics = state.logistics();
   <div class="panel-head route-heading">
     <div>
       <span class="kicker">{{ 'studio.route.title' | transloco }}</span>
-      <h2>{{ scenario()?.destinations?.length | plural: 'destination' }} · {{ nights() | plural: 'night' }}</h2>
+      <h2>{{ logistics.stops.length | plural: 'destination' }} · {{ nights() | plural: 'night' }}</h2>
     </div>
-    <button class="icon-button plain" (click)="planner.editStay()" [attr.aria-label]="'studio.route.addStay' | transloco" [title]="'studio.route.addStay' | transloco"><app-icon name="plus" /></button>
   </div>
 
   <app-stay-overlap-notice [scenario]="scenario()" />
 
-  <div class="route-list" cdkDropList (cdkDropListDropped)="reorder($event)">
-    @for (stop of routeStops(); track stop.destination.id; let i = $index) {
-      <div
-        class="route-stop"
-        cdkDrag
-        [cdkDragDisabled]="mobile()"
-        [class.active]="state.selection()?.id === stop.destination.id"
-        (click)="openStop(stop.destination.id)"
-        tabindex="0"
-        (keydown.enter)="openStop(stop.destination.id)"
-      >
-        <span class="stop-index" cdkDragHandle [title]="'trips.form.dragToReorder' | transloco">{{ i + 1 }}</span>
-        <div class="stop-body">
-          <strong>{{ stop.destination.name }}</strong>
-          <small>{{ stop.range || ((stop.destination.dayTrip ? 'studio.route.dayTrip' : 'studio.route.noDates') | transloco) }}{{ stop.destination.country ? ' · ' + stop.destination.country : '' }}</small>
-          @for (s of stop.stays; track s.stay.id) {
-            <button type="button" class="stay-link" (click)="$event.stopPropagation(); state.select({ kind: 'stay', id: s.stay.id })">
-              <app-icon name="hotel" />{{ s.stay.name }} · {{ s.nights | plural: 'night' }}
-              @if (lineStatus()[s.stay.id] !== 'estimated') {
-                <em class="badge" [class]="lineStatus()[s.stay.id]">{{ statusLabels[lineStatus()[s.stay.id]] }}</em>
-              }
+  <!-- A journey (the way there, between stops, local or home), with its menu. -->
+  <ng-template #journeyRow let-j>
+    @let item = asItem(j);
+    <div class="logistics-row" [class.active]="state.selection()?.id === item.id" [attr.data-route-id]="item.id" (click)="$event.stopPropagation(); openRow({ kind: 'item', id: item.id })" tabindex="0" (keydown.enter)="$event.stopPropagation(); openRow({ kind: 'item', id: item.id })">
+      <div class="tile transport"><app-icon [name]="icon(item)" /></div>
+      <div class="row-copy">
+        <strong>{{ item.title }}</strong>
+        <span>{{ item.date | day: 'short' }} · {{ timeLabel(item) }}</span>
+        @if (zoneLabel(item); as z) {
+          <span class="zone-line">{{ z }}</span>
+        }
+        @if (arrivalIssue(item); as issue) {
+          <span class="arrival-warning">
+            <app-icon name="warning" />
+            <span>{{ 'studio.agenda.arrivalIssue.' + issue.reason | transloco: { duration: duration(issue.minutes) } }}</span>
+            <button type="button" class="link-button" (click)="$event.stopPropagation(); store.useInferredArrival(item.id)" (keydown.enter)="$event.stopPropagation()">
+              {{ 'shared.arrivalCheck.use' | transloco: { date: (issue.suggested | day: 'medium') } }}
             </button>
-          }
-          @if (stop.transfer) {
-            <em class="transfer"><app-icon name="route" /> {{ stop.transfer }}</em>
-          }
-        </div>
-        <div class="event-menu" (appClickOutside)="menuFor() === stop.destination.id && menuFor.set(null)">
-          <button class="icon-button plain" (click)="toggleMenu(stop.destination.id, $event)" [attr.aria-label]="'studio.route.optionsFor' | transloco: { name: stop.destination.name }" aria-haspopup="menu" [attr.aria-expanded]="menuFor() === stop.destination.id"><app-icon name="dots" /></button>
-          @if (menuFor() === stop.destination.id) {
-            <div class="menu" appMenu [attr.aria-label]="'studio.agenda.options' | transloco" (click)="menuFor.set(null); $event.stopPropagation()">
-              <button (click)="planner.editStay({ destinationId: stop.destination.id })"><app-icon name="hotel" /> {{ 'studio.route.addStay' | transloco }}</button>
-              @for (s of stop.stays; track s.stay.id) {
-                <button (click)="planner.editStay({ stay: s.stay })"><app-icon name="edit" /> {{ s.stay.name }}</button>
+          </span>
+        }
+        @if (lineStatus()[item.id] !== 'estimated') {
+          <em class="badge" [class]="lineStatus()[item.id]">{{ statusLabels[lineStatus()[item.id]] }}</em>
+        }
+        @if (optionTags()[item.id]; as tag) {
+          <em class="options-tag" [class.pending]="tag.pending"><app-icon name="compare" /> {{ tag.count | plural: 'option' }}{{ tag.pending ? ' · ' + ('studio.agenda.toDecide' | transloco) : '' }}</em>
+        }
+      </div>
+      <span class="row-price">
+        @if (item.cost.amount) {
+          {{ item.cost.amount * item.quantity | money: item.cost.currency }}
+        } @else {
+          {{ 'studio.agenda.free' | transloco }}
+        }
+      </span>
+      <div class="event-menu" (appClickOutside)="menuFor() === item.id && menuFor.set(null)">
+        <button class="icon-button plain" (click)="toggleMenu(item.id, $event)" [attr.aria-label]="'studio.route.optionsFor' | transloco: { name: item.title }" aria-haspopup="menu" [attr.aria-expanded]="menuFor() === item.id"><app-icon name="dots" /></button>
+        @if (menuFor() === item.id) {
+          <div class="menu" appMenu [attr.aria-label]="'studio.route.optionsFor' | transloco: { name: item.title }" (click)="menuFor.set(null); $event.stopPropagation()">
+            <button (click)="planner.editItem({ item })"><app-icon name="edit" /> {{ 'shared.actions.edit' | transloco }}</button>
+            <button (click)="planner.booking('item', item.id)"><app-icon name="ticket" /> {{ 'studio.agenda.bookingAndPayments' | transloco }}</button>
+            <button (click)="state.select({ kind: 'item', id: item.id }); alternatives.addOption('transport', item.id, item.title)">
+              <app-icon name="plus" /> {{ (optionTags()[item.id] ? 'studio.agenda.viewOptions' : 'studio.agenda.addAnotherOption') | transloco }}
+            </button>
+            <button class="danger" (click)="planner.deleteItem(item)"><app-icon name="trash" /> {{ 'shared.actions.delete' | transloco }}</button>
+          </div>
+        }
+      </div>
+    </div>
+  </ng-template>
+
+  <div class="route-list" cdkDropList (cdkDropListDropped)="reorder($event)">
+    @for (stop of logistics.stops; track stop.destination.id; let i = $index) {
+      <div class="route-block" cdkDrag [cdkDragDisabled]="mobile()">
+        <!-- The leg that reaches this stop: from home for the first one. -->
+        <div class="leg">
+          <span class="leg-label"><app-icon name="route" /> {{ i === 0 ? ('studio.route.outbound' | transloco) : ('studio.route.leg' | transloco: { from: logistics.stops[i - 1].destination.name, to: stop.destination.name }) }}</span>
+          @for (j of stop.arrival; track j.id) {
+            <ng-container *ngTemplateOutlet="journeyRow; context: { $implicit: j }" />
+          } @empty {
+            <div class="leg-empty">
+              <button type="button" class="link-button" (click)="addArrival(stop)"><app-icon name="plus" /> {{ 'studio.route.addTransport' | transloco }}</button>
+              @if (distanceFromPrevious(stop); as km) {
+                <small>{{ 'studio.route.distanceFrom' | transloco: { km: km, place: logistics.stops[i - 1].destination.name } }}</small>
               }
-              <button (click)="planner.editDestination(stop.destination)"><app-icon name="pin" /> {{ 'studio.route.editDestination' | transloco }}</button>
-              <button class="danger" (click)="planner.deleteDestination(stop.destination)"><app-icon name="trash" /> {{ 'studio.route.removeFromRoute' | transloco }}</button>
             </div>
           }
+        </div>
+
+        <div
+          class="route-stop"
+          [class.active]="state.selection()?.id === stop.destination.id"
+          (click)="openStop(stop.destination.id)"
+          tabindex="0"
+          (keydown.enter)="openStop(stop.destination.id)"
+        >
+          <span class="stop-index" cdkDragHandle [title]="'trips.form.dragToReorder' | transloco">{{ i + 1 }}</span>
+          <div class="stop-body">
+            <strong>{{ stop.destination.name }}</strong>
+            <small>{{ stopDates(stop) }}{{ stop.destination.country ? ' · ' + stop.destination.country : '' }}</small>
+          </div>
+          <div class="event-menu" (appClickOutside)="menuFor() === stop.destination.id && menuFor.set(null)">
+            <button class="icon-button plain" (click)="toggleMenu(stop.destination.id, $event)" [attr.aria-label]="'studio.route.optionsFor' | transloco: { name: stop.destination.name }" aria-haspopup="menu" [attr.aria-expanded]="menuFor() === stop.destination.id"><app-icon name="dots" /></button>
+            @if (menuFor() === stop.destination.id) {
+              <div class="menu" appMenu [attr.aria-label]="'studio.route.optionsFor' | transloco: { name: stop.destination.name }" (click)="menuFor.set(null); $event.stopPropagation()">
+                <button (click)="addLocal(stop)"><app-icon name="route" /> {{ 'studio.route.addLocal' | transloco }}</button>
+                <button (click)="planner.editDestination(stop.destination)"><app-icon name="pin" /> {{ 'studio.route.editDestination' | transloco }}</button>
+                <button class="danger" (click)="planner.deleteDestination(stop.destination)"><app-icon name="trash" /> {{ 'studio.route.removeFromRoute' | transloco }}</button>
+              </div>
+            }
+          </div>
+
+          <div class="stop-items">
+            @for (s of stop.stays; track s.stay.id) {
+              <div class="logistics-row" [class.active]="state.selection()?.id === s.stay.id" [attr.data-route-id]="s.stay.id" (click)="$event.stopPropagation(); openRow({ kind: 'stay', id: s.stay.id })" tabindex="0" (keydown.enter)="$event.stopPropagation(); openRow({ kind: 'stay', id: s.stay.id })">
+                <div class="tile stay"><app-icon name="hotel" /></div>
+                <div class="row-copy">
+                  <strong>{{ s.stay.name }}</strong>
+                  <span>{{ s.stay.checkIn | day: 'short' }} → {{ s.stay.checkOut | day: 'short' }} · {{ s.nights | plural: 'night' }}{{ (s.stay.rooms ?? 1) > 1 ? ' · ' + (s.stay.rooms! | plural: 'room') : '' }}</span>
+                  @if (s.stay.checkInTime || s.stay.checkOutTime) {
+                    <span>{{ 'shared.checkIn' | transloco }} {{ (s.stay.checkInTime | time) || '—' }} · {{ 'shared.checkOut' | transloco }} {{ (s.stay.checkOutTime | time) || '—' }}</span>
+                  }
+                  @if (lineStatus()[s.stay.id] !== 'estimated') {
+                    <em class="badge" [class]="lineStatus()[s.stay.id]">{{ statusLabels[lineStatus()[s.stay.id]] }}</em>
+                  }
+                  @if (optionTags()[s.stay.id]; as tag) {
+                    <em class="options-tag" [class.pending]="tag.pending"><app-icon name="compare" /> {{ tag.count | plural: 'option' }}{{ tag.pending ? ' · ' + ('studio.agenda.toDecide' | transloco) : '' }}</em>
+                  }
+                </div>
+                <span class="row-price">{{ stayTotal(s.stay).amount | money: s.stay.nightlyRate.currency }}</span>
+                <div class="event-menu" (appClickOutside)="menuFor() === s.stay.id && menuFor.set(null)">
+                  <button class="icon-button plain" (click)="toggleMenu(s.stay.id, $event)" [attr.aria-label]="'studio.route.optionsFor' | transloco: { name: s.stay.name }" aria-haspopup="menu" [attr.aria-expanded]="menuFor() === s.stay.id"><app-icon name="dots" /></button>
+                  @if (menuFor() === s.stay.id) {
+                    <div class="menu" appMenu [attr.aria-label]="'studio.route.optionsFor' | transloco: { name: s.stay.name }" (click)="menuFor.set(null); $event.stopPropagation()">
+                      <button (click)="planner.editStay({ stay: s.stay })"><app-icon name="edit" /> {{ 'shared.actions.edit' | transloco }}</button>
+                      <button (click)="planner.booking('stay', s.stay.id)"><app-icon name="ticket" /> {{ 'studio.agenda.bookingAndPayments' | transloco }}</button>
+                      <button (click)="state.select({ kind: 'stay', id: s.stay.id }); alternatives.addOption('stay', s.stay.id, stayTitle(stop.destination.name))">
+                        <app-icon name="plus" /> {{ (optionTags()[s.stay.id] ? 'studio.agenda.viewOptions' : 'studio.agenda.addAnotherOption') | transloco }}
+                      </button>
+                      <button class="danger" (click)="planner.deleteStay(s.stay)"><app-icon name="trash" /> {{ 'shared.actions.delete' | transloco }}</button>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+            <button type="button" class="link-button add-inline" (click)="$event.stopPropagation(); addStayTo(stop)"><app-icon name="hotel" /> {{ 'studio.route.addStay' | transloco }}</button>
+            @if (stop.local.length) {
+              <span class="sub-label">{{ 'studio.route.local' | transloco }}</span>
+              @for (j of stop.local; track j.id) {
+                <ng-container *ngTemplateOutlet="journeyRow; context: { $implicit: j }" />
+              }
+            }
+          </div>
         </div>
       </div>
     } @empty {
@@ -216,6 +294,19 @@
       </div>
     }
   </div>
+
+  @if (logistics.stops.length) {
+    <div class="leg return">
+      <span class="leg-label"><app-icon name="route" /> {{ 'studio.route.return' | transloco }}</span>
+      @for (j of logistics.return; track j.id) {
+        <ng-container *ngTemplateOutlet="journeyRow; context: { $implicit: j }" />
+      } @empty {
+        <div class="leg-empty">
+          <button type="button" class="link-button" (click)="addReturn()"><app-icon name="plus" /> {{ 'studio.route.addTransport' | transloco }}</button>
+        </div>
+      }
+    </div>
+  }
 
   <button class="dashed-add" [class.primary-button]="mobile()" [class.collapse-mobile]="mobile()" [class.dashed-add]="!mobile()" (click)="planner.editDestination()"><app-icon name="plus" /> {{ 'studio.route.addDestination' | transloco }}</button>
   @if (trip.scenarios.length > 1) {
