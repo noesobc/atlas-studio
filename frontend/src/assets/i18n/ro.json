@@ -281,20 +281,15 @@
       "mode": "Mijloc de transport",
       "destination": "Destinație",
       "noDestination": "Fără destinație",
-      "origin": "Plecare din",
       "originPlaceholder": "Aeroport, gară sau oraș de plecare…",
       "removeOrigin": "Elimină locul de plecare",
-      "noOrigin": "Fără loc de plecare: plecarea folosește ora locală a destinației.",
       "arrivalDestination": "Destinația de sosire",
-      "arrivalDay": "Ziua sosirii",
       "ends": "Se termină",
       "sameDay": "În aceeași zi",
-      "localTimeHint": "Folosește ora locală a fiecărui loc. Ziua sosirii se calculează după fusurile orare; o poți schimba dacă e nevoie.",
       "arrivalBeforeDeparture": "Sosirea este înaintea plecării.",
       "endBeforeStart": "Ora de sfârșit trebuie să fie după început.",
       "arrivesNextDay": "Sosește a doua zi",
       "endsNextDay": "Se termină a doua zi",
-      "arrivalPlace": "Locul sosirii",
       "mapLocation": "Locația pe hartă",
       "locationPlaceholder": "Caută o adresă sau un loc…",
       "removeLocation": "Elimină locația",
@@ -368,25 +363,42 @@
       "conversion": "{{from}} ≈ {{to}} la salvare",
       "category": "Categorie",
       "concept": "Descriere",
-      "stops": {
-        "title": "Escale",
-        "add": "Adaugă o escală",
-        "stop": "Escala {{n}}",
-        "remove": "Elimină escala {{n}}",
-        "place": "Aeroportul sau gara escalei",
-        "placePlaceholder": "Caută un aeroport, o gară sau un oraș…",
-        "clearPlace": "Elimină locul escalei",
-        "arrives": "Aterizează",
-        "departs": "Pleacă din nou",
-        "leaveAirport": "Ies din aeroport",
-        "leaveAirportHint": "Timpul acela rămâne liber pentru planuri și nu intră în conflict cu ele.",
-        "leg": "Segmentul {{n}} · {{from}} → {{to}}",
-        "carrier": "Companie",
-        "number": "Nr. zbor sau tren",
-        "needsDate": "Alege o zi pentru a adăuga escale.",
-        "needsEnds": "O călătorie cu escale are nevoie de zi, de ambele ore, de origine și de locul de sosire.",
-        "incomplete": "Fiecare escală are nevoie de loc și de orele de sosire și de plecare.",
-        "order": "Orele trebuie să fie în ordine: fiecare plecare după sosirea anterioară."
+      "legs": {
+        "title": "Segmente",
+        "leg": "Segmentul {{n}}",
+        "remove": "Elimină segmentul {{n}}",
+        "add": "Adaugă segment",
+        "from": "De la",
+        "to": "Până la",
+        "stop": "Escală în {{place}} · {{duration}}",
+        "stopNoTime": "Escală în {{place}}",
+        "leaveHint": "Timpul acela rămâne liber pentru planuri și nu se suprapune cu ele.",
+        "gap": "Acest segment pleacă înainte să sosească cel anterior.",
+        "incomplete": "Fiecare segment are nevoie de locul de plecare și de sosire, de zi și de ambele ore.",
+        "carrier": {
+          "flight": "Companie aeriană",
+          "train": "Operator",
+          "bus": "Companie",
+          "ferry": "Companie de navigație",
+          "other": "Companie"
+        },
+        "number": {
+          "flight": "Nr. zbor",
+          "train": "Nr. tren",
+          "bus": "Linie",
+          "ferry": "Număr / referință",
+          "other": "Număr / referință"
+        },
+        "leave": {
+          "flight": "Ies din aeroport",
+          "train": "Ies din gară",
+          "bus": "Ies din autogară",
+          "ferry": "Ies din port",
+          "other": "Ies din gară"
+        },
+        "arrivesIn": "Ajunge în: {{name}}",
+        "change": "Schimbă",
+        "destinationAuto": "Automat ({{name}})"
       }
     },
     "stayForm": {
@@ -578,8 +590,12 @@
     },
     "layover": {
       "summary": "Escală {{duration}} în {{place}}",
-      "leaveAirport": "ieși din aeroport",
-      "via": "prin {{places}}"
+      "via": "prin {{places}}",
+      "leave": {
+        "airport": "ieși din aeroport",
+        "station": "ieși din gară",
+        "port": "ieși din port"
+      }
     }
   },
   "home": {
@@ -843,9 +859,13 @@
       "editInRoute": "Editează în Traseu și logistică",
       "layover": {
         "title": "Escală în {{place}}",
-        "free": "{{start}}–{{end}} · {{duration}} · ieși din aeroport",
-        "airport": "{{start}}–{{end}} · {{duration}} în aeroport",
-        "add": "Adaugă un plan în timpul escalei din {{place}}"
+        "free": "{{start}}–{{end}} · {{duration}} · {{leave}}",
+        "add": "Adaugă un plan în timpul escalei din {{place}}",
+        "stay": {
+          "airport": "{{start}}–{{end}} · {{duration}} în aeroport",
+          "station": "{{start}}–{{end}} · {{duration}} în gară",
+          "port": "{{start}}–{{end}} · {{duration}} în port"
+        }
       }
     },
     "route": {

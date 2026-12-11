@@ -4,7 +4,7 @@ import { StayOverlapNoticeComponent } from '../../shared/stay-overlap-notice.com
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { NgTemplateOutlet } from '@angular/common';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, signal } from '@angular/core';
-import { CATEGORY_LABELS, ITEM_TYPE_LABELS, arrivalDayIssue, formatMinutes, budgetLines, compactRange, Destination, formatDate, ID, ItemType, ItineraryItem, itemTimeLabel, itemZoneLabel, Layover, layoverSummary, LINE_STATUS_LABELS, LineStatus, Place, plural, Stay, stayTotal, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, formatTime, totalNights } from '@atlas/domain';
+import { CATEGORY_LABELS, ITEM_TYPE_LABELS, arrivalDayIssue, formatMinutes, budgetLines, compactRange, Destination, formatDate, ID, ItemType, ItineraryItem, itemTimeLabel, itemZoneLabel, Layover, layoverSummary, leaveStopLabel, stopKind, LINE_STATUS_LABELS, LineStatus, Place, plural, Stay, stayTotal, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, formatTime, totalNights } from '@atlas/domain';
 import { ClickOutsideDirective } from '../../shared/click-outside.directive';
 import { MenuDirective } from '../../shared/menu.directive';
 import { IconComponent } from '../../shared/icon.component';
@@ -101,9 +101,10 @@ export class ItineraryPanelComponent {
   }
 
   /** "08:00–20:00 · 12h · you leave the airport" (a stop that ends another day says so). */
-  protected layoverLine(l: Layover): string {
+  protected layoverLine(l: Layover, item: ItineraryItem): string {
     const end = l.endDate !== l.startDate ? `${formatTime(l.end)} (${formatDate(l.endDate, { weekday: 'short', day: 'numeric' })})` : formatTime(l.end);
-    return t(l.free ? 'studio.agenda.layover.free' : 'studio.agenda.layover.airport', { start: formatTime(l.start), end, duration: formatMinutes(l.minutes) });
+    const times = { start: formatTime(l.start), end, duration: formatMinutes(l.minutes) };
+    return l.free ? t('studio.agenda.layover.free', { ...times, leave: leaveStopLabel(item) }) : t(`studio.agenda.layover.stay.${stopKind(item.transportMode)}`, times);
   }
 
   /**

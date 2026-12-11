@@ -1,6 +1,6 @@
 import { addDays, formatDuration } from './dates';
 import { t } from './i18n';
-import { ISODate, ItineraryItem, Place, TimeOfDay, TransportSegment } from './models';
+import { ISODate, ItineraryItem, Place, TimeOfDay, TransportMode, TransportSegment } from './models';
 import { toInstant, zoneAt } from './timezones';
 
 /**
@@ -135,10 +135,21 @@ export function shiftSegmentDays(segments: TransportSegment[], days: number): Tr
   return segments.map((s) => ({ ...s, departDate: addDays(s.departDate, days), arriveDate: addDays(s.arriveDate, days) }));
 }
 
+/** Where a journey stops, by its mode: a flight at an airport, a ferry at a port, the rest at a station. */
+export type StopKind = 'airport' | 'station' | 'port';
+export function stopKind(mode: TransportMode | undefined): StopKind {
+  return mode === 'flight' ? 'airport' : mode === 'ferry' ? 'port' : 'station';
+}
+
+/** "you leave the airport" (or the station, or the port) for a free stop of this journey. */
+export function leaveStopLabel(item: Pick<ItineraryItem, 'transportMode'>): string {
+  return t(`shared.layover.leave.${stopKind(item.transportMode)}`);
+}
+
 /** "Layover 2h in Frankfurt Airport · you leave the airport", one per stop. */
-export function layoverSummary(item: Pick<ItineraryItem, 'segments'>): string {
+export function layoverSummary(item: Pick<ItineraryItem, 'segments' | 'transportMode'>): string {
   return layovers(item)
-    .map((l) => `${t('shared.layover.summary', { duration: formatDuration(l.minutes), place: l.place.name })}${l.free ? ` · ${t('shared.layover.leaveAirport')}` : ''}`)
+    .map((l) => `${t('shared.layover.summary', { duration: formatDuration(l.minutes), place: l.place.name })}${l.free ? ` · ${leaveStopLabel(item)}` : ''}`)
     .join(' · ');
 }
 

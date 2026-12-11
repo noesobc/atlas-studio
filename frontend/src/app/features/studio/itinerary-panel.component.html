@@ -55,7 +55,7 @@
               <div class="tile layover" [class.free]="entry.layover.free"><app-icon name="pin" /></div>
               <div class="event-copy">
                 <strong>{{ 'studio.agenda.layover.title' | transloco: { place: entry.layover.place.name } }}</strong>
-                <span>{{ layoverLine(entry.layover) }}</span>
+                <span>{{ layoverLine(entry.layover, entry.item) }}</span>
                 <button type="button" class="link-button edit-in-route" (click)="$event.stopPropagation(); showInRoute(entry)" (keydown.enter)="$event.stopPropagation()">{{ 'studio.agenda.editInRoute' | transloco }}</button>
               </div>
               @if (entry.layover.free) {

@@ -281,20 +281,15 @@
       "mode": "Mode",
       "destination": "Destination",
       "noDestination": "No destination",
-      "origin": "Origin",
       "originPlaceholder": "Departure airport, station or city…",
       "removeOrigin": "Remove origin",
-      "noOrigin": "No origin: the departure uses the destination’s local time.",
       "arrivalDestination": "Arrival destination",
-      "arrivalDay": "Arrival day",
       "ends": "Ends",
       "sameDay": "Same day",
-      "localTimeHint": "Use each place’s local time. The arrival day is worked out from the time zones; change it if you need to.",
       "arrivalBeforeDeparture": "The arrival is before the departure.",
       "endBeforeStart": "The end time must be after the start.",
       "arrivesNextDay": "Arrives the next day",
       "endsNextDay": "Ends the next day",
-      "arrivalPlace": "Arrival place",
       "mapLocation": "Location on the map",
       "locationPlaceholder": "Search for an address or place…",
       "removeLocation": "Remove location",
@@ -368,25 +363,42 @@
       "conversion": "{{from}} ≈ {{to}} when saved",
       "category": "Category",
       "concept": "Description",
-      "stops": {
-        "title": "Stops",
-        "add": "Add a stop",
-        "stop": "Stop {{n}}",
-        "remove": "Remove stop {{n}}",
-        "place": "Airport or station of the stop",
-        "placePlaceholder": "Search an airport, station or city…",
-        "clearPlace": "Remove the place of the stop",
-        "arrives": "Lands",
-        "departs": "Leaves again",
-        "leaveAirport": "I leave the airport",
-        "leaveAirportHint": "That time is free for plans and never clashes with them.",
-        "leg": "Leg {{n}} · {{from}} → {{to}}",
-        "carrier": "Carrier",
-        "number": "Flight or train number",
-        "needsDate": "Choose a day to add stops.",
-        "needsEnds": "A journey with stops needs the day, both times, the origin and the arrival place.",
-        "incomplete": "Each stop needs its place and its arrival and departure times.",
-        "order": "The times must follow each other: each departure after the previous arrival."
+      "legs": {
+        "title": "Legs",
+        "leg": "Leg {{n}}",
+        "remove": "Remove leg {{n}}",
+        "add": "Add leg",
+        "from": "From",
+        "to": "To",
+        "stop": "Stop in {{place}} · {{duration}}",
+        "stopNoTime": "Stop in {{place}}",
+        "leaveHint": "That time is free for plans and does not clash with them.",
+        "gap": "This leg leaves before the previous one arrives.",
+        "incomplete": "Each leg needs where it leaves from and arrives, its day and both times.",
+        "carrier": {
+          "flight": "Airline",
+          "train": "Operator",
+          "bus": "Company",
+          "ferry": "Shipping line",
+          "other": "Company"
+        },
+        "number": {
+          "flight": "Flight no.",
+          "train": "Train no.",
+          "bus": "Line",
+          "ferry": "Number / reference",
+          "other": "Number / reference"
+        },
+        "leave": {
+          "flight": "I leave the airport",
+          "train": "I leave the station",
+          "bus": "I leave the station",
+          "ferry": "I leave the port",
+          "other": "I leave the station"
+        },
+        "arrivesIn": "Arrives in: {{name}}",
+        "change": "Change",
+        "destinationAuto": "Automatic ({{name}})"
       }
     },
     "stayForm": {
@@ -578,8 +590,12 @@
     },
     "layover": {
       "summary": "{{duration}} layover in {{place}}",
-      "leaveAirport": "you leave the airport",
-      "via": "via {{places}}"
+      "via": "via {{places}}",
+      "leave": {
+        "airport": "you leave the airport",
+        "station": "you leave the station",
+        "port": "you leave the port"
+      }
     }
   },
   "home": {
@@ -843,9 +859,13 @@
       "editInRoute": "Edit in Route & logistics",
       "layover": {
         "title": "Stop in {{place}}",
-        "free": "{{start}}–{{end}} · {{duration}} · you leave the airport",
-        "airport": "{{start}}–{{end}} · {{duration}} at the airport",
-        "add": "Add a plan during the stop in {{place}}"
+        "free": "{{start}}–{{end}} · {{duration}} · {{leave}}",
+        "add": "Add a plan during the stop in {{place}}",
+        "stay": {
+          "airport": "{{start}}–{{end}} · {{duration}} at the airport",
+          "station": "{{start}}–{{end}} · {{duration}} at the station",
+          "port": "{{start}}–{{end}} · {{duration}} at the port"
+        }
       }
     },
     "route": {
