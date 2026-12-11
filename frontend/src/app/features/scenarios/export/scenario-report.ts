@@ -13,7 +13,9 @@ import {
   formatDate,
   formatMoney,
   formatTime,
+  generalExpenseLabel,
   ID,
+  isGeneralExpense,
   ISODate,
   ItineraryItem,
   plural,
@@ -42,7 +44,7 @@ export interface ScenarioReport {
   route: ReportStop[];
   /** One row per day of the trip (plus any day outside it that has plans). */
   days: ReportDay[];
-  /** Plans with no date (insurance, passes…), as one last row, if any. */
+  /** General expenses (plans with no date: insurance, passes…), as one last row, if any. */
   undated?: ReportDay;
   stays: ReportStay[];
   /** Only when prices are included. */
@@ -70,7 +72,7 @@ export interface ReportPlan {
 export interface ReportDay {
   /** "1", "2"… ('' for the undated row). */
   number: string;
-  /** "Wed, Sep 12" (or "Without a date"). */
+  /** "Wed, Sep 12" (or "General expenses"). */
   date: string;
   place: string;
   /** The main plans of the day, as many as fit on one line. */
@@ -211,11 +213,11 @@ export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: Excha
   const moreLabel = (count: number) => (count > 0 ? t(key('more'), { count }) : '');
 
   /** As many plans as fit on one line, measured in points; the rest become "+N more". */
-  const fit = (items: ItineraryItem[], date?: ISODate): Pick<ReportDay, 'plans' | 'more'> => {
+  const fit = (items: ItineraryItem[], date?: ISODate, textOf = (item: ItineraryItem) => planOf(item, date)): Pick<ReportDay, 'plans' | 'more'> => {
     const plans: ReportPlan[] = [];
     let used = 0;
     for (const item of items) {
-      const plan = planOf(item, date);
+      const plan = textOf(item);
       const left = items.length - plans.length - 1;
       const reserve = left > 0 ? textWidth(MORE_GAP + moreLabel(left)) : 0;
       const width = textWidth(plan.text, plan.booked) + (plans.length ? textWidth(SEPARATOR) : 0);
@@ -255,10 +257,12 @@ export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: Excha
     };
   });
 
-  const undatedItems = scenario.items.filter((i) => !i.date);
+  // General expenses: always their concept, with the category unless it is "Other" ("City tax (Stay)").
+  const undatedItems = scenario.items.filter(isGeneralExpense);
+  const generalPlan = (item: ItineraryItem): ReportPlan => ({ text: generalExpenseLabel(item), booked: booked(item.id) });
   const undatedCost = undatedItems.reduce((sum, i) => sum + cost(i.id), 0);
   const undated: ReportDay | undefined = undatedItems.length
-    ? { number: '', date: t(key('undated')), place: '', ...fit(undatedItems), cost: includePrices && undatedCost > 0 ? money(undatedCost) : undefined }
+    ? { number: '', date: t(key('generalExpenses')), place: '', ...fit(undatedItems, undefined, generalPlan), cost: includePrices && undatedCost > 0 ? money(undatedCost) : undefined }
     : undefined;
 
   const route: ReportStop[] = scenario.destinations.map((d) => {

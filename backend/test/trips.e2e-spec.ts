@@ -157,6 +157,28 @@ describe('trips and their resources', () => {
       assert.deepEqual((await t.request('GET', plans, { token: s.token })).body.map((p: { id: string }) => p.id), [s.plan.id]);
     });
 
+    it('keeps the budget category of a general expense and refuses an unknown one', async () => {
+      const s = await seedTrip(t);
+      const plans = `${s.scenarioPath}/plans`;
+      // A city tax with no date, counted as a stay cost.
+      const id = newId('itm');
+      const tax = { id, type: 'other', title: 'City tax', category: 'stay', cost: { amount: 4, currency: 'EUR' }, quantity: 6 };
+      const saved = await t.request('PUT', `${plans}/${id}`, { token: s.token, body: tax });
+      assert.equal(saved.status, 200);
+      assert.deepEqual(saved.body, tax);
+      assert.equal((await t.request('GET', plans, { token: s.token })).body.find((p: { id: string }) => p.id === id).category, 'stay');
+
+      // Without a category (older clients and every dated plan), none is returned.
+      const { category: _category, ...plain } = tax;
+      assert.deepEqual((await t.request('PUT', `${plans}/${id}`, { token: s.token, body: plain })).body, plain);
+
+      for (const category of ['hotel', '', 7]) {
+        const res = await t.request('PUT', `${plans}/${id}`, { token: s.token, body: { ...tax, category } });
+        assert.equal(res.status, 400, JSON.stringify(category));
+        assert.equal(res.body.code, 'validation');
+      }
+    });
+
     it('refuses a destination of another scenario and an unknown scenario', async () => {
       const s = await seedTrip(t);
       const res = await t.request('PUT', `${s.scenarioPath}/plans/${newId('itm')}`, { token: s.token, body: planRecord('x', { destinationId: 'dst_elsewhere' }) });

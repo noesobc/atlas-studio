@@ -272,6 +272,7 @@
     "itemForm": {
       "eyebrow": {
         "edit": "EDITAR PLAN",
+        "editExpense": "EDITAR GASTO",
         "newExpense": "NUEVO GASTO",
         "newPlan": "NUEVO PLAN"
       },
@@ -300,6 +301,7 @@
       "noLocation": "Sin ubicación: se mostrará en el destino del día.",
       "unitPrice": "Precio unitario",
       "quantity": "Cantidad / personas",
+      "quantityOnly": "Cantidad",
       "total": "Total",
       "bookingNote": "Reservado con {{provider}} por {{amount}}. Si cambias el precio, el presupuesto seguirá contando el importe confirmado hasta que modifiques la reserva.",
       "realDuration": "Duración real {{duration}}",
@@ -363,7 +365,9 @@
         "noPaymentsRecorded": "Sin pagos registrados",
         "priceNote": "Si cambias el precio, el presupuesto seguirá contando el importe confirmado hasta que modifiques la reserva."
       },
-      "conversion": "{{from}} ≈ {{to}} al guardar"
+      "conversion": "{{from}} ≈ {{to}} al guardar",
+      "category": "Categoría",
+      "concept": "Concepto"
     },
     "stayForm": {
       "eyebrow": {
@@ -882,7 +886,7 @@
         "freeDay": "Día libre",
         "more": "+{{count}} más",
         "bookedNote": "Los planes en verde y negrita están reservados.",
-        "undated": "Sin fecha",
+        "generalExpenses": "Gastos generales",
         "stays": "Alojamientos",
         "noStays": "No hay alojamientos.",
         "costs": "Resumen de costes",
@@ -993,7 +997,7 @@
     "addToDay": "Añadir un plan a este día"
   },
   "budget": {
-    "title": "Presupuesto del viaje",
+    "title": "Presupuesto",
     "currencyButtonLabel": "Moneda del viaje: {{currency}}. Cambiar moneda y tipos de cambio",
     "currencyButtonTitle": "Moneda del viaje y tipos de cambio",
     "compareScenarios": "Comparar escenarios",
@@ -1043,7 +1047,7 @@
     },
     "expenses": {
       "kicker": "Detalle",
-      "title": "Gastos del viaje",
+      "title": "Gastos",
       "search": "Buscar gastos",
       "category": "Categoría",
       "allCategories": "Todas las categorías",

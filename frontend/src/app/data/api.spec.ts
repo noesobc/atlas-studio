@@ -172,6 +172,17 @@ describe('HTTP repositories', () => {
     await save;
   });
 
+  it('send the budget category of a general expense', async () => {
+    const { http } = configure();
+    const repos = TestBed.inject(API_REPOSITORIES);
+    const tax: ItineraryItem = { id: 'itm_2', type: 'other', title: 'City tax', category: 'stay', cost: { amount: 4, currency: 'EUR' }, quantity: 6 };
+    const save = repos.plans.save('trp_1', 'scn_1', tax);
+    const req = http.expectOne({ method: 'PUT', url: `${API}/trips/trp_1/scenarios/scn_1/plans/itm_2` });
+    expect(JSON.parse(JSON.stringify(req.request.body))).toEqual(tax);
+    req.flush(tax);
+    await save;
+  });
+
   it('confirm the deletion of bookings only when asked, and accept what is already gone', async () => {
     const { http } = configure();
     const repos = TestBed.inject(API_REPOSITORIES);

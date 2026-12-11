@@ -2,6 +2,7 @@ import { plural, t, translatedLabels } from './i18n';
 import { addDays, compactRange, diffDays, formatDate } from './dates';
 import { convert, ExchangeRates } from './money';
 import {
+  CATEGORY_LABELS,
   CATEGORY_ORDER,
   ExpenseCategory,
   ID,
@@ -133,7 +134,21 @@ export function itemTotal(item: ItineraryItem): Money {
 }
 
 export function itemCategory(item: ItineraryItem): ExpenseCategory {
-  return item.type;
+  return item.category ?? item.type;
+}
+
+/**
+ * A plan without a date (travel insurance, an eSIM, a pass…): it counts only in
+ * the budget (in the expenses table, "No date") and in the PDF's last row.
+ */
+export function isGeneralExpense(item: Pick<ItineraryItem, 'date'>): boolean {
+  return !item.date;
+}
+
+/** "Travel insurance", or "City tax (Stay)": the concept, always, with its category unless it is "Other". */
+export function generalExpenseLabel(item: ItineraryItem): string {
+  const category = itemCategory(item);
+  return category === 'other' ? item.title : `${item.title} (${CATEGORY_LABELS[category]})`;
 }
 
 function paidFor(reservationId: ID, payments: Payment[], trip: Trip, rates: ExchangeRates): number {

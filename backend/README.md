@@ -104,6 +104,7 @@ With `NODE_ENV=production` (or `WEB_APP_DIR` set) the API also serves the built 
   - A built-in currency left out uses its default.
 - **Removing an added currency.** Leaving it out of `rates` removes it. That is refused with `409 currencyInUse` while anything of yours is priced in it.
 - **Limits.** At most 100 currencies; rates greater than 0.
+- **General expenses.** A plan without a date is a general expense (travel insurance, an eSIM, a city tax): it counts only in the budget. Its optional `category` (`stay`, `transport`, `activity`, `food` or `other`; a CHECK constraint in migration `*_item_category`) is the budget category when it is not the type's own, e.g. a city tax of type `other` counted as `stay`. Plans without it count in their type, as before.
 - **Stay prices.** A stay's `nightlyRate` is per room: per night (`priceMode: "night"`, the default) or for the whole stay (`"total"`), times `rooms` (1 by default, up to 999). Older clients that send neither get a price per night for one room. CHECK constraints keep both values valid.
 - **Prices entered in another currency.** A plan's `cost` and a stay's `nightlyRate` are in the trip's currency (the app converts them when saving). `costOriginal` / `nightlyRateOriginal` keep the price as entered and the rate used (`{ "amount": 25, "currency": "EUR", "rate": 1.08 }`, trip-currency units per unit), or are left out. In the database they are three nullable columns each, all set or all null (CHECK), with a positive rate. Their currency also counts as in use.
 

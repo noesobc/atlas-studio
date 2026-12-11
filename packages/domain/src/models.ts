@@ -168,6 +168,11 @@ export interface ItineraryItem {
   /** The unit cost as entered, when it was in another currency. */
   costOriginal?: OriginalPrice;
   quantity: number;
+  /**
+   * Budget category when it is not the type's own: set on general expenses
+   * (plans without a date, e.g. a city tax counted as "stay"). See itemCategory.
+   */
+  category?: ExpenseCategory;
   transportMode?: TransportMode;
   /** Short descriptor, e.g. "VY 6502 · BCN → NAP". */
   subtitle?: string;

@@ -26,9 +26,12 @@ export class PlannerActions {
     return firstValueFrom(this.dialogs.open<ID, ItemFormData>(ItemFormDialog, data).closed);
   }
 
-  /** Expense drawer from the budget page uses the same form. */
-  async addExpense(): Promise<ID | undefined> {
-    return firstValueFrom(this.dialogs.drawer<ID, ItemFormData>(ItemFormDialog, { type: 'other', drawer: true }).closed);
+  /**
+   * Budget's "Add expense": a general expense (no day) in the short form,
+   * centered like the other forms. Opening an expense without a date uses it too.
+   */
+  async addExpense(item?: ItineraryItem): Promise<ID | undefined> {
+    return firstValueFrom(this.dialogs.open<ID, ItemFormData>(ItemFormDialog, { item, type: 'other', general: true }).closed);
   }
 
   editStay(data: StayFormData = {}): void {

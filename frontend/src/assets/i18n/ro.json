@@ -272,6 +272,7 @@
     "itemForm": {
       "eyebrow": {
         "edit": "EDITEAZĂ PLANUL",
+        "editExpense": "EDITEAZĂ CHELTUIALA",
         "newExpense": "CHELTUIALĂ NOUĂ",
         "newPlan": "PLAN NOU"
       },
@@ -300,6 +301,7 @@
       "noLocation": "Fără locație: va apărea la destinația zilei.",
       "unitPrice": "Preț unitar",
       "quantity": "Cantitate / persoane",
+      "quantityOnly": "Cantitate",
       "total": "Total",
       "bookingNote": "Rezervat la {{provider}} pentru {{amount}}. Dacă schimbi prețul, bugetul va număra în continuare suma confirmată până când modifici rezervarea.",
       "realDuration": "Durată reală {{duration}}",
@@ -363,7 +365,9 @@
         "noPaymentsRecorded": "Nicio plată înregistrată",
         "priceNote": "Dacă schimbi prețul, bugetul va număra în continuare suma confirmată până când modifici rezervarea."
       },
-      "conversion": "{{from}} ≈ {{to}} la salvare"
+      "conversion": "{{from}} ≈ {{to}} la salvare",
+      "category": "Categorie",
+      "concept": "Descriere"
     },
     "stayForm": {
       "eyebrow": {
@@ -882,7 +886,7 @@
         "freeDay": "Zi liberă",
         "more": "+{{count}} în plus",
         "bookedNote": "Planurile scrise îngroșat cu verde sunt rezervate.",
-        "undated": "Fără dată",
+        "generalExpenses": "Cheltuieli generale",
         "stays": "Cazare",
         "noStays": "Nu s-a adăugat nicio cazare.",
         "costs": "Rezumatul costurilor",
@@ -993,7 +997,7 @@
     "addToDay": "Adaugă un plan în această zi"
   },
   "budget": {
-    "title": "Bugetul călătoriei",
+    "title": "Buget",
     "currencyButtonLabel": "Moneda călătoriei: {{currency}}. Schimbă moneda și cursurile de schimb",
     "currencyButtonTitle": "Moneda călătoriei și cursurile de schimb",
     "compareScenarios": "Compară scenariile",
@@ -1043,14 +1047,14 @@
     },
     "expenses": {
       "kicker": "Detalii",
-      "title": "Cheltuielile călătoriei",
+      "title": "Cheltuieli",
       "search": "Caută cheltuieli",
       "category": "Categorie",
       "allCategories": "Toate categoriile",
       "status": "Stare",
       "allStatuses": "Toate stările",
       "columns": {
-        "item": "Element",
+        "item": "Cheltuială",
         "date": "Data",
         "price": "Preț",
         "qty": "Cant.",

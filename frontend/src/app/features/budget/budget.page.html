@@ -225,6 +225,8 @@
             @for (c of categories; track c) {
               <option [value]="c">{{ categoryLabels[c] }}</option>
             }
+            <!-- Plans without a date: insurance, eSIM, city tax… -->
+            <option value="undated">{{ 'shared.noDate' | transloco }}</option>
           </select>
           <select [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)" [attr.aria-label]="'budget.expenses.status' | transloco">
             <option value="all">{{ 'budget.expenses.allStatuses' | transloco }}</option>
@@ -242,7 +244,7 @@
         @for (l of filteredLines(); track l.targetId) {
           <div class="expense-tr" (click)="openLine(l)" tabindex="0" (keydown.enter)="openLine(l)">
             <span class="concept">
-              <i class="expense-avatar tile" [class]="l.category"><app-icon [name]="categoryIcons[l.category]" /></i>
+              <i class="expense-avatar tile" [class]="l.category"><app-icon [name]="lineIcon(l)" /></i>
               <b>{{ l.title }}</b>
               <small>{{ categoryLabels[l.category] }}</small>
             </span>

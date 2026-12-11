@@ -174,14 +174,14 @@
   .icon-button {
     background: #ffffffeb;
   }
-  .menu {
-    right: 0;
-    top: calc(100% + 4px);
-    min-width: 190px;
+}
 
-    button {
-      min-height: 44px;
-      font-size: 14px;
-    }
+// Its menu floats in an overlay (MenuDirective), outside .card-menu.
+.menu {
+  min-width: 190px;
+
+  button {
+    min-height: 44px;
+    font-size: 14px;
   }
 }
