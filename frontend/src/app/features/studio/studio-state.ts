@@ -5,6 +5,7 @@ import { MapMarker } from '../../map/trip-map.component';
 import { StripDay } from '../../shared/day-strip.component';
 import { itemIcon } from '../../shared/ui-helpers';
 import { AtlasStore } from '../../state/atlas.store';
+import { RouteLogistics, routeLogistics } from './route-logistics';
 
 export type Selection = { kind: 'item' | 'stay' | 'destination'; id: ID } | null;
 
@@ -28,6 +29,13 @@ export class StudioState {
   readonly day = computed(() => {
     const days = this.days();
     return days[Math.min(this.dayIndex(), days.length - 1)] ?? null;
+  });
+
+  /** Route and logistics: each destination with its stays and journeys, and the way home. */
+  readonly logistics = computed<RouteLogistics>(() => {
+    const scenario = this.scenario();
+    const trip = this.store.currentTrip();
+    return scenario && trip ? routeLogistics(scenario, this.days(), trip.endDate) : { stops: [], return: [] };
   });
 
   /** The trip's days for the day strip (phones), with how many plans each has. */
@@ -231,6 +239,16 @@ export class StudioState {
     this.selection.set({ kind, id });
     if (kind === 'destination' && this.mapMode() === 'full') this.mode.set('route');
     if (kind === 'item') this.mode.set('agenda');
+  }
+
+  /**
+   * "Edit in Route & logistics" from the daily agenda: a journey or a stay is
+   * edited there; the route tab opens with it selected.
+   */
+  showInRoute(selection: NonNullable<Selection>): void {
+    this.selection.set(selection);
+    this.mode.set('route');
+    this.mapMode.set('full');
   }
 
   /** Selecting a destination from the route list jumps to its first day. */

@@ -814,10 +814,10 @@
         "tooLong": "Takes {{duration}} with this arrival day (over 72 h)",
         "beforeDeparture": "Arrives before it leaves with this arrival day"
       },
-      "addStay": "Add stay"
+      "editInRoute": "Edit in Route & logistics"
     },
     "route": {
-      "title": "Route & stays",
+      "title": "Route & logistics",
       "addStay": "Add stay",
       "dayTrip": "Day trip",
       "noDates": "No dates yet",
@@ -827,8 +827,13 @@
       "empty": "Empty route",
       "emptyMessage": "Add the first destination to start sketching the trip.",
       "addDestination": "Add destination",
-      "scenarioHint": "This route belongs to “{{scenario}}”: other scenarios don’t change.",
-      "distanceFrom": "≈ {{km}} km from {{place}}"
+      "distanceFrom": "≈ {{km}} km from {{place}}",
+      "outbound": "Getting there",
+      "leg": "{{from}} → {{to}}",
+      "addTransport": "Add transport",
+      "addLocal": "Add a local journey",
+      "local": "Local journeys",
+      "return": "Way home"
     },
     "details": {
       "detail": "Detail"

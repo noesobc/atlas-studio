@@ -814,11 +814,11 @@
         "tooLong": "Durează {{duration}} cu această zi de sosire (peste 72 h)",
         "beforeDeparture": "Cu această zi de sosire, ajunge înainte de plecare"
       },
-      "addStay": "Adaugă cazare"
+      "editInRoute": "Editează în Traseu și logistică"
     },
     "route": {
-      "title": "Traseu și șederi",
-      "addStay": "Adaugă o ședere",
+      "title": "Traseu și logistică",
+      "addStay": "Adaugă cazare",
       "dayTrip": "Excursie de o zi",
       "noDates": "Încă fără date",
       "optionsFor": "Opțiuni pentru {{name}}",
@@ -827,8 +827,13 @@
       "empty": "Traseu gol",
       "emptyMessage": "Adaugă prima destinație ca să începi să schițezi călătoria.",
       "addDestination": "Adaugă o destinație",
-      "scenarioHint": "Traseul aparține scenariului „{{scenario}}”: celelalte scenarii nu se schimbă.",
-      "distanceFrom": "≈ {{km}} km de la {{place}}"
+      "distanceFrom": "≈ {{km}} km de la {{place}}",
+      "outbound": "Dus",
+      "leg": "{{from}} → {{to}}",
+      "addTransport": "Adaugă transport",
+      "addLocal": "Adaugă o deplasare",
+      "local": "Deplasări",
+      "return": "Întoarcere"
     },
     "details": {
       "detail": "Detaliu"

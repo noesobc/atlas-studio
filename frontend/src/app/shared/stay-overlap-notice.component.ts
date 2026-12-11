@@ -4,7 +4,7 @@ import { overlappingStays, Scenario, stayOverlapMessage } from '@atlas/domain';
 import { IconComponent } from './icon.component';
 
 /**
- * A warning when two stays of the scenario share a night (Route & stays, Budget).
+ * A warning when two stays of the scenario share a night (Route & logistics, Budget).
  * Not a schedule conflict: one of them is probably a mistake, and both are paid.
  */
 @Component({

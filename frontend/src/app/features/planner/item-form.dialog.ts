@@ -21,6 +21,13 @@ export interface ItemFormData {
   startTime?: string;
   type?: ItemType;
   destinationId?: ID;
+  /** Where a new journey leaves from (the stop before, on the route). */
+  origin?: Place;
+  /**
+   * The plan types offered, as the tabs: the daily agenda adds activities, food
+   * and other plans; the route, journeys only (no tabs). All four by default.
+   */
+  types?: ItemType[];
   /**
    * A general expense (Budget's "Add expense", or opening an expense without a
    * date): concept, category, price, quantity, notes and booking only; no type,
@@ -63,11 +70,11 @@ const cents = (n: number) => Math.round(n * 100) / 100;
     <app-modal
       [wide]="true"
       [eyebrow]="(data.item ? (general ? 'shared.itemForm.eyebrow.editExpense' : 'shared.itemForm.eyebrow.edit') : general ? 'shared.itemForm.eyebrow.newExpense' : 'shared.itemForm.eyebrow.newPlan') | transloco"
-      [heading]="data.item ? data.item.title : ((general ? 'budget.addExpense' : 'studio.agenda.addToItinerary') | transloco)"
+      [heading]="data.item ? data.item.title : ((general ? 'budget.addExpense' : types.length === 1 && types[0] === 'transport' ? 'studio.route.addTransport' : 'studio.agenda.addToItinerary') | transloco)"
     >
       <!-- The plan type works as the dialog's tabs: in its header, always in view. A general expense has a category instead. -->
-      @if (!general) {
-      <div class="segmented four" modal-tabs role="radiogroup" [attr.aria-label]="'shared.itemForm.type' | transloco">
+      @if (!general && types.length > 1) {
+      <div class="segmented" [class.four]="types.length === 4" [class.three]="types.length === 3" modal-tabs role="radiogroup" [attr.aria-label]="'shared.itemForm.type' | transloco">
         @for (t of types; track t) {
           <button type="button" role="radio" [attr.aria-checked]="form.controls.type.value === t" [class.active]="form.controls.type.value === t" (click)="form.controls.type.setValue(t)">
             <app-icon [name]="iconFor(t)" /> {{ typeLabels[t] }}
@@ -337,7 +344,7 @@ export class ItemFormDialog implements DirtyAware {
   protected readonly formId = dialogFormId('plan');
   /** Used by DialogService to confirm before discarding unsaved input. */
   isDirty(): boolean {
-    return this.form.dirty || this.bookingForm.dirty || this.location() !== (this.data.item?.location ?? null) || this.origin() !== (this.data.item?.origin ?? null);
+    return this.form.dirty || this.bookingForm.dirty || this.location() !== (this.data.item?.location ?? null) || this.origin() !== (this.data.item?.origin ?? this.data.origin ?? null);
   }
 
   protected readonly store = inject(AtlasStore);
@@ -349,7 +356,8 @@ export class ItemFormDialog implements DirtyAware {
 
   protected readonly general = !!this.data.general;
   protected readonly scenario = this.store.activeScenario;
-  protected readonly types: ItemType[] = ['activity', 'transport', 'food', 'other'];
+  /** Editing keeps every type, so a plan can still become a journey (or the other way round). */
+  protected readonly types: ItemType[] = (!this.data.item && this.data.types?.length ? this.data.types : null) ?? ['activity', 'transport', 'food', 'other'];
   protected readonly typeLabels = ITEM_TYPE_LABELS;
   protected readonly categories = CATEGORY_ORDER;
   protected readonly categoryLabels = CATEGORY_LABELS;
@@ -360,7 +368,7 @@ export class ItemFormDialog implements DirtyAware {
 
   private readonly trip = this.store.currentTrip()!;
   protected readonly location = signal<Place | null>(this.data.item?.location ?? null);
-  protected readonly origin = signal<Place | null>(this.data.item?.origin ?? null);
+  protected readonly origin = signal<Place | null>(this.data.item?.origin ?? this.data.origin ?? null);
   /** The user tried to save: every error shows, not only those of fields already left. */
   protected readonly submitted = signal(false);
   /** The user picked the arrival day by hand: stop inferring it. */
@@ -369,7 +377,7 @@ export class ItemFormDialog implements DirtyAware {
 
   protected readonly form = this.fb.nonNullable.group(
     {
-      type: [this.data.item?.type ?? this.data.type ?? ('activity' as ItemType)],
+      type: [this.data.item?.type ?? (this.data.type && this.types.includes(this.data.type) ? this.data.type : this.types[0])],
       transportMode: [this.data.item?.transportMode ?? ('flight' as TransportMode)],
       title: [this.data.item?.title ?? '', Validators.required],
       subtitle: [this.data.item?.subtitle ?? ''],
