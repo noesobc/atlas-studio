@@ -163,4 +163,123 @@ describe('Route & logistics and the daily agenda', () => {
     expect(route.el.textContent).not.toContain('es propia de');
     route.fixture.destroy();
   });
+  /** The outbound flight with its real stop in Bucharest (13:10 Madrid → 18:10, 19:20 → 20:45 Chișinău). */
+  const madrid = { name: 'Madrid-Barajas', lat: 40.4719, lng: -3.5626 };
+  const bucharest = { name: 'Bucharest Otopeni', lat: 44.5711, lng: 26.085 };
+  const kishinev = { name: 'Chișinău Airport', lat: 46.9277, lng: 28.931 };
+  const withStop = (leaveAirport: boolean, departTime = '19:20') => {
+    const flight = store.activeScenario()!.items.find((i) => i.title === 'Flight Madrid → Chișinău')!;
+    store.saveItem({
+      ...flight,
+      segments: [
+        { from: madrid, to: bucharest, departDate: '2027-05-14', departTime: '13:10', arriveDate: '2027-05-14', arriveTime: '18:10', leaveAirport },
+        { from: bucharest, to: kishinev, departDate: '2027-05-14', departTime, arriveDate: '2027-05-14', arriveTime: '20:45' },
+      ],
+    });
+    return flight.id;
+  };
+
+  it('shows the stops of a journey in the route and in the agenda, with "+" only on a free one', async () => {
+    const editItem = vi.spyOn(TestBed.inject(PlannerActions), 'editItem').mockResolvedValue(undefined);
+    const id = withStop(true, '23:10');
+    // The journey keeps its ends; its arrival is derived from the last leg.
+    expect(store.activeScenario()!.items.find((i) => i.id === id)).toMatchObject({ origin: madrid, location: kishinev, startTime: '13:10', endTime: '20:45', startZone: 'Europe/Madrid', endZone: 'Europe/Chisinau' });
+
+    const route = await render('route');
+    const row = [...route.el.querySelectorAll('.logistics-row')].find((r) => r.textContent!.includes('Flight Madrid → Chișinău'))!;
+    expect(text(row.querySelector('.stops-line')!)).toBe('Escala 5 h en Bucharest Otopeni · sales del aeropuerto');
+    route.fixture.destroy();
+
+    const agenda = await render('agenda');
+    const rows = [...agenda.el.querySelectorAll('.timeline .event')];
+    const stop = rows.find((r) => r.textContent!.includes('Escala en Bucharest Otopeni'))!;
+    expect(stop.classList).toContain('context');
+    expect(text(stop.querySelector('.event-copy span')!)).toBe('18:10–23:10 · 5 h · sales del aeropuerto');
+    stop.querySelector<HTMLButtonElement>('.add-during')!.click();
+    expect(editItem).toHaveBeenCalledWith({ date: '2027-05-14', startTime: '18:10', destinationId: undefined, location: bucharest, types: ['activity', 'food', 'other'] });
+    agenda.fixture.destroy();
+
+    // Spent at the airport: informative only.
+    withStop(false);
+    const again = await render('agenda');
+    const airport = [...again.el.querySelectorAll('.timeline .event')].find((r) => r.textContent!.includes('Escala en Bucharest Otopeni'))!;
+    expect(text(airport.querySelector('.event-copy span')!)).toBe('18:10–19:20 · 1 h 10 min en el aeropuerto');
+    expect(airport.querySelector('.add-during')).toBeNull();
+    again.fixture.destroy();
+  });
+
+  it('draws one arc per leg on the map, with a point at each stop', () => {
+    withStop(true);
+    state.dayIndex.set(0);
+    expect(state.links()).toEqual([
+      [madrid, bucharest],
+      [bucharest, kishinev],
+    ]);
+    expect(state.markers().some((m) => m.label === 'Bucharest Otopeni' && m.sublabel === 'Escala · 18:10–19:20')).toBe(true);
+  });
+
+  it('edits the stops of a journey: one leg to start with, "Add a stop", and removing it joins the legs again', () => {
+    const flight = store.activeScenario()!.items.find((i) => i.title === 'Flight Madrid → Chișinău')!;
+    dialogData = { item: flight };
+    const form = TestBed.createComponent(ItemFormDialog);
+    form.detectChanges();
+    const el = form.nativeElement as HTMLElement;
+    const dialog = form.componentInstance as unknown as { addStop(): void; removeStop(i: number): void; setStopPlace(i: number, p: unknown): void; save(): void; stops: { at(i: number): { patchValue(v: unknown): void } } };
+    expect(el.querySelectorAll('.stop-edit').length).toBe(0);
+    expect(text(el.querySelector('.add-stop')!)).toBe('Añadir escala');
+
+    dialog.addStop();
+    dialog.setStopPlace(0, bucharest);
+    dialog.stops.at(0).patchValue({ arriveTime: '18:10', departTime: '19:20', leaveAirport: true, carrier: 'TAROM', number: 'RO 202' });
+    form.detectChanges();
+    expect(el.querySelectorAll('.stop-edit').length).toBe(1);
+    expect([...el.querySelectorAll('.leg-edit .leg-label')].map(text)).toEqual(['Tramo 1 · Madrid-Barajas Airport → Bucharest Otopeni', 'Tramo 2 · Bucharest Otopeni → Chișinău Airport']);
+    expect(text(el.querySelector('.stop-edit legend')!)).toBe('Escala 1 · 1 h 10 min');
+    dialog.save();
+    const saved = store.activeScenario()!.items.find((i) => i.id === flight.id)!;
+    expect(saved.segments!.map((s) => [s.from.name, s.to.name, s.departTime, s.arriveTime, !!s.leaveAirport, s.carrier ?? ''])).toEqual([
+      ['Madrid-Barajas Airport', 'Bucharest Otopeni', '13:10', '18:10', true, ''],
+      ['Bucharest Otopeni', 'Chișinău Airport', '19:20', '20:45', false, 'TAROM'],
+    ]);
+    form.destroy();
+  });
+
+  it('opens a journey with its stops, and removing the stop saves a direct journey', () => {
+    const id = withStop(true);
+    const saved = store.activeScenario()!.items.find((i) => i.id === id)!;
+    dialogData = { item: saved };
+    const again = TestBed.createComponent(ItemFormDialog);
+    again.detectChanges();
+    const el2 = again.nativeElement as HTMLElement;
+    expect(el2.querySelectorAll('.stop-edit').length).toBe(1);
+    expect(el2.querySelector<HTMLInputElement>('.stop-edit app-place-search input')!.value).toBe('Bucharest Otopeni');
+    expect(el2.querySelector<HTMLInputElement>('.stop-edit input[type="checkbox"]')!.checked).toBe(true);
+    expect(again.componentInstance.isDirty()).toBe(false);
+    const dialog2 = again.componentInstance as unknown as { removeStop(i: number): void; save(): void };
+    dialog2.removeStop(0);
+    dialog2.save();
+    expect(store.activeScenario()!.items.find((i) => i.id === id)!.segments).toBeUndefined();
+    again.destroy();
+  });
+
+  it('refuses stops out of order or without their times', () => {
+    const flight = store.activeScenario()!.items.find((i) => i.title === 'Flight Madrid → Chișinău')!;
+    dialogData = { item: flight };
+    const form = TestBed.createComponent(ItemFormDialog);
+    form.detectChanges();
+    const el = form.nativeElement as HTMLElement;
+    const dialog = form.componentInstance as unknown as { addStop(): void; setStopPlace(i: number, p: unknown): void; save(): void; stops: { at(i: number): { patchValue(v: unknown): void } } };
+    dialog.addStop();
+    dialog.setStopPlace(0, bucharest);
+    dialog.save();
+    form.detectChanges();
+    expect(text(el.querySelector('.stops-error')!)).toBe('Cada escala necesita su lugar y sus horas de llegada y salida.');
+    // Leaving the stop before landing there.
+    dialog.stops.at(0).patchValue({ arriveTime: '18:10', departTime: '17:00' });
+    dialog.save();
+    form.detectChanges();
+    expect(text(el.querySelector('.stops-error')!)).toBe('Las horas deben ir en orden: cada salida, después de la llegada anterior.');
+    expect(store.activeScenario()!.items.find((i) => i.id === flight.id)!.segments).toBeUndefined();
+    form.destroy();
+  });
 });

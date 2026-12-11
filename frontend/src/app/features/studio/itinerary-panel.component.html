@@ -31,7 +31,7 @@
     }
 
     <div class="timeline">
-      @for (entry of state.agenda(); track entry.id + (entry.kind === 'stay' ? entry.moment : ''); let last = $last) {
+      @for (entry of state.agenda(); track entry.kind + entry.id + (entry.kind === 'stay' ? entry.moment : ''); let last = $last) {
         @if (isContext(entry)) {
           <!-- Journeys and stays are edited in Route & logistics: here they are context for the day. -->
           <article class="event context" [class.map-linked]="isSelected(entry)" (click)="selectEntry(entry)" tabindex="0" (keydown.enter)="selectEntry(entry)">
@@ -44,9 +44,32 @@
                   <span>{{ 'studio.agenda.arrival' | transloco: { date: (entry.item.date | day: 'short'), time: (entry.item.startTime | time) } }}</span>
                 } @else {
                   <span>{{ entry.item.subtitle || timeLabel(entry.item) }}</span>
+                  @if (layoverSummary(entry.item); as stops) {
+                    <span class="stops-line">{{ stops }}</span>
+                  }
                 }
                 <button type="button" class="link-button edit-in-route" (click)="$event.stopPropagation(); showInRoute(entry)" (keydown.enter)="$event.stopPropagation()">{{ 'studio.agenda.editInRoute' | transloco }}</button>
               </div>
+            } @else if (entry.kind === 'layover') {
+              <!-- A stop of a journey: when the traveller leaves the airport, its hours take plans. -->
+              <div class="tile layover" [class.free]="entry.layover.free"><app-icon name="pin" /></div>
+              <div class="event-copy">
+                <strong>{{ 'studio.agenda.layover.title' | transloco: { place: entry.layover.place.name } }}</strong>
+                <span>{{ layoverLine(entry.layover) }}</span>
+                <button type="button" class="link-button edit-in-route" (click)="$event.stopPropagation(); showInRoute(entry)" (keydown.enter)="$event.stopPropagation()">{{ 'studio.agenda.editInRoute' | transloco }}</button>
+              </div>
+              @if (entry.layover.free) {
+                <button
+                  type="button"
+                  class="icon-button plain add-during"
+                  (click)="$event.stopPropagation(); addDuringLayover(entry)"
+                  (keydown.enter)="$event.stopPropagation()"
+                  [attr.aria-label]="'studio.agenda.layover.add' | transloco: { place: entry.layover.place.name }"
+                  [title]="'studio.agenda.layover.add' | transloco: { place: entry.layover.place.name }"
+                >
+                  <app-icon name="plus" />
+                </button>
+              }
             } @else {
               <div class="tile stay"><app-icon name="hotel" /></div>
               <div class="event-copy">
@@ -153,6 +176,9 @@
       <div class="row-copy">
         <strong>{{ item.title }}</strong>
         <span>{{ item.date | day: 'short' }} · {{ timeLabel(item) }}</span>
+        @if (layoverSummary(item); as stops) {
+          <span class="stops-line">{{ stops }}</span>
+        }
         @if (zoneLabel(item); as z) {
           <span class="zone-line">{{ z }}</span>
         }

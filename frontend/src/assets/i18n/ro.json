@@ -810,7 +810,8 @@
       "fullRoute": "Traseul complet",
       "accommodation": "Cazare",
       "departure": "Plecare",
-      "departureAt": "Plecare {{time}}"
+      "departureAt": "Plecare {{time}}",
+      "layover": "Escală · {{start}}–{{end}}"
     },
     "agenda": {
       "modeLabel": "Mod de planificare",
@@ -839,7 +840,13 @@
         "tooLong": "Durează {{duration}} cu această zi de sosire (peste 72 h)",
         "beforeDeparture": "Cu această zi de sosire, ajunge înainte de plecare"
       },
-      "editInRoute": "Editează în Traseu și logistică"
+      "editInRoute": "Editează în Traseu și logistică",
+      "layover": {
+        "title": "Escală în {{place}}",
+        "free": "{{start}}–{{end}} · {{duration}} · ieși din aeroport",
+        "airport": "{{start}}–{{end}} · {{duration}} în aeroport",
+        "add": "Adaugă un plan în timpul escalei din {{place}}"
+      }
     },
     "route": {
       "title": "Traseu și logistică",

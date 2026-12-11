@@ -11,6 +11,10 @@ export interface PositionedEvent {
   conflict: boolean;
   /** Set for items spanning days: which piece of the journey this column shows. */
   part?: SegmentPart;
+  /** A leg or a stop of a journey with stops: the journey it belongs to (clicks, editing and dragging act on it). */
+  source?: ItineraryItem;
+  /** A stop spent at the airport: drawn faint, but busy (it takes a lane). */
+  layover?: boolean;
 }
 
 export type SegmentPart = 'departure' | 'through' | 'arrival';

@@ -53,6 +53,8 @@ export interface ItemFormData {
   destinationId?: ID;
   /** Where a new journey leaves from (the stop before, on the route). */
   origin?: Place;
+  /** Where a new plan happens (a free stop of a journey: its airport or city). */
+  location?: Place;
   /**
    * The plan types offered, as the tabs: the daily agenda adds activities, food
    * and other plans; the route, journeys only (no tabs). All four by default.
@@ -496,7 +498,7 @@ export class ItemFormDialog implements DirtyAware {
   protected readonly formId = dialogFormId('plan');
   /** Used by DialogService to confirm before discarding unsaved input. */
   isDirty(): boolean {
-    return this.form.dirty || this.bookingForm.dirty || this.location() !== (this.data.item?.location ?? null) || this.origin() !== (this.data.item?.origin ?? this.data.origin ?? null);
+    return this.form.dirty || this.bookingForm.dirty || this.location() !== (this.data.item?.location ?? this.data.location ?? null) || this.origin() !== (this.data.item?.origin ?? this.data.origin ?? null);
   }
 
   protected readonly store = inject(AtlasStore);
@@ -519,7 +521,7 @@ export class ItemFormDialog implements DirtyAware {
   protected readonly currencies = this.store.currencyOptions;
 
   private readonly trip = this.store.currentTrip()!;
-  protected readonly location = signal<Place | null>(this.data.item?.location ?? null);
+  protected readonly location = signal<Place | null>(this.data.item?.location ?? this.data.location ?? null);
   protected readonly origin = signal<Place | null>(this.data.item?.origin ?? this.data.origin ?? null);
   /** The user tried to save: every error shows, not only those of fields already left. */
   protected readonly submitted = signal(false);

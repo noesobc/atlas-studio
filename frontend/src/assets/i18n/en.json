@@ -810,7 +810,8 @@
       "fullRoute": "Full route",
       "accommodation": "Accommodation",
       "departure": "Departure",
-      "departureAt": "Departure {{time}}"
+      "departureAt": "Departure {{time}}",
+      "layover": "Stop · {{start}}–{{end}}"
     },
     "agenda": {
       "modeLabel": "Planning mode",
@@ -839,7 +840,13 @@
         "tooLong": "Takes {{duration}} with this arrival day (over 72 h)",
         "beforeDeparture": "Arrives before it leaves with this arrival day"
       },
-      "editInRoute": "Edit in Route & logistics"
+      "editInRoute": "Edit in Route & logistics",
+      "layover": {
+        "title": "Stop in {{place}}",
+        "free": "{{start}}–{{end}} · {{duration}} · you leave the airport",
+        "airport": "{{start}}–{{end}} · {{duration}} at the airport",
+        "add": "Add a plan during the stop in {{place}}"
+      }
     },
     "route": {
       "title": "Route & logistics",

@@ -12,6 +12,7 @@ import {
   moveItem,
   Place,
   resolveConflicts,
+  routeLabel,
   Scenario,
   shiftScenario,
   TransportSegment,
@@ -90,6 +91,8 @@ describe('journeys with stops', () => {
     expect(layoverSummary(zurichFlight(true))).toBe('12h layover in Zurich Airport · you leave the airport');
     expect(layoverSummary(zurichFlight(false))).toBe('12h layover in Zurich Airport');
     expect(viaLabel(zurichFlight(true))).toBe('via Zurich Airport');
+    expect(routeLabel(zurichFlight(false))).toBe('Madrid-Barajas → Zurich Airport → Narita · 12h layover in Zurich Airport');
+    expect(routeLabel(visit)).toBe('');
     expect(legItems(zurichFlight(true)).map((l) => [l.date, l.startTime, l.endDate, l.endTime])).toEqual([
       ['2027-05-01', '05:55', undefined, '08:00'],
       ['2027-05-01', '20:00', '2027-05-02', '15:45'],

@@ -142,6 +142,16 @@ export function layoverSummary(item: Pick<ItineraryItem, 'segments'>): string {
     .join(' · ');
 }
 
+/**
+ * "Madrid → Frankfurt → Tokyo · 2h layover in Frankfurt": the whole way and its
+ * stops, for the month view, the phone agenda and tooltips. Empty without stops.
+ */
+export function routeLabel(item: Pick<ItineraryItem, 'segments'>): string {
+  if (!hasStops(item)) return '';
+  const places = [item.segments[0].from, ...item.segments.map((s) => s.to)].map((p) => p.name).join(' → ');
+  return `${places} · ${layoverSummary(item)}`;
+}
+
 /** "via Zurich Airport" (or several stops), for one-line summaries like the PDF. */
 export function viaLabel(item: Pick<ItineraryItem, 'segments'>): string {
   const stops = layovers(item).map((l) => l.place.name);

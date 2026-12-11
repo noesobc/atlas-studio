@@ -119,6 +119,18 @@ Data access goes through **asynchronous repository interfaces** in `data/reposit
 - **Adjust times** (`resolveConflicts`, `AtlasStore.resolveConflicts`): moves each plan to the first free slot at or after its start, keeping its duration; booked plans and journeys never move. Journeys that left on an earlier day take this day too (until their arrival, or all of it). A plan that would end after midnight is not moved: it stays where it was, and the toast says there is no free slot that day ("Times adjusted, except …" or "no plan was moved"), never "Times adjusted" alone.
 - **Conflict text** (`conflictMessage`): when the first plan ends on another day, it says so: "… ends on Sun 11 at 01:05 …".
 
+## Journeys with stops
+
+A journey can stop on the way (a flight with a layover). Its legs are `ItineraryItem.segments` (`TransportSegment` in `@atlas/domain`, `segments.ts`), only when there are two or more; a direct journey has none, as before.
+
+- **The journey's own fields** (origin, arrival place, dates, times and zones) always come from its first and last legs (`withSegments`, called by `AtlasStore.saveItem` after `withZones`), so the budget, the PDF and everything else that reads a plan keeps working.
+- **Form** (`ItemFormDialog`, journeys only): it starts with one leg; "Add a stop" asks for the airport or station (`app-place-search`), the landing and departure day and time there, and "I leave the airport". Removing a stop joins its legs again. Each leg has an optional carrier and number. The stop days are inferred from the times and zones (until the user picks one), and every time must follow the one before in real time. At most 8 legs (`MAX_SEGMENTS`).
+- **"I leave the airport"** is saved as `leaveAirport` on the leg that lands at the stop. That stop is free time (`layovers(item)[i].free`): `busyIntervals` leaves it out, so `findConflicts` and "Adjust times" ignore it, and a plan there (a visit to Zurich during a 12-hour stop) is fine. A stop spent at the airport keeps the traveller busy, like the rest of the journey.
+- **Daily agenda:** each stop is a context row ("Stop in Zurich · 08:00–20:00 · you leave the airport"); a free one has a "+" that opens the plan form on that day, at the landing time, at the stop's place (and in the destination nearby, if the scenario has one). The journey's row, in the agenda and in Route & logistics, lists its stops (`layoverSummary`).
+- **Calendar:** one block per leg; a free stop is a faint band behind the plans that takes no lane (double click on it still creates a plan); a stop at the airport is a faint dashed block that takes its lane. Dragging any leg moves the whole journey by the same time (`moveItem` moves every leg). The month view's tooltip, the phone agenda and the inspector show the whole way (`routeLabel`: "Madrid → Frankfurt → Tokyo · 2h layover in Frankfurt").
+- **Map:** one arc per leg and a pin at each stop. **PDF and Home's Today card:** "via Frankfurt" after the journey (`viaLabel`).
+- **Comparisons:** choosing an option for a journey with stops changes its price and provider, never its times (`applyAlternative`). Moving the trip's dates moves every leg (`shiftScenario`).
+
 ## Scrolling and dialogs
 
 - **One scrollbar per screen.**

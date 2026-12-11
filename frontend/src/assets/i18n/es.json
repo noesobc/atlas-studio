@@ -810,7 +810,8 @@
       "fullRoute": "Ruta completa",
       "accommodation": "Alojamiento",
       "departure": "Salida",
-      "departureAt": "Salida {{time}}"
+      "departureAt": "Salida {{time}}",
+      "layover": "Escala · {{start}}–{{end}}"
     },
     "agenda": {
       "modeLabel": "Modo de planificación",
@@ -839,7 +840,13 @@
         "tooLong": "Dura {{duration}} con este día de llegada (más de 72 h)",
         "beforeDeparture": "Con este día de llegada, llega antes de salir"
       },
-      "editInRoute": "Editar en Ruta y logística"
+      "editInRoute": "Editar en Ruta y logística",
+      "layover": {
+        "title": "Escala en {{place}}",
+        "free": "{{start}}–{{end}} · {{duration}} · sales del aeropuerto",
+        "airport": "{{start}}–{{end}} · {{duration}} en el aeropuerto",
+        "add": "Añadir un plan durante la escala en {{place}}"
+      }
     },
     "route": {
       "title": "Ruta y logística",

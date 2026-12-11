@@ -1,6 +1,6 @@
 import { t } from '../../core/i18n/locale';
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
-import { endsOnLaterDay, formatTime, GeoPoint, ID, itemsForDate, ItineraryItem, Stay, stayEvents, stayNights, today } from '@atlas/domain';
+import { endsOnLaterDay, formatTime, GeoPoint, hasStops, ID, itemsForDate, ItineraryItem, Layover, layovers, Stay, stayEvents, stayNights, today } from '@atlas/domain';
 import { MapMarker } from '../../map/trip-map.component';
 import { StripDay } from '../../shared/day-strip.component';
 import { itemIcon } from '../../shared/ui-helpers';
@@ -11,7 +11,9 @@ export type Selection = { kind: 'item' | 'stay' | 'destination'; id: ID } | null
 
 export type AgendaEntry =
   | { kind: 'item'; id: ID; time: string; item: ItineraryItem; /** Overnight journey shown on its arrival day. */ arrival?: boolean }
-  | { kind: 'stay'; id: ID; time: string; stay: Stay; nights: number; moment: 'in' | 'out'; /** Time set by the user (not the usual default). */ explicit: boolean };
+  | { kind: 'stay'; id: ID; time: string; stay: Stay; nights: number; moment: 'in' | 'out'; /** Time set by the user (not the usual default). */ explicit: boolean }
+  /** A stop of a journey that day; a free one ("I leave the airport") can take plans. */
+  | { kind: 'layover'; id: string; time: string; item: ItineraryItem; layover: Layover };
 
 /** View state of a trip's day, its agenda and its map: shared by the Trip Studio panels (provided by StudioPage) and the phone Map page. */
 @Injectable()
@@ -61,6 +63,11 @@ export class StudioState {
     }));
     for (const item of scenario.items.filter((i) => endsOnLaterDay(i) && i.endDate === day.date)) {
       entries.push({ kind: 'item', id: item.id, time: item.endTime ?? '', item, arrival: true });
+    }
+    for (const item of scenario.items.filter(hasStops)) {
+      for (const layover of layovers(item).filter((l) => l.startDate === day.date)) {
+        entries.push({ kind: 'layover', id: `${item.id}~${layover.index}`, time: layover.start, item, layover });
+      }
     }
     for (const e of stayEvents(scenario, day.date)) {
       entries.push({ kind: 'stay', id: e.stay.id, time: e.time, stay: e.stay, nights: stayNights(e.stay), moment: e.moment, explicit: e.explicit });
@@ -134,6 +141,21 @@ export class StudioState {
           active: sel?.kind === 'item' && sel.id === entry.item.id,
         });
       }
+      // Each stop of a journey, so the map shows the whole way.
+      if (origin) {
+        for (const l of layovers(entry.item)) {
+          markers.push({
+            id: `item:${entry.item.id}`,
+            kind: 'poi',
+            lat: l.place.lat,
+            lng: l.place.lng,
+            label: l.place.name,
+            icon: itemIcon(entry.item),
+            sublabel: t('studio.map.layover', { start: formatTime(l.start), end: formatTime(l.end) }),
+            active: sel?.kind === 'item' && sel.id === entry.item.id,
+          });
+        }
+      }
       if (!entry.item.location) continue;
       const loc = entry.item.location;
       if (destination && Math.abs(loc.lat - destination.lat) < 0.002 && Math.abs(loc.lng - destination.lng) < 0.002) continue;
@@ -158,25 +180,28 @@ export class StudioState {
     // Journeys with an origin are drawn as their own arc (see links), not as part of the day's walk.
     return this.agenda()
       .filter((e) => !(e.kind === 'item' && !e.arrival && this.journeyOf(e.item)))
-      .map((e) => (e.kind === 'item' ? e.item.location : e.stay.location))
+      .filter((e) => e.kind !== 'layover')
+      .map((e) => (e.kind === 'item' ? e.item.location : e.kind === 'stay' ? e.stay.location : undefined))
       .filter((p): p is NonNullable<typeof p> => !!p);
   });
 
-  /** Origin → arrival of a transport, when both ends are known. */
-  private journeyOf(item: ItineraryItem): [GeoPoint, GeoPoint] | null {
+  /** Origin → arrival of a transport, when both ends are known; through each stop when it has them. */
+  private journeyOf(item: ItineraryItem): GeoPoint[] | null {
     if (item.type !== 'transport' || !item.origin) return null;
     const arrival = item.location ?? this.scenario()?.destinations.find((d) => d.id === item.destinationId);
-    return arrival ? [item.origin, arrival] : null;
+    return arrival ? [item.origin, ...layovers(item).map((l) => l.place), arrival] : null;
   }
 
+  /** One arc per leg of each journey of the day. */
   readonly links = computed<[GeoPoint, GeoPoint][]>(() => {
     if (this.mapMode() === 'full') return [];
     return this.agenda()
       .map((e) => (e.kind === 'item' && !e.arrival ? this.journeyOf(e.item) : null))
-      .filter((j): j is [GeoPoint, GeoPoint] => !!j);
+      .filter((j): j is GeoPoint[] => !!j)
+      .flatMap((points) => points.slice(1).map((to, i): [GeoPoint, GeoPoint] => [points[i], to]));
   });
 
-  /** A selected journey frames both ends instead of zooming into one city. */
+  /** A selected journey frames its ends (and stops) instead of zooming into one city. */
   readonly fit = computed<GeoPoint[] | null>(() => {
     const item = this.selectedItem();
     return item ? this.journeyOf(item) : null;

@@ -26,6 +26,7 @@ import {
   t,
   today,
   Trip,
+  viaLabel,
 } from '@atlas/domain';
 import { DM_SANS_WIDTHS } from './font-metrics';
 
@@ -203,7 +204,8 @@ export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: Excha
 
   /** How a plan reads on `date`: a journey over several days is "on the way" between its ends and "arrives" on the last. */
   const planOf = (item: ItineraryItem, date?: ISODate): ReportPlan => {
-    let text = item.type === 'transport' && item.startTime ? `${formatTime(item.startTime)} ${item.title}` : item.title;
+    const via = viaLabel(item);
+    let text = item.type === 'transport' && item.startTime ? `${formatTime(item.startTime)} ${item.title}${via ? ` (${via})` : ''}` : item.title;
     if (date && item.date && item.date !== date) {
       text = item.endDate === date ? t('calendar.arrivesAt', { time: formatTime(item.endTime), title: item.title }) : t('calendar.onTheWay', { title: item.title });
     }
