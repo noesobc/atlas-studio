@@ -141,4 +141,26 @@ describe('Route & logistics and the daily agenda', () => {
     expect(form.componentInstance.isDirty()).toBe(false);
     form.destroy();
   });
+
+  it('shows the usual check-in and check-out times, as approximate, when a stay has none set', async () => {
+    const { fixture, el } = await render('route');
+    const row = () => [...el.querySelectorAll('.route-stop .logistics-row')].find((r) => r.textContent!.includes('Apartment in the center'))!;
+    expect(text(row())).toContain('Check-in 15:00 (hora aprox.) · Check-out 11:00 (hora aprox.)');
+    const stay = store.activeScenario()!.stays[0];
+    store.saveStay({ ...stay, checkOutTime: '10:30' });
+    fixture.detectChanges();
+    expect(text(row())).toContain('Check-in 15:00 (hora aprox.) · Check-out 10:30');
+    expect(text(row())).not.toContain('—');
+    fixture.destroy();
+  });
+
+  it('shows neither the list of other days under the agenda nor the scenario hint under the route', async () => {
+    const agenda = await render('agenda');
+    expect(agenda.el.querySelector('.day-preview')).toBeNull();
+    expect(agenda.el.textContent).not.toContain('0 planes');
+    agenda.fixture.destroy();
+    const route = await render('route');
+    expect(route.el.textContent).not.toContain('es propia de');
+    route.fixture.destroy();
+  });
 });

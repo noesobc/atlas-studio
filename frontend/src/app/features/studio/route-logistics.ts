@@ -1,4 +1,11 @@
-import { Day, Destination, ID, ISODate, ItineraryItem, Scenario, Stay, stayNights } from '@atlas/domain';
+import { addDays, Day, Destination, ID, ISODate, ItineraryItem, Scenario, Stay, stayNights } from '@atlas/domain';
+
+/** Nights covered by some stay, each counted once: two stays sharing a night (a warning) do not double it. */
+function nightsCovered(stays: Stay[]): number {
+  const nights = new Set<ISODate>();
+  for (const s of stays) for (let d = s.checkIn; d < s.checkOut; d = addDays(d, 1)) nights.add(d);
+  return nights.size;
+}
 
 /** A destination of the route with its dates, stays and the journeys around it. */
 export interface RouteStop {
@@ -8,7 +15,7 @@ export interface RouteStop {
   /** First and last day it covers: its stays, else its dated plans (not the journey home). */
   start?: ISODate;
   end?: ISODate;
-  /** Nights of its stays (none for a day trip). */
+  /** Nights spent there, each counted once even when two stays overlap (none for a day trip). */
   nights: number;
   stays: { stay: Stay; nights: number }[];
   /** Journeys that bring the traveller here: the leg before this stop (from home for the first one). */
@@ -54,7 +61,7 @@ export function routeLogistics(scenario: Scenario, days: Day[], tripEnd: ISODate
       index,
       start: sorted[0],
       end: sorted.at(-1),
-      nights: stays.reduce((sum, s) => sum + stayNights(s), 0),
+      nights: nightsCovered(stays),
       stays: [...stays].sort((a, b) => a.checkIn.localeCompare(b.checkIn)).map((stay) => ({ stay, nights: stayNights(stay) })),
       arrival: [],
       local: [],

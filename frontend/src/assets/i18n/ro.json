@@ -827,7 +827,6 @@
       "empty": "Traseu gol",
       "emptyMessage": "Adaugă prima destinație ca să începi să schițezi călătoria.",
       "addDestination": "Adaugă o destinație",
-      "scenarioHint": "Traseul aparține scenariului „{{scenario}}”: celelalte scenarii nu se schimbă.",
       "distanceFrom": "≈ {{km}} km de la {{place}}",
       "outbound": "Dus",
       "leg": "{{from}} → {{to}}",

@@ -67,4 +67,16 @@ describe('route logistics', () => {
     expect(titles(r.stops[0].local)).toEqual(['Taxi']);
     expect(r.return).toEqual([]);
   });
+
+  it('counts each night of a stop once, even when two of its stays share nights', () => {
+    const { trip, sc } = seed('Moldova', 'Base in Chișinău');
+    const chisinau = sc.destinations[0];
+    // A second stay over three of the same nights (a warning, never a conflict).
+    const overlap = { ...sc.stays[0], id: 'extra', name: 'Hostel', checkIn: '2027-05-16', checkOut: '2027-05-19' };
+    const r = routeLogistics({ ...sc, stays: [...sc.stays, overlap] }, buildDays(trip, sc), trip.endDate);
+    const stop = r.stops.find((s) => s.destination.id === chisinau.id)!;
+    expect([stop.start, stop.end]).toEqual(['2027-05-14', '2027-05-21']);
+    expect(stop.stays.map((s) => s.nights)).toEqual([7, 3]);
+    expect(stop.nights).toBe(7);
+  });
 });

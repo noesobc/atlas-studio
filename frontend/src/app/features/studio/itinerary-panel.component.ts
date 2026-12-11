@@ -4,7 +4,7 @@ import { StayOverlapNoticeComponent } from '../../shared/stay-overlap-notice.com
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { NgTemplateOutlet } from '@angular/common';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, signal } from '@angular/core';
-import { CATEGORY_LABELS, ITEM_TYPE_LABELS, arrivalDayIssue, formatMinutes, budgetLines, compactRange, Destination, formatDate, ID, ItemType, ItineraryItem, itemTimeLabel, itemZoneLabel, LINE_STATUS_LABELS, LineStatus, Place, plural, stayTotal, totalNights } from '@atlas/domain';
+import { CATEGORY_LABELS, ITEM_TYPE_LABELS, arrivalDayIssue, formatMinutes, budgetLines, compactRange, Destination, formatDate, ID, ItemType, ItineraryItem, itemTimeLabel, itemZoneLabel, LINE_STATUS_LABELS, LineStatus, Place, plural, Stay, stayTotal, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, formatTime, totalNights } from '@atlas/domain';
 import { ClickOutsideDirective } from '../../shared/click-outside.directive';
 import { MenuDirective } from '../../shared/menu.directive';
 import { IconComponent } from '../../shared/icon.component';
@@ -84,16 +84,6 @@ export class ItineraryPanelComponent {
 
   protected readonly nights = computed(() => (this.scenario() ? totalNights(this.scenario()!) : 0));
 
-  /** Upcoming two days after the selected one, with plan counts. */
-  protected readonly previews = computed(() => {
-    const scenario = this.scenario();
-    const idx = this.state.dayIndex();
-    return this.state
-      .days()
-      .slice(idx + 1, idx + 3)
-      .map((d) => ({ day: d, count: scenario?.items.filter((i) => i.date === d.date).length ?? 0 }));
-  });
-
   protected icon = itemIcon;
   protected timeLabel = itemTimeLabel;
   /** Only an arrival before the departure, or a journey over 72 hours: a later day with a layover is fine. */
@@ -140,6 +130,16 @@ export class ItineraryPanelComponent {
     if (!stop.start || !stop.end) return t(stop.destination.dayTrip ? 'studio.route.dayTrip' : 'studio.route.noDates');
     const dates = stop.start === stop.end ? formatDate(stop.start, { day: 'numeric', month: 'short' }) : compactRange(stop.start, stop.end);
     return `${dates}${nights || (stop.destination.dayTrip ? ` · ${t('studio.route.dayTrip')}` : '')}`;
+  }
+
+  /**
+   * "Check-in 15:00 · Check-out 11:00", with the usual time where none is set,
+   * marked as approximate as in the agenda ("11:00 approx. time").
+   */
+  protected stayTimes(stay: Stay): string {
+    const part = (label: string, time: string | undefined, usual: string) =>
+      `${t(label)} ${formatTime(time ?? usual)}${time ? '' : ` (${t('studio.agenda.approxTime')})`}`;
+    return `${part('shared.checkIn', stay.checkInTime, DEFAULT_CHECK_IN)} · ${part('shared.checkOut', stay.checkOutTime, DEFAULT_CHECK_OUT)}`;
   }
 
   /** "≈ 45 km from Lisbon" under a leg with no journey yet. */

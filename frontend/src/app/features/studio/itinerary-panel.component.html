@@ -1,4 +1,3 @@
-@let trip = store.currentTrip()!;
 <div class="planning-tabs" role="group" [attr.aria-label]="'studio.agenda.modeLabel' | transloco">
   @for (m of modes; track m.mode) {
     <button type="button" [class.active]="state.mode() === m.mode" [attr.aria-pressed]="state.mode() === m.mode" (click)="setMode(m.mode)">
@@ -134,13 +133,6 @@
       <button class="dashed-add" (click)="addToDay()"><app-icon name="plus" /> {{ 'studio.agenda.addToItinerary' | transloco }}</button>
     }
 
-    @for (p of mobile() ? [] : previews(); track p.day.date) {
-      <button class="day-preview" (click)="state.goToDay(p.day.index)">
-        <div><span>{{ p.day.date | day: 'short' }}</span><strong>{{ p.day.destinationName ?? ('studio.dayNumber' | transloco: { n: p.day.index + 1 }) }}</strong></div>
-        <span>{{ p.count | plural: 'plan' }}</span>
-        <app-icon name="chevron" />
-      </button>
-    }
   }
 } @else {
   @let logistics = state.logistics();
@@ -251,9 +243,8 @@
                 <div class="row-copy">
                   <strong>{{ s.stay.name }}</strong>
                   <span>{{ s.stay.checkIn | day: 'short' }} → {{ s.stay.checkOut | day: 'short' }} · {{ s.nights | plural: 'night' }}{{ (s.stay.rooms ?? 1) > 1 ? ' · ' + (s.stay.rooms! | plural: 'room') : '' }}</span>
-                  @if (s.stay.checkInTime || s.stay.checkOutTime) {
-                    <span>{{ 'shared.checkIn' | transloco }} {{ (s.stay.checkInTime | time) || '—' }} · {{ 'shared.checkOut' | transloco }} {{ (s.stay.checkOutTime | time) || '—' }}</span>
-                  }
+                  <!-- A time not set is the usual one, marked as approximate like in the agenda. -->
+                  <span [title]="s.stay.checkInTime && s.stay.checkOutTime ? '' : ('studio.agenda.usualTime' | transloco)">{{ stayTimes(s.stay) }}</span>
                   @if (lineStatus()[s.stay.id] !== 'estimated') {
                     <em class="badge" [class]="lineStatus()[s.stay.id]">{{ statusLabels[lineStatus()[s.stay.id]] }}</em>
                   }
@@ -309,7 +300,4 @@
   }
 
   <button class="dashed-add" [class.primary-button]="mobile()" [class.collapse-mobile]="mobile()" [class.dashed-add]="!mobile()" (click)="planner.editDestination()"><app-icon name="plus" /> {{ 'studio.route.addDestination' | transloco }}</button>
-  @if (trip.scenarios.length > 1) {
-    <p class="hint"><app-icon name="info" /> {{ 'studio.route.scenarioHint' | transloco: { scenario: scenario()?.name } }}</p>
-  }
 }

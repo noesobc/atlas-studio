@@ -827,7 +827,6 @@
       "empty": "Ruta vacía",
       "emptyMessage": "Añade el primer destino para empezar a trazar el viaje.",
       "addDestination": "Añadir destino",
-      "scenarioHint": "La ruta es propia de «{{scenario}}»: los demás escenarios no cambian.",
       "distanceFrom": "≈ {{km}} km desde {{place}}",
       "outbound": "Ida",
       "leg": "{{from}} → {{to}}",

@@ -827,7 +827,6 @@
       "empty": "Empty route",
       "emptyMessage": "Add the first destination to start sketching the trip.",
       "addDestination": "Add destination",
-      "scenarioHint": "This route belongs to “{{scenario}}”: other scenarios don’t change.",
       "distanceFrom": "≈ {{km}} km from {{place}}",
       "outbound": "Getting there",
       "leg": "{{from}} → {{to}}",
