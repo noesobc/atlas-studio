@@ -301,6 +301,7 @@
       "noLocation": "Sin ubicación: se mostrará en el destino del día.",
       "unitPrice": "Precio unitario",
       "quantity": "Cantidad / personas",
+      "quantityOnly": "Cantidad",
       "total": "Total",
       "bookingNote": "Reservado con {{provider}} por {{amount}}. Si cambias el precio, el presupuesto seguirá contando el importe confirmado hasta que modifiques la reserva.",
       "realDuration": "Duración real {{duration}}",

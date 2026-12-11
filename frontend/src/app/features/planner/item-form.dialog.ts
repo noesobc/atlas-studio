@@ -224,7 +224,7 @@ const cents = (n: number) => Math.round(n * 100) / 100;
               }
             </select>
           </label>
-          <label class="field">{{ 'shared.itemForm.quantity' | transloco }}<input type="number" min="1" formControlName="quantity" name="quantity" autocomplete="off" inputmode="numeric" /></label>
+          <label class="field">{{ (general ? 'shared.itemForm.quantityOnly' : 'shared.itemForm.quantity') | transloco }}<input type="number" min="1" formControlName="quantity" name="quantity" autocomplete="off" inputmode="numeric" /></label>
         </div>
         @if (conversion(); as c) {
           <!-- A price in another currency is saved in the trip's: the equivalent, before saving. -->

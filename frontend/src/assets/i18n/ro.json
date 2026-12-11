@@ -301,6 +301,7 @@
       "noLocation": "Fără locație: va apărea la destinația zilei.",
       "unitPrice": "Preț unitar",
       "quantity": "Cantitate / persoane",
+      "quantityOnly": "Cantitate",
       "total": "Total",
       "bookingNote": "Rezervat la {{provider}} pentru {{amount}}. Dacă schimbi prețul, bugetul va număra în continuare suma confirmată până când modifici rezervarea.",
       "realDuration": "Durată reală {{duration}}",

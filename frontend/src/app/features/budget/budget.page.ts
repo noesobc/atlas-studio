@@ -145,7 +145,8 @@ export class BudgetPage {
   protected otherItem(line: BudgetLine): ItineraryItem | undefined {
     if (line.targetType !== 'item') return undefined;
     const item = this.store.activeScenario()?.items.find((i) => i.id === line.targetId);
-    return item?.type === 'other' ? item : undefined;
+    // Only a plan with a day: a general expense (no date) is not a stay.
+    return item?.type === 'other' && item.date ? item : undefined;
   }
 
   protected openLine(line: BudgetLine): void {

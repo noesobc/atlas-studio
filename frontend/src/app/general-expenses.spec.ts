@@ -167,6 +167,7 @@ describe('general expenses on Budget', () => {
     for (const name of ['title', 'category', 'amount', 'currency', 'quantity', 'notes', 'booked']) expect(has(name), name).toBe(true);
     expect((el.querySelector('[name=category]') as HTMLSelectElement).value).toBe('other');
     expect((el.querySelector('[name=quantity]') as HTMLInputElement).value).toBe('1');
+    expect((el.querySelector('[name=quantity]') as HTMLInputElement).closest('label')!.textContent!.trim()).toBe('Cantidad');
 
     // A city tax counted as accommodation.
     set('title', 'Tasa turística');
@@ -190,6 +191,7 @@ describe('general expenses on Budget', () => {
     expect(has('date') && has('startTime') && has('destinationId')).toBe(true);
     expect(has('category')).toBe(false);
     expect((el.querySelector('[name=quantity]') as HTMLInputElement).value).toBe('2');
+    expect((el.querySelector('[name=quantity]') as HTMLInputElement).closest('label')!.textContent!.trim()).toBe('Cantidad / personas');
     set('title', 'Wine tasting');
     (el.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
     const tasting = store.activeScenario()!.items.find((i) => i.title === 'Wine tasting')!;
@@ -237,6 +239,41 @@ describe('general expenses on Budget', () => {
     expect(host.querySelector('h1')!.textContent!.trim()).toBe('Presupuesto');
     expect(host.querySelector('.expenses-section h2')!.firstChild!.textContent!.trim()).toBe('Gastos');
     expect(host.textContent).not.toContain('del viaje');
+    fixture.destroy();
+  });
+
+  it('offers "Convert into a stay" only on an Other plan with a day', async () => {
+    const fixture = await renderBudget();
+    const page = fixture.componentInstance as unknown as { otherItem(line: BudgetLine): ItineraryItem | undefined };
+    const line = (title: string) => store.lines().find((l) => l.title === title)!;
+    expect(page.otherItem(line('Travel insurance'))).toBeUndefined();
+    store.saveItem({ type: 'other', title: 'Spa voucher', date: '2027-05-16', cost: { amount: 40, currency: 'EUR' }, quantity: 1 });
+    expect(page.otherItem(line('Spa voucher'))?.title).toBe('Spa voucher');
+    fixture.destroy();
+  });
+
+  it('opens the ⋯ menu of the last row above the page, out of the table', async () => {
+    const fixture = await renderBudget();
+    const host = fixture.nativeElement as HTMLElement;
+    const last = [...host.querySelectorAll<HTMLElement>('.expense-tr')].at(-1)!;
+    last.querySelector<HTMLButtonElement>('.row-menu button')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    TestBed.tick();
+    const menu = document.querySelector<HTMLElement>('.cdk-overlay-container .menu-pane > .menu')!;
+    expect(menu).not.toBeNull();
+    expect(host.contains(menu)).toBe(false);
+    // The last row is a general expense: no conversion into a stay.
+    expect(menu.textContent).not.toContain('Convertir en alojamiento');
+    expect(menu.textContent).toContain('Editar');
+
+    // Closing it takes it away, and leaves nothing behind in the row.
+    menu.querySelector<HTMLButtonElement>('button.danger')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.querySelector('.menu-pane > .menu')).toBeNull();
+    expect(last.querySelector('.menu')).toBeNull();
     fixture.destroy();
   });
 });

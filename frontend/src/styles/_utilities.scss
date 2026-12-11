@@ -524,6 +524,13 @@
   }
 }
 
+// In its overlay (MenuDirective) the pane places the menu; the offsets the
+// components give it for the old in-place position no longer apply.
+.menu-pane > .menu {
+  position: static;
+  margin: 0;
+}
+
 // ---------- Panel splitters (ResizeHandleDirective) ----------
 .resize-handle {
   position: absolute;

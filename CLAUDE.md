@@ -18,6 +18,7 @@
   - known limitation: the token lives in `localStorage`; the doc has the plan for httpOnly cookies.
 - `frontend/`: Angular app (`npm start`, `npm test`). Needs the API running for every account except the local demo.
   - One scrollbar per screen.
+  - ⋯ menus (`appMenu`) float in a CDK overlay anchored to their trigger, opening upwards when there is no room below.
   - Dialogs use `app-modal`: a fixed header (with a `modal-tabs` slot), a body that scrolls, and the actions in `modal-actions`. Those are outside the `<form>`, linked with `[attr.form]="formId"`.
   - See frontend/README.md, "Scrolling and dialogs".
   - Phones (below 768px: `max-width: 767.98px`, `Viewport` in `core/viewport.ts`; frontend/README.md "Phones"):

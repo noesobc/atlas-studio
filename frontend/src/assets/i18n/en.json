@@ -301,6 +301,7 @@
       "noLocation": "No location: it will show at the day’s destination.",
       "unitPrice": "Unit price",
       "quantity": "Quantity / people",
+      "quantityOnly": "Quantity",
       "total": "Total",
       "bookingNote": "Booked with {{provider}} for {{amount}}. If you change the price, the budget keeps counting the confirmed amount until you edit the booking.",
       "realDuration": "Actual duration {{duration}}",
