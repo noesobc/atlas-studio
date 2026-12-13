@@ -218,6 +218,28 @@ describe('Route & logistics and the daily agenda', () => {
     expect(state.markers().some((m) => m.label === 'Bucharest Otopeni' && m.sublabel === 'Escala · 18:10–19:20')).toBe(true);
   });
 
+  it('shows no stop anywhere for a journey of a single leg', async () => {
+    const flight = store.activeScenario()!.items.find((i) => i.title === 'Flight Madrid → Chișinău')!;
+    // Even one leg sent as segments is a direct journey.
+    store.saveItem({ ...flight, segments: [{ from: madrid, to: kishinev, departDate: '2027-05-14', departTime: '13:10', arriveDate: '2027-05-14', arriveTime: '20:45', leaveAirport: true }] });
+    expect(store.activeScenario()!.items.find((i) => i.id === flight.id)!.segments).toBeUndefined();
+    const route = await render('route');
+    expect(route.el.querySelector('.stops-line')).toBeNull();
+    expect(route.el.textContent).not.toContain('Escala');
+    route.fixture.destroy();
+    const agenda = await render('agenda');
+    expect(agenda.el.textContent).not.toContain('Escala');
+    agenda.fixture.destroy();
+    dialogData = { item: store.activeScenario()!.items.find((i) => i.id === flight.id)! };
+    const form = TestBed.createComponent(ItemFormDialog);
+    form.detectChanges();
+    const el = form.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('.leg-card').length).toBe(1);
+    expect(el.querySelector('.stop-line')).toBeNull();
+    expect(el.textContent).not.toContain('Escala en');
+    form.destroy();
+  });
+
   type LegsDialog = {
     legs: { length: number; at(i: number): { patchValue(v: unknown): void; getRawValue(): Record<string, unknown> } };
     form: { controls: { transportMode: { setValue(v: string): void } } };

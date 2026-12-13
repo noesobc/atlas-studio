@@ -537,13 +537,23 @@
     top: 4px;
     right: 6px;
   }
+  // The day and the time side by side when both fit whole; otherwise the time
+  // goes under the day, so "Day 1 · Fri, May 14" is never cut.
   .day-time {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(8.5rem, 0.8fr);
+    display: flex;
+    flex-wrap: wrap;
     gap: 6px;
 
-    &.time-only {
-      grid-template-columns: minmax(0, 1fr);
+    select {
+      flex: 1 1 12.5rem;
+      min-width: 0;
+    }
+    input[type='time'] {
+      flex: 0 1 8.5rem;
+      min-width: 7.5rem;
+    }
+    &.time-only input[type='time'] {
+      flex-basis: 100%;
     }
   }
 }

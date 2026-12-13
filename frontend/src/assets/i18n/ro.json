@@ -28,7 +28,6 @@
       "bus": "Autobuz",
       "car": "Mașină",
       "ferry": "Feribot",
-      "transfer": "Transfer",
       "other": "Altul"
     },
     "tripStatus": {
@@ -333,10 +332,6 @@
           "ferry": {
             "title": "Ex. Feribot Positano → Capri",
             "detail": "Ex. Debarcaderul, ora îmbarcării"
-          },
-          "transfer": {
-            "title": "Ex. Transfer la hotel",
-            "detail": "Ex. Telefonul șoferului, punctul de întâlnire"
           },
           "other": {
             "title": "Ex. Taxi la aeroport",

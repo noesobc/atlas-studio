@@ -122,8 +122,8 @@ function amalfiScenario(variant: Variant): { scenario: Scenario; refs: Record<st
 
   const transfer = item(
     v(
-      { type: 'transport', mode: 'transfer', title: 'Private transfer to Praiano', subtitle: 'Naples → Praiano · 1h 25m', date: '2029-09-12', start: '12:00', end: '13:25', dest: praiano.id, place: P.praiano, cost: 74 } as ItemSpec,
-      { type: 'transport', mode: 'transfer', title: 'Private driver to Praiano', subtitle: 'Mercedes E-Class · 1h 25m', date: '2029-09-12', start: '12:00', end: '13:25', dest: praiano.id, place: P.praiano, cost: 120 } as ItemSpec,
+      { type: 'transport', mode: 'car', title: 'Private transfer to Praiano', subtitle: 'Naples → Praiano · 1h 25m', date: '2029-09-12', start: '12:00', end: '13:25', dest: praiano.id, place: P.praiano, cost: 74 } as ItemSpec,
+      { type: 'transport', mode: 'car', title: 'Private driver to Praiano', subtitle: 'Mercedes E-Class · 1h 25m', date: '2029-09-12', start: '12:00', end: '13:25', dest: praiano.id, place: P.praiano, cost: 120 } as ItemSpec,
       { type: 'transport', mode: 'bus', title: 'SITA bus to Praiano', subtitle: 'Via Sorrento · 2h 10m', date: '2029-09-12', start: '12:30', end: '14:40', dest: praiano.id, place: P.praiano, cost: 20, qty: 2 } as ItemSpec,
     ),
   );
@@ -387,13 +387,13 @@ function moldovaScenario(variant: 'base' | 'north'): { scenario: Scenario; refs:
 
   const common: ItineraryItem[] = [
     outbound,
-    mdl({ type: 'transport', mode: 'transfer', title: 'Taxi to the center', subtitle: 'Airport → center · 30m', date: '2027-05-14', start: '21:00', end: '21:30', dest: chisinau.id, place: M.center, cost: 150 }),
+    mdl({ type: 'transport', mode: 'car', title: 'Taxi to the center', subtitle: 'Airport → center · 30m', date: '2027-05-14', start: '21:00', end: '21:30', dest: chisinau.id, place: M.center, cost: 150 }),
     item({ type: 'activity', title: 'Walk around central Chișinău', subtitle: 'Cathedral and Ștefan cel Mare park', date: '2027-05-15', start: '10:00', end: '13:00', dest: chisinau.id, place: M.center, cost: 0, qty: 2 }),
     mdl({ type: 'food', title: 'Lunch at the Central Market', subtitle: 'Plăcinte and local produce', date: '2027-05-15', start: '13:00', end: '14:00', dest: chisinau.id, place: M.market, cost: 300, qty: 2 }),
     mdl({ type: 'activity', title: 'National History Museum', date: '2027-05-15', start: '16:00', end: '18:00', dest: chisinau.id, place: M.museum, cost: 50, qty: 2 }),
     mdl({ type: 'activity', title: 'Cricova Winery with tasting', subtitle: 'Underground galleries · booking required', date: '2027-05-16', start: '11:00', end: '14:00', dest: chisinau.id, place: M.cricova, cost: 650, qty: 2 }),
     inbound,
-    mdl({ type: 'transport', mode: 'transfer', title: 'Taxi to the airport', date: '2027-05-21', start: '04:30', end: '05:00', dest: chisinau.id, place: M.airport, cost: 150 }),
+    mdl({ type: 'transport', mode: 'car', title: 'Taxi to the airport', date: '2027-05-21', start: '04:30', end: '05:00', dest: chisinau.id, place: M.airport, cost: 150 }),
     item({ type: 'other', title: 'Travel insurance', subtitle: 'Medical cover', cost: 28, qty: 2 }),
     item({ type: 'other', title: 'Data eSIM', subtitle: '10 GB · 15 days', cost: 10 }),
   ];

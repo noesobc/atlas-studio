@@ -1,4 +1,4 @@
-import { duplicateScenario, type ID, type ItineraryItem, type Payment, type Scenario, type Trip } from '@atlas/domain';
+import { duplicateScenario, withCurrentMode, type ID, type ItineraryItem, type Payment, type Scenario, type Trip } from '@atlas/domain';
 import * as db from './indexed-db';
 import {
   AppSettings,
@@ -44,7 +44,9 @@ function updateTrip(tripId: ID, fn: (trip: Trip) => Trip): Promise<void> {
 }
 
 async function readTrip(tripId: ID): Promise<Trip | undefined> {
-  return available() ? db.get<Trip>(db.STORES.trips, tripId) : undefined;
+  const trip = available() ? await db.get<Trip>(db.STORES.trips, tripId) : undefined;
+  // Plans saved before a mode was retired read as their current mode.
+  return trip && { ...trip, scenarios: trip.scenarios.map((s) => ({ ...s, items: s.items.map(withCurrentMode) })) };
 }
 
 /** Replaces the element with the same id, or appends it. */

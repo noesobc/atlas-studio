@@ -20,7 +20,7 @@ export type LegGroup = FormGroup<{
 }>;
 export type LegValue = ReturnType<LegGroup['getRawValue']>;
 
-/** Modes that can have several legs; a taxi, a car or a transfer is a single leg. */
+/** Modes that can have several legs; a car or a taxi is a single leg. */
 export const MULTI_LEG_MODES: readonly TransportMode[] = ['flight', 'train', 'bus', 'ferry'];
 
 /** Within this distance of a destination, a journey's arrival place is in it. */

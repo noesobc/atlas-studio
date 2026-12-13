@@ -16,7 +16,6 @@ const LABEL_MODE: Record<TransportMode, 'flight' | 'train' | 'bus' | 'ferry' | '
   bus: 'bus',
   ferry: 'ferry',
   car: 'other',
-  transfer: 'other',
   other: 'other',
 };
 

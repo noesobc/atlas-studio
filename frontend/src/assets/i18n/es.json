@@ -28,7 +28,6 @@
       "bus": "Autobús",
       "car": "Coche",
       "ferry": "Ferri",
-      "transfer": "Traslado",
       "other": "Otro"
     },
     "tripStatus": {
@@ -333,10 +332,6 @@
           "ferry": {
             "title": "Ej. Ferri Positano → Capri",
             "detail": "Ej. Muelle, hora de embarque"
-          },
-          "transfer": {
-            "title": "Ej. Traslado al hotel",
-            "detail": "Ej. Teléfono del conductor, punto de encuentro"
           },
           "other": {
             "title": "Ej. Taxi al aeropuerto",

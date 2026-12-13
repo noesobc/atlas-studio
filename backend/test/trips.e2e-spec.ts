@@ -231,6 +231,10 @@ describe('trips and their resources', () => {
         assert.equal(res.status, 400, JSON.stringify(segments).slice(0, 120));
         assert.equal(res.body.code, 'validation');
       }
+      // "transfer" was retired (a car now): only the current modes are accepted.
+      const retired = await t.request('PUT', `${plans}/${id}`, { token: s.token, body: { ...direct, transportMode: 'transfer' } });
+      assert.equal(retired.status, 400);
+      assert.equal((await t.request('PUT', `${plans}/${id}`, { token: s.token, body: { ...direct, transportMode: 'car' } })).status, 200);
     });
 
     it('refuses a destination of another scenario and an unknown scenario', async () => {

@@ -140,7 +140,7 @@ erDiagram
     decimal costExchangeRate "OriginalPrice, nullable"
     int quantity
     varchar category "nullable: budget category of a general expense (CHECK)"
-    varchar transportMode "nullable"
+    varchar transportMode "nullable: flight, train, bus, car, ferry, other"
     jsonb segments "nullable: legs of a journey with stops (2 to 8)"
     varchar subtitle "nullable"
     varchar notes "nullable"
