@@ -82,8 +82,8 @@ describe('Route & logistics and the daily agenda', () => {
     expect(text(el.querySelector('.leg.return')!)).toContain('Flight Chișinău → Madrid');
     // A leg with no journey offers one, with the distance as a hint.
     expect([...el.querySelectorAll('.leg-empty')].map(text)).toEqual(['Añadir transporte≈ 34 km desde Chișinău']);
-    // "Add stay" once per stop, in the stop; never in the agenda.
-    expect(el.querySelectorAll('.route-stop .add-inline').length).toBe(3);
+    // "Add stay" and "Add car rental" once per stop, in the stop; never in the agenda.
+    expect([...el.querySelectorAll('.route-stop .stop-adds')].map(text)).toEqual(Array(3).fill('Añadir alojamiento Añadir alquiler de coche'));
     fixture.destroy();
   });
 

@@ -26,7 +26,7 @@ export class ScenariosController {
   @ApiOperation({
     summary: 'Creates (appended) or replaces a scenario; its plans are kept',
     description:
-      'Removing a booked stay, or an option a booking points at, needs removeBookings=true (those booking records and their payments are deleted). The chosen option of a booked plan or stay cannot change. Plans of a removed destination lose their destination.',
+      'Removing a booked stay or rental, or an option a booking points at, needs removeBookings=true (those booking records and their payments are deleted). The chosen option of a booked plan, stay or rental cannot change. Plans and rentals of a removed destination lose their destination.',
   })
   @ApiOkResponse({ type: ScenarioDto })
   @ApiErrorResponse(HttpStatus.BAD_REQUEST, 'validation', 'referenceNotFound')
@@ -44,7 +44,7 @@ export class ScenariosController {
 
   @Delete(':scenarioId')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Deletes a scenario with its route, stays, plans and comparisons (removeBookings=true if it has bookings)' })
+  @ApiOperation({ summary: 'Deletes a scenario with its route, stays, rentals, plans and comparisons (removeBookings=true if it has bookings)' })
   @ApiNoContentResponse({ description: 'Deleted (or already gone). The trip falls back to its first remaining scenario.' })
   @ApiErrorResponse(HttpStatus.NOT_FOUND, 'tripNotFound')
   @ApiErrorResponse(HttpStatus.CONFLICT, 'lastScenario', 'bookingExists')
@@ -53,7 +53,7 @@ export class ScenariosController {
   }
 
   @Post(':scenarioId/duplicate')
-  @ApiOperation({ summary: 'Copies a scenario with new ids: route, stays, plans and comparisons, never bookings or payments' })
+  @ApiOperation({ summary: 'Copies a scenario with new ids: route, stays, rentals, plans and comparisons, never bookings or payments' })
   @ApiCreatedResponse({ type: ScenarioWithPlansDto, description: 'The copy, appended to the trip, with its plans.' })
   @ApiErrorResponse(HttpStatus.BAD_REQUEST, 'validation')
   @ApiErrorResponse(HttpStatus.NOT_FOUND, 'tripNotFound', 'scenarioNotFound')

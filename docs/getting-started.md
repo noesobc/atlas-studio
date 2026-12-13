@@ -57,7 +57,7 @@ Edit `backend/.env` (it is ignored by git; never commit it):
 Then:
 
 ```bash
-npm run prisma:deploy   # creates the 13 tables in the dev branch (through DIRECT_URL)
+npm run prisma:deploy   # creates the 14 tables in the dev branch (through DIRECT_URL)
 npm run start:dev       # http://localhost:3000/api, reloads on changes
 ```
 

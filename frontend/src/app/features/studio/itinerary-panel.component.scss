@@ -363,6 +363,11 @@
     justify-self: start;
   }
 }
+.stop-adds {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
+}
 .sub-label {
   margin-top: 6px;
   font-size: 11px;

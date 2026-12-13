@@ -4,7 +4,7 @@ import { StayOverlapNoticeComponent } from '../../shared/stay-overlap-notice.com
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { NgTemplateOutlet } from '@angular/common';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, signal } from '@angular/core';
-import { CATEGORY_LABELS, ITEM_TYPE_LABELS, arrivalDayIssue, formatMinutes, budgetLines, compactRange, Destination, formatDate, ID, ItemType, ItineraryItem, itemTimeLabel, itemZoneLabel, Layover, layoverSummary, leaveStopLabel, stopKind, LINE_STATUS_LABELS, LineStatus, Place, plural, Stay, stayTotal, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, formatTime, totalNights } from '@atlas/domain';
+import { CATEGORY_LABELS, ITEM_TYPE_LABELS, arrivalDayIssue, formatMinutes, budgetLines, compactRange, Destination, formatDate, ID, ItemType, ItineraryItem, itemTimeLabel, itemZoneLabel, Layover, layoverSummary, leaveStopLabel, stopKind, LINE_STATUS_LABELS, LineStatus, Place, plural, Rental, rentalQuantityLabel, rentalTotal, dropoffPlace, DEFAULT_PICKUP, DEFAULT_DROPOFF, Stay, stayTotal, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, formatTime, totalNights } from '@atlas/domain';
 import { ClickOutsideDirective } from '../../shared/click-outside.directive';
 import { MenuDirective } from '../../shared/menu.directive';
 import { IconComponent } from '../../shared/icon.component';
@@ -39,6 +39,8 @@ function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: numb
 export class ItineraryPanelComponent {
   /** A stay's price: per night × nights × rooms, or the total × rooms. */
   protected readonly stayTotal = stayTotal;
+  /** A rental's price: per day × days, or the total. */
+  protected readonly rentalTotal = rentalTotal;
   protected readonly store = inject(AtlasStore);
   protected readonly state = inject(StudioState);
   protected readonly planner = inject(PlannerActions);
@@ -90,12 +92,13 @@ export class ItineraryPanelComponent {
   protected arrivalIssue = arrivalDayIssue;
   protected duration = formatMinutes;
   protected stayTitle = (place: string) => t('studio.agenda.stayIn', { place });
+  protected rentalTitle = (place: string) => t('studio.route.rentalIn', { place });
   protected zoneLabel = itemZoneLabel;
 
   /** "12h layover in Zurich Airport · you leave the airport" under a journey with stops. */
   protected layoverSummary = layoverSummary;
 
-  /** Journeys, their stops and stays: context in the agenda, edited in Route & logistics. */
+  /** Journeys, their stops, stays and rentals: context in the agenda, edited in Route & logistics. */
   protected isContext(entry: AgendaEntry): boolean {
     return entry.kind !== 'item' || entry.item.type === 'transport';
   }
@@ -136,7 +139,7 @@ export class ItineraryPanelComponent {
     return entry.kind === 'layover' ? { kind: 'item', id: entry.item.id } : { kind: entry.kind, id: entry.id };
   }
 
-  /** A stay or a journey in the route: desktop selects it (map); phones open it for editing. */
+  /** A stay, rental or journey in the route: desktop selects it (map); phones open it for editing. */
   protected openRow(selection: NonNullable<Selection>): void {
     if (!this.mobile()) {
       this.state.select(selection);
@@ -146,6 +149,9 @@ export class ItineraryPanelComponent {
     if (selection.kind === 'item') {
       const item = scenario?.items.find((i) => i.id === selection.id);
       if (item) void this.planner.editItem({ item });
+    } else if (selection.kind === 'rental') {
+      const rental = scenario?.rentals?.find((r) => r.id === selection.id);
+      if (rental) this.planner.editRental({ rental });
     } else {
       const stay = scenario?.stays.find((s) => s.id === selection.id);
       if (stay) this.planner.editStay({ stay });
@@ -168,6 +174,24 @@ export class ItineraryPanelComponent {
     const part = (label: string, time: string | undefined, usual: string) =>
       `${t(label)} ${formatTime(time ?? usual)}${time ? '' : ` (${t('studio.agenda.approxTime')})`}`;
     return `${part('shared.checkIn', stay.checkInTime, DEFAULT_CHECK_IN)} · ${part('shared.checkOut', stay.checkOutTime, DEFAULT_CHECK_OUT)}`;
+  }
+
+  /**
+   * "Fri 16 10:00 → Tue 20 18:00 · 5 days" (the usual time, marked as
+   * approximate, where none is set).
+   */
+  protected rentalDates(rental: Rental): string {
+    const end = (date: string, time: string | undefined, usual: string) =>
+      `${formatDate(date, { weekday: 'short', day: 'numeric' })} ${formatTime(time ?? usual)}${time ? '' : ` (${t('studio.agenda.approxTime')})`}`;
+    return `${end(rental.pickupDate, rental.pickupTime, DEFAULT_PICKUP)} → ${end(rental.dropoffDate, rental.dropoffTime, DEFAULT_DROPOFF)} · ${rentalQuantityLabel(rental)}`;
+  }
+
+  /** "Pick-up: Chișinău airport · drop-off at the same place", when the places are known. */
+  protected rentalPlaces(rental: Rental): string {
+    if (!rental.pickup && !rental.dropoff) return '';
+    const pickup = rental.pickup ? t('studio.route.rentalPickupAt', { place: rental.pickup.name }) : '';
+    const dropoff = rental.dropoff ? t('studio.route.rentalDropoffAt', { place: dropoffPlace(rental)!.name }) : t('studio.route.rentalSamePlace');
+    return [pickup, dropoff].filter(Boolean).join(' · ');
   }
 
   /** "≈ 45 km from Lisbon" under a leg with no journey yet. */
@@ -211,6 +235,11 @@ export class ItineraryPanelComponent {
   /** A stay in the stop, from the end of its last stay (or its first day). */
   protected addStayTo(stop: RouteStop): void {
     this.planner.editStay({ destinationId: stop.destination.id, checkIn: stop.stays.at(-1)?.stay.checkOut ?? stop.start });
+  }
+
+  /** A car rental picked up at the stop, from its first day. */
+  protected addRentalTo(stop: RouteStop): void {
+    this.planner.editRental({ destinationId: stop.destination.id, pickupDate: stop.start });
   }
 
   protected isSelected(entry: AgendaEntry): boolean {

@@ -132,6 +132,7 @@ export class BudgetPage {
 
   /** A journey shows its means of transport (a car for a taxi, a plane for a flight), like the agenda; the rest their category. */
   protected lineIcon(line: BudgetLine): IconName {
+    if (line.targetType === 'rental') return 'car';
     const item = line.targetType === 'item' ? this.store.activeScenario()?.items.find((i) => i.id === line.targetId) : undefined;
     return item?.type === 'transport' && line.category === 'transport' ? itemIcon(item) : this.categoryIcons[line.category];
   }
@@ -142,6 +143,13 @@ export class BudgetPage {
   }
 
   /** The plan of a line when it is of type "Other" (it can be converted into a stay). */
+  /** The journey of a line when it is by car (it can be converted into a rental). */
+  protected carItem(line: BudgetLine): ItineraryItem | undefined {
+    if (line.targetType !== 'item') return undefined;
+    const item = this.store.activeScenario()?.items.find((i) => i.id === line.targetId);
+    return item?.type === 'transport' && item.transportMode === 'car' && item.date ? item : undefined;
+  }
+
   protected otherItem(line: BudgetLine): ItineraryItem | undefined {
     if (line.targetType !== 'item') return undefined;
     const item = this.store.activeScenario()?.items.find((i) => i.id === line.targetId);
@@ -154,6 +162,9 @@ export class BudgetPage {
     if (line.targetType === 'stay') {
       const stay = scenario.stays.find((s) => s.id === line.targetId);
       if (stay) this.planner.editStay({ stay });
+    } else if (line.targetType === 'rental') {
+      const rental = scenario.rentals?.find((r) => r.id === line.targetId);
+      if (rental) this.planner.editRental({ rental });
     } else {
       const item = scenario.items.find((i) => i.id === line.targetId);
       // A plan without a date opens in the expense panel, like "Add expense".
@@ -166,6 +177,9 @@ export class BudgetPage {
     if (line.targetType === 'stay') {
       const stay = scenario.stays.find((s) => s.id === line.targetId);
       if (stay) void this.planner.deleteStay(stay);
+    } else if (line.targetType === 'rental') {
+      const rental = scenario.rentals?.find((r) => r.id === line.targetId);
+      if (rental) void this.planner.deleteRental(rental);
     } else {
       const item = scenario.items.find((i) => i.id === line.targetId);
       if (item) void this.planner.deleteItem(item);

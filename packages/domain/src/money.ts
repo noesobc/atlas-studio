@@ -1,5 +1,5 @@
 import { activeLocale } from './i18n';
-import { CurrencyCode, ItineraryItem, Money, OriginalPrice, Scenario, Stay, Trip } from './models';
+import { CurrencyCode, ItineraryItem, Money, OriginalPrice, Rental, Scenario, Stay, Trip } from './models';
 
 /**
  * Currencies always available, with their names translated under
@@ -76,7 +76,7 @@ export function currencySymbol(code: CurrencyCode, locale = activeLocale()): str
   }
 }
 
-/** Every currency a trip uses: its own, and those of its plans and stays (as saved and as entered), options, bookings and payments. */
+/** Every currency a trip uses: its own, and those of its plans, stays and rentals (as saved and as entered), options, bookings and payments. */
 export function currenciesInUse(trips: readonly Trip[]): Set<CurrencyCode> {
   const used = new Set<CurrencyCode>();
   for (const trip of trips) {
@@ -85,6 +85,7 @@ export function currenciesInUse(trips: readonly Trip[]): Set<CurrencyCode> {
       // Prices entered in another currency keep it in use: it is needed to convert them again.
       s.items.forEach((i) => [i.cost, i.costOriginal].forEach((m) => m && used.add(m.currency)));
       s.stays.forEach((x) => [x.nightlyRate, x.nightlyRateOriginal].forEach((m) => m && used.add(m.currency)));
+      (s.rentals ?? []).forEach((x) => [x.price, x.priceOriginal].forEach((m) => m && used.add(m.currency)));
       s.alternativeGroups.forEach((g) => g.alternatives.forEach((a) => used.add(a.price.currency)));
     }
     trip.reservations.forEach((r) => used.add(r.amount.currency));
@@ -174,8 +175,15 @@ export function stayInTripCurrency(stay: Stay, previous: Stay | undefined, tripC
   return original ? { ...rest, nightlyRate: price, nightlyRateOriginal: original } : { ...rest, nightlyRate: price };
 }
 
+/** A rental with its price converted to the trip's currency (see savedPrice). */
+export function rentalInTripCurrency(rental: Rental, previous: Rental | undefined, tripCurrency: CurrencyCode, rates: ExchangeRates): Rental {
+  const { price, original } = savedPrice(rental.price, rental.priceOriginal, previous && { price: previous.price, original: previous.priceOriginal }, tripCurrency, rates);
+  const { priceOriginal: _drop, ...rest } = rental;
+  return original ? { ...rest, price, priceOriginal: original } : { ...rest, price };
+}
+
 /**
- * Every plan and stay of a scenario priced again for a new trip currency, from
+ * Every plan, stay and rental of a scenario priced again for a new trip currency, from
  * what was entered (the original when there is one), with today's rates.
  */
 export function repriceScenario(scenario: Scenario, tripCurrency: CurrencyCode, rates: ExchangeRates): Scenario {
@@ -183,6 +191,7 @@ export function repriceScenario(scenario: Scenario, tripCurrency: CurrencyCode, 
     ...scenario,
     items: scenario.items.map((i) => itemInTripCurrency({ ...i, cost: enteredPrice(i.cost, i.costOriginal), costOriginal: undefined }, undefined, tripCurrency, rates)),
     stays: scenario.stays.map((s) => stayInTripCurrency({ ...s, nightlyRate: enteredPrice(s.nightlyRate, s.nightlyRateOriginal), nightlyRateOriginal: undefined }, undefined, tripCurrency, rates)),
+    rentals: (scenario.rentals ?? []).map((r) => rentalInTripCurrency({ ...r, price: enteredPrice(r.price, r.priceOriginal), priceOriginal: undefined }, undefined, tripCurrency, rates)),
   };
 }
 

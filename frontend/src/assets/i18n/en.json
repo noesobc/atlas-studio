@@ -523,8 +523,12 @@
         "message": "Booked with {{provider}} {{summary}}. Deleting it also deletes its booking record, and it stops counting in the budget, including what was already paid. Atlas doesn’t cancel bookings: if needed, cancel it directly with {{provider}}.",
         "confirm": {
           "plan": "Delete plan and booking record",
-          "stay": "Delete stay and booking record"
+          "stay": "Delete stay and booking record",
+          "rental": "Delete rental and booking record"
         }
+      },
+      "rental": {
+        "message": "The rental and its cost will be removed from the budget."
       }
     },
     "store": {
@@ -548,7 +552,8 @@
       "demoRestored": "Sample data restored",
       "resolvedNoRoom": "Times adjusted, except {{plans}}: there is no free slot left on {{date}}.",
       "noRoom": "There is no free slot on {{date}}: no plan was moved.",
-      "convertedToStay": "“{{name}}” is now a stay"
+      "convertedToStay": "“{{name}}” is now a stay",
+      "convertedToRental": "“{{name}}” is now a car rental"
     },
     "resize": {
       "valueText": "{{px}} pixels wide"
@@ -591,6 +596,48 @@
         "station": "you leave the station",
         "port": "you leave the port"
       }
+    },
+    "rental": {
+      "pickup": "Pick-up",
+      "dropoff": "Drop-off"
+    },
+    "rentalForm": {
+      "eyebrow": {
+        "edit": "EDIT CAR RENTAL",
+        "new": "NEW CAR RENTAL"
+      },
+      "heading": "Add a car rental",
+      "destination": "Picked up at stop",
+      "name": "Car",
+      "namePlaceholder": "e.g. Compact car, Dacia Logan",
+      "nameRequired": "Say which car",
+      "provider": "Rental company",
+      "providerPlaceholder": "e.g. Europcar",
+      "place": "Place",
+      "pickupPlaceLabel": "Pick-up place",
+      "dropoffPlaceLabel": "Drop-off place",
+      "placePlaceholder": "Airport, office, address…",
+      "day": "Day",
+      "time": "Time",
+      "samePlace": "Drop it off where I pick it up",
+      "dateOrder": "The drop-off must be after the pick-up.",
+      "priceMode": "Price",
+      "priceModes": {
+        "day": "Per day",
+        "total": "Whole rental"
+      },
+      "pricePerDay": "Price per day",
+      "priceTotal": "Total price",
+      "notesPlaceholder": "Insurance, deposit, fuel policy…"
+    },
+    "convertToRental": {
+      "action": "Convert into a car rental",
+      "eyebrow": "Convert into a car rental",
+      "note": "This rental will replace the journey “{{name}}”.",
+      "noteBooked": "This rental will replace the journey “{{name}}”. Its booking and payments move to the rental.",
+      "confirmTitle": "Convert “{{name}}” into a car rental?",
+      "confirmMessage": "Its comparison of options is removed: options of a journey cannot become options of a rental. You can compare rentals again afterwards.",
+      "confirm": "Continue"
     }
   },
   "home": {
@@ -755,7 +802,8 @@
       "kind": {
         "transport": "Transport",
         "stay": "Accommodation",
-        "activity": "Activity"
+        "activity": "Activity",
+        "rental": "Car rental"
       },
       "status": {
         "pending": "Pending",
@@ -782,25 +830,29 @@
         "title": {
           "transport": "Identifier",
           "stay": "Accommodation",
-          "activity": "Activity"
+          "activity": "Activity",
+          "rental": "Car"
         },
         "titlePlaceholder": {
           "transport": "e.g. VY 6500",
           "stay": "e.g. Hotel Villa Sarah",
-          "activity": "e.g. Private boat tour"
+          "activity": "e.g. Private boat tour",
+          "rental": "e.g. SUV, Dacia Duster"
         },
         "provider": "Provider",
         "providerPlaceholder": {
           "transport": "Vueling, Trenitalia…",
           "stay": "Booking, Airbnb…",
-          "activity": "GetYourGuide, local operator…"
+          "activity": "GetYourGuide, local operator…",
+          "rental": "Europcar, Sixt…"
         },
         "details": "Details",
         "detailsPlaceholder": "Direct · Carry-on only",
         "rating": "Rating (0–5)",
         "pricePerNight": "Price per night",
         "pricePerPerson": "Price per person",
-        "link": "Link"
+        "link": "Link",
+        "pricePerDay": "Price per day"
       }
     },
     "editTrip": "Edit trip",
@@ -822,7 +874,9 @@
       "accommodation": "Accommodation",
       "departure": "Departure",
       "departureAt": "Departure {{time}}",
-      "layover": "Stop · {{start}}–{{end}}"
+      "layover": "Stop · {{start}}–{{end}}",
+      "pickupAt": "Car pick-up {{time}}",
+      "dropoffAt": "Car drop-off {{time}}"
     },
     "agenda": {
       "modeLabel": "Planning mode",
@@ -880,7 +934,12 @@
       "addTransport": "Add transport",
       "addLocal": "Add a local journey",
       "local": "Local journeys",
-      "return": "Way home"
+      "return": "Way home",
+      "addRental": "Add car rental",
+      "rentalIn": "Car rental in {{place}}",
+      "rentalPickupAt": "Pick-up: {{place}}",
+      "rentalDropoffAt": "Drop-off: {{place}}",
+      "rentalSamePlace": "dropped off at the same place"
     },
     "details": {
       "detail": "Detail"

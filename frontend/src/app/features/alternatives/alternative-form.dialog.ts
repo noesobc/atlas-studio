@@ -28,7 +28,7 @@ export interface AlternativeFormData {
           <label class="field">{{ 'studio.alternatives.form.provider' | transloco }}<input formControlName="provider" name="provider" autocomplete="off" [placeholder]="'studio.alternatives.form.providerPlaceholder.' + kind | transloco" /></label>
         </div>
         <label class="field">{{ 'studio.alternatives.form.details' | transloco }}<input formControlName="details" name="details" autocomplete="off" [placeholder]="'studio.alternatives.form.detailsPlaceholder' | transloco" /></label>
-        @if (!isStay) {
+        @if (kind !== 'stay' && kind !== 'rental') {
           <div class="form-row">
             <label class="field">{{ 'shared.fields.departure' | transloco }}<input type="time" formControlName="startTime" name="startTime" autocomplete="off" /></label>
             <label class="field">{{ 'shared.fields.arrival' | transloco }}<input type="time" formControlName="endTime" name="endTime" autocomplete="off" /></label>
@@ -38,7 +38,7 @@ export interface AlternativeFormData {
         }
         <div class="form-row wide-first">
           <label class="field">
-            <span>{{ (isStay ? 'studio.alternatives.form.pricePerNight' : 'studio.alternatives.form.pricePerPerson') | transloco }} <span class="req" aria-hidden="true">*</span></span>
+            <span>{{ (kind === 'stay' ? 'studio.alternatives.form.pricePerNight' : kind === 'rental' ? 'studio.alternatives.form.pricePerDay' : 'studio.alternatives.form.pricePerPerson') | transloco }} <span class="req" aria-hidden="true">*</span></span>
             <input type="number" min="0" step="0.01" formControlName="price" name="price" required autocomplete="off" inputmode="decimal" />
           </label>
           <label class="field">
@@ -73,7 +73,6 @@ export class AlternativeFormDialog implements DirtyAware {
   private readonly fb = inject(FormBuilder);
   /** Built-in currencies, the ones the user added and any already in use. */
   protected readonly currencies = this.store.currencyOptions;
-  protected readonly isStay = this.data.group.kind === 'stay';
   protected readonly kind = this.data.group.kind;
   private readonly a = this.data.alternative;
 

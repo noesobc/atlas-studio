@@ -1,17 +1,19 @@
 import { t } from '../../core/i18n/locale';
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
-import { endsOnLaterDay, formatTime, GeoPoint, hasStops, ID, itemsForDate, ItineraryItem, Layover, layovers, Stay, stayEvents, stayNights, today } from '@atlas/domain';
+import { endsOnLaterDay, formatTime, GeoPoint, hasStops, ID, itemsForDate, ItineraryItem, Layover, layovers, Place, Rental, rentalDays, rentalEvents, Stay, stayEvents, stayNights, today } from '@atlas/domain';
 import { MapMarker } from '../../map/trip-map.component';
 import { StripDay } from '../../shared/day-strip.component';
 import { itemIcon } from '../../shared/ui-helpers';
 import { AtlasStore } from '../../state/atlas.store';
 import { RouteLogistics, routeLogistics } from './route-logistics';
 
-export type Selection = { kind: 'item' | 'stay' | 'destination'; id: ID } | null;
+export type Selection = { kind: 'item' | 'stay' | 'rental' | 'destination'; id: ID } | null;
 
 export type AgendaEntry =
   | { kind: 'item'; id: ID; time: string; item: ItineraryItem; /** Overnight journey shown on its arrival day. */ arrival?: boolean }
   | { kind: 'stay'; id: ID; time: string; stay: Stay; nights: number; moment: 'in' | 'out'; /** Time set by the user (not the usual default). */ explicit: boolean }
+  /** A car rental's pick-up or drop-off: a marker like a check-in, never a conflict. */
+  | { kind: 'rental'; id: ID; time: string; rental: Rental; days: number; moment: 'pickup' | 'dropoff'; place?: Place; explicit: boolean }
   /** A stop of a journey that day; a free one ("I leave the airport") can take plans. */
   | { kind: 'layover'; id: string; time: string; item: ItineraryItem; layover: Layover };
 
@@ -72,6 +74,9 @@ export class StudioState {
     for (const e of stayEvents(scenario, day.date)) {
       entries.push({ kind: 'stay', id: e.stay.id, time: e.time, stay: e.stay, nights: stayNights(e.stay), moment: e.moment, explicit: e.explicit });
     }
+    for (const e of rentalEvents(scenario, day.date)) {
+      entries.push({ kind: 'rental', id: e.rental.id, time: e.time, rental: e.rental, days: rentalDays(e.rental), moment: e.moment, place: e.place, explicit: e.explicit });
+    }
     return entries.sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
   });
 
@@ -83,6 +88,11 @@ export class StudioState {
   readonly selectedStay = computed(() => {
     const sel = this.selection();
     return sel?.kind === 'stay' ? this.scenario()?.stays.find((s) => s.id === sel.id) : undefined;
+  });
+
+  readonly selectedRental = computed(() => {
+    const sel = this.selection();
+    return sel?.kind === 'rental' ? (this.scenario()?.rentals ?? []).find((r) => r.id === sel.id) : undefined;
   });
 
   readonly selectedDestination = computed(() => {
@@ -126,6 +136,19 @@ export class StudioState {
       markers.push({ id: `stay:${stay.id}`, kind: 'stay', ...stay.location, label: stay.name, sublabel: t('studio.map.accommodation'), active: sel?.kind === 'stay' && sel.id === stay.id });
     }
     for (const entry of this.agenda()) {
+      // Where the car is picked up or dropped off that day.
+      if (entry.kind === 'rental' && entry.place) {
+        markers.push({
+          id: `rental:${entry.rental.id}`,
+          kind: 'poi',
+          lat: entry.place.lat,
+          lng: entry.place.lng,
+          label: entry.rental.name,
+          icon: 'car',
+          sublabel: t(entry.moment === 'pickup' ? 'studio.map.pickupAt' : 'studio.map.dropoffAt', { time: formatTime(entry.time) }),
+          active: sel?.kind === 'rental' && sel.id === entry.rental.id,
+        });
+      }
       if (entry.kind !== 'item') continue;
       // A journey shows where it leaves from too, so the map frames both ends.
       const origin = entry.item.type === 'transport' && !entry.arrival ? entry.item.origin : undefined;
@@ -181,7 +204,7 @@ export class StudioState {
     return this.agenda()
       .filter((e) => !(e.kind === 'item' && !e.arrival && this.journeyOf(e.item)))
       .filter((e) => e.kind !== 'layover')
-      .map((e) => (e.kind === 'item' ? e.item.location : e.kind === 'stay' ? e.stay.location : undefined))
+      .map((e) => (e.kind === 'item' ? e.item.location : e.kind === 'stay' ? e.stay.location : e.kind === 'rental' ? e.place : undefined))
       .filter((p): p is NonNullable<typeof p> => !!p);
   });
 
@@ -226,6 +249,8 @@ export class StudioState {
     if (item?.location) return item.location;
     const stay = this.selectedStay();
     if (stay?.location) return stay.location;
+    const rental = this.selectedRental();
+    if (rental?.pickup) return rental.pickup;
     const dest = this.selectedDestination();
     return dest ?? null;
   });
@@ -260,14 +285,14 @@ export class StudioState {
 
   /** Map pin click: select the element and bring its panel into view. */
   selectFromMap(markerId: string): void {
-    const [kind, id] = markerId.split(':') as ['item' | 'stay' | 'destination', ID];
+    const [kind, id] = markerId.split(':') as ['item' | 'stay' | 'rental' | 'destination', ID];
     this.selection.set({ kind, id });
     if (kind === 'destination' && this.mapMode() === 'full') this.mode.set('route');
     if (kind === 'item') this.mode.set('agenda');
   }
 
   /**
-   * "Edit in Route & logistics" from the daily agenda: a journey or a stay is
+   * "Edit in Route & logistics" from the daily agenda: a journey, stay or rental is
    * edited there; the route tab opens with it selected.
    */
   showInRoute(selection: NonNullable<Selection>): void {

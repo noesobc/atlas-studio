@@ -523,8 +523,12 @@
         "message": "Reservado con {{provider}} {{summary}}. Al eliminarlo se borra también su registro de reserva y deja de contar en el presupuesto, incluido lo ya pagado. Atlas no anula reservas: si hace falta, cancélala directamente con {{provider}}.",
         "confirm": {
           "plan": "Eliminar plan y registro de reserva",
-          "stay": "Eliminar estancia y registro de reserva"
+          "stay": "Eliminar estancia y registro de reserva",
+          "rental": "Eliminar alquiler y registro de reserva"
         }
+      },
+      "rental": {
+        "message": "El alquiler y su coste se quitarán del presupuesto."
       }
     },
     "store": {
@@ -548,7 +552,8 @@
       "demoRestored": "Datos de ejemplo restaurados",
       "resolvedNoRoom": "Horarios ajustados, salvo {{plans}}: el {{date}} no queda ningún hueco libre.",
       "noRoom": "El {{date}} no hay ningún hueco libre: no se ha movido ningún plan.",
-      "convertedToStay": "«{{name}}» ahora es un alojamiento"
+      "convertedToStay": "«{{name}}» ahora es un alojamiento",
+      "convertedToRental": "«{{name}}» ahora es un alquiler de coche"
     },
     "resize": {
       "valueText": "{{px}} píxeles de ancho"
@@ -591,6 +596,48 @@
         "station": "sales de la estación",
         "port": "sales del puerto"
       }
+    },
+    "rental": {
+      "pickup": "Recogida",
+      "dropoff": "Devolución"
+    },
+    "rentalForm": {
+      "eyebrow": {
+        "edit": "EDITAR ALQUILER DE COCHE",
+        "new": "NUEVO ALQUILER DE COCHE"
+      },
+      "heading": "Añadir alquiler de coche",
+      "destination": "Se recoge en la parada",
+      "name": "Coche",
+      "namePlaceholder": "Ej. Coche compacto, Dacia Logan",
+      "nameRequired": "Indica qué coche",
+      "provider": "Empresa de alquiler",
+      "providerPlaceholder": "Ej. Europcar",
+      "place": "Lugar",
+      "pickupPlaceLabel": "Lugar de recogida",
+      "dropoffPlaceLabel": "Lugar de devolución",
+      "placePlaceholder": "Aeropuerto, oficina, dirección…",
+      "day": "Día",
+      "time": "Hora",
+      "samePlace": "Lo devuelvo donde lo recojo",
+      "dateOrder": "La devolución debe ser posterior a la recogida.",
+      "priceMode": "Precio",
+      "priceModes": {
+        "day": "Por día",
+        "total": "Alquiler completo"
+      },
+      "pricePerDay": "Precio por día",
+      "priceTotal": "Precio total",
+      "notesPlaceholder": "Seguro, fianza, política de combustible…"
+    },
+    "convertToRental": {
+      "action": "Convertir en alquiler de coche",
+      "eyebrow": "Convertir en alquiler de coche",
+      "note": "Este alquiler sustituirá al trayecto «{{name}}».",
+      "noteBooked": "Este alquiler sustituirá al trayecto «{{name}}». Su reserva y sus pagos pasan al alquiler.",
+      "confirmTitle": "¿Convertir «{{name}}» en alquiler de coche?",
+      "confirmMessage": "Se quita su comparación de opciones: las opciones de un trayecto no pueden ser opciones de un alquiler. Después puedes volver a comparar alquileres.",
+      "confirm": "Continuar"
     }
   },
   "home": {
@@ -755,7 +802,8 @@
       "kind": {
         "transport": "Transporte",
         "stay": "Alojamiento",
-        "activity": "Actividad"
+        "activity": "Actividad",
+        "rental": "Alquiler de coche"
       },
       "status": {
         "pending": "Pendiente",
@@ -782,25 +830,29 @@
         "title": {
           "transport": "Identificador",
           "stay": "Alojamiento",
-          "activity": "Actividad"
+          "activity": "Actividad",
+          "rental": "Coche"
         },
         "titlePlaceholder": {
           "transport": "Ej. VY 6500",
           "stay": "Ej. Hotel Villa Sarah",
-          "activity": "Ej. Tour privado en barco"
+          "activity": "Ej. Tour privado en barco",
+          "rental": "Ej. SUV, Dacia Duster"
         },
         "provider": "Proveedor",
         "providerPlaceholder": {
           "transport": "Vueling, Trenitalia…",
           "stay": "Booking, Airbnb…",
-          "activity": "GetYourGuide, operador local…"
+          "activity": "GetYourGuide, operador local…",
+          "rental": "Europcar, Sixt…"
         },
         "details": "Detalles",
         "detailsPlaceholder": "Directo · Equipaje de mano",
         "rating": "Valoración (0–5)",
         "pricePerNight": "Precio por noche",
         "pricePerPerson": "Precio por persona",
-        "link": "Enlace"
+        "link": "Enlace",
+        "pricePerDay": "Precio por día"
       }
     },
     "editTrip": "Editar viaje",
@@ -822,7 +874,9 @@
       "accommodation": "Alojamiento",
       "departure": "Salida",
       "departureAt": "Salida {{time}}",
-      "layover": "Escala · {{start}}–{{end}}"
+      "layover": "Escala · {{start}}–{{end}}",
+      "pickupAt": "Recogida del coche {{time}}",
+      "dropoffAt": "Devolución del coche {{time}}"
     },
     "agenda": {
       "modeLabel": "Modo de planificación",
@@ -880,7 +934,12 @@
       "addTransport": "Añadir transporte",
       "addLocal": "Añadir desplazamiento",
       "local": "Desplazamientos",
-      "return": "Vuelta"
+      "return": "Vuelta",
+      "addRental": "Añadir alquiler de coche",
+      "rentalIn": "Alquiler de coche en {{place}}",
+      "rentalPickupAt": "Recogida: {{place}}",
+      "rentalDropoffAt": "Devolución: {{place}}",
+      "rentalSamePlace": "se devuelve en el mismo sitio"
     },
     "details": {
       "detail": "Detalle"

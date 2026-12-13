@@ -1,6 +1,6 @@
 import { t, translatedLabels } from '../../core/i18n/locale';
 import { plural } from '../../core/i18n/plural';
-import { Alternative, AlternativeGroup, compactRange, convert, ExchangeRates, findReservation, formatDate, formatTime, Scenario, stayNights, stayRooms, Trip } from '@atlas/domain';
+import { Alternative, AlternativeGroup, compactRange, convert, ExchangeRates, findReservation, formatDate, formatTime, rentalDays, Scenario, stayNights, stayRooms, Trip } from '@atlas/domain';
 import { IconName } from '../../shared/icon.component';
 import { itemIcon } from '../../shared/ui-helpers';
 
@@ -15,11 +15,15 @@ export interface AlternativeOption {
   multiplier: number;
 }
 
-/** Units the alternative's price is multiplied by (travellers for transport, nights × rooms for stays: options are per night). */
+/** Units the alternative's price is multiplied by (travellers for transport, nights × rooms for stays, days for rentals: options are per night or per day). */
 export function groupMultiplier(scenario: Scenario, group: AlternativeGroup): number {
   if (group.kind === 'stay') {
     const stay = scenario.stays.find((s) => s.id === group.targetId);
     return stay ? stayNights(stay) * stayRooms(stay) : 1;
+  }
+  if (group.kind === 'rental') {
+    const rental = scenario.rentals?.find((r) => r.id === group.targetId);
+    return rental ? rentalDays(rental) : 1;
   }
   return scenario.items.find((i) => i.id === group.targetId)?.quantity ?? 1;
 }
@@ -42,7 +46,7 @@ export function alternativeOptions(trip: Trip, scenario: Scenario, group: Altern
 
 export type GroupStatus = 'pending' | 'decided' | 'reserved' | 'single';
 
-export const GROUP_KIND_LABELS = translatedLabels<AlternativeGroup['kind']>('studio.alternatives.kind', ['transport', 'stay', 'activity']);
+export const GROUP_KIND_LABELS = translatedLabels<AlternativeGroup['kind']>('studio.alternatives.kind', ['transport', 'stay', 'rental', 'activity']);
 
 export const GROUP_STATUS_LABELS = translatedLabels<GroupStatus>('studio.alternatives.status', ['pending', 'decided', 'reserved', 'single']);
 
@@ -68,8 +72,9 @@ export function groupStatus(group: AlternativeGroup, options: AlternativeOption[
 
 export function describeGroup(trip: Trip, scenario: Scenario, group: AlternativeGroup, rates: ExchangeRates): GroupView {
   const options = alternativeOptions(trip, scenario, group, rates);
-  const item = group.kind !== 'stay' ? scenario.items.find((i) => i.id === group.targetId) : undefined;
+  const item = group.kind === 'transport' || group.kind === 'activity' ? scenario.items.find((i) => i.id === group.targetId) : undefined;
   const stay = group.kind === 'stay' ? scenario.stays.find((s) => s.id === group.targetId) : undefined;
+  const rental = group.kind === 'rental' ? scenario.rentals?.find((r) => r.id === group.targetId) : undefined;
   let context = '';
   if (item) {
     const when = item.date ? formatDate(item.date, { weekday: 'short', day: 'numeric', month: 'short' }) : t('shared.noDate');
@@ -77,13 +82,15 @@ export function describeGroup(trip: Trip, scenario: Scenario, group: Alternative
   } else if (stay) {
     const nights = stayNights(stay);
     context = `${compactRange(stay.checkIn, stay.checkOut)} · ${plural(nights, 'night')}`;
+  } else if (rental) {
+    context = `${compactRange(rental.pickupDate, rental.dropoffDate)} · ${plural(rentalDays(rental), 'day')}`;
   }
   return {
     group,
     options,
     chosen: options.find((o) => o.selected),
     context,
-    icon: item ? itemIcon(item) : 'hotel',
+    icon: item ? itemIcon(item) : rental ? 'car' : 'hotel',
     status: groupStatus(group, options),
     cheapest: Math.min(...options.map((o) => o.totalBase)),
   };

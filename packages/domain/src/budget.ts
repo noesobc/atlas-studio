@@ -1,6 +1,7 @@
 import { plural, t, translatedLabels } from './i18n';
 import { addDays, compactRange, diffDays, formatDate } from './dates';
 import { convert, ExchangeRates } from './money';
+import { rentalQuantityLabel, rentalTotal, rentalUnits } from './rentals';
 import {
   CATEGORY_LABELS,
   CATEGORY_ORDER,
@@ -11,6 +12,7 @@ import {
   Money,
   Payment,
   Reservation,
+  ReservationTargetType,
   Scenario,
   Stay,
   Trip,
@@ -20,9 +22,9 @@ export type LineStatus = 'estimated' | 'reserved' | 'paid';
 
 export const LINE_STATUS_LABELS = translatedLabels<LineStatus>('shared.lineStatus', ['estimated', 'reserved', 'paid']);
 
-/** A single cost line of a scenario: one stay or one itinerary item. */
+/** A single cost line of a scenario: one stay, rental or itinerary item. */
 export interface BudgetLine {
-  targetType: 'item' | 'stay';
+  targetType: ReservationTargetType;
   targetId: ID;
   title: string;
   category: ExpenseCategory;
@@ -205,6 +207,28 @@ export function budgetLines(trip: Trip, scenario: Scenario, rates: ExchangeRates
     );
   }
 
+  // A rental car counts as transport, per day or in total.
+  for (const rental of scenario.rentals ?? []) {
+    const units = rentalUnits(rental);
+    const total = rentalTotal(rental);
+    lines.push(
+      withStatus({
+        targetType: 'rental',
+        targetId: rental.id,
+        title: rental.name,
+        category: 'transport',
+        date: rental.pickupDate,
+        dateLabel: compactRange(rental.pickupDate, rental.dropoffDate),
+        unit: rental.price,
+        quantity: units,
+        quantityLabel: rentalQuantityLabel(rental),
+        total,
+        totalBase: convert(total, trip.currency, rates),
+        ...(rental.priceOriginal ? { original: { amount: rental.priceOriginal.amount * units, currency: rental.priceOriginal.currency } } : {}),
+      }),
+    );
+  }
+
   for (const item of scenario.items) {
     const total = itemTotal(item);
     lines.push(
@@ -276,6 +300,10 @@ export function pendingPayments(trip: Trip, scenario: Scenario, rates: ExchangeR
     if (r.targetType === 'stay') {
       const stay = scenario.stays.find((s) => s.id === r.targetId);
       return { title: stay?.name ?? r.provider, category: 'stay' };
+    }
+    if (r.targetType === 'rental') {
+      const rental = scenario.rentals?.find((x) => x.id === r.targetId);
+      return { title: rental?.name ?? r.provider, category: 'transport' };
     }
     const item = scenario.items.find((i) => i.id === r.targetId);
     return { title: item?.title ?? r.provider, category: item ? itemCategory(item) : 'other' };

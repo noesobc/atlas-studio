@@ -41,7 +41,7 @@ export class BudgetDto {
   categoryLimits!: CategoryLimitsDto;
 }
 
-/** A booking of one plan or stay of a scenario. */
+/** A booking of one plan, stay or rental of a scenario. */
 export class ReservationDto {
   @IdField()
   id!: string;
@@ -53,10 +53,10 @@ export class ReservationDto {
   @IsIn(RESERVATION_TARGET_TYPES)
   targetType!: ReservationTargetType;
 
-  @IdField('Plan or stay of that scenario.')
+  @IdField('Plan, stay or rental of that scenario.')
   targetId!: string;
 
-  @OptionalIdField('Option chosen when booking (of a comparison for the same plan or stay).')
+  @OptionalIdField('Option chosen when booking (of a comparison for the same plan, stay or rental).')
   alternativeId?: string;
 
   @TextField(200, 'Vueling')

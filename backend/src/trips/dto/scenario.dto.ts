@@ -1,4 +1,4 @@
-import { ALTERNATIVE_KINDS, type AlternativeKind, STAY_PRICE_MODES, type StayPriceMode } from '@atlas/domain';
+import { ALTERNATIVE_KINDS, type AlternativeKind, RENTAL_PRICE_MODES, type RentalPriceMode, STAY_PRICE_MODES, type StayPriceMode } from '@atlas/domain';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Max, MaxLength, Min, ValidateNested } from 'class-validator';
@@ -12,6 +12,8 @@ import {
   OptionalIdField,
   OptionalTextField,
   OptionalTimeField,
+  OptionalTimeZoneField,
+  PlaceDto,
   TextField,
   TimestampField,
 } from './common.dto';
@@ -96,6 +98,70 @@ export class StayDto {
   notes?: string;
 }
 
+/** A rental car: picked up and dropped off (markers), priced per day or in total. */
+export class RentalDto {
+  @IdField()
+  id!: string;
+
+  @OptionalIdField('Destination of this scenario where it is picked up.')
+  destinationId?: string;
+
+  @TextField(200, 'Compact car')
+  name!: string;
+
+  @OptionalTextField(200, 'Europcar')
+  provider?: string;
+
+  @ApiPropertyOptional({ type: PlaceDto, description: 'Where it is picked up.' })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PlaceDto)
+  pickup?: PlaceDto;
+
+  @DateField()
+  pickupDate!: string;
+
+  @OptionalTimeField()
+  pickupTime?: string;
+
+  @OptionalTimeZoneField('Europe/Lisbon')
+  pickupZone?: string;
+
+  @ApiPropertyOptional({ type: PlaceDto, description: 'Where it is dropped off; the pick-up place when not set.' })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PlaceDto)
+  dropoff?: PlaceDto;
+
+  @DateField()
+  dropoffDate!: string;
+
+  @OptionalTimeField()
+  dropoffTime?: string;
+
+  @OptionalTimeZoneField('Europe/Lisbon')
+  dropoffZone?: string;
+
+  @ApiPropertyOptional({ enum: RENTAL_PRICE_MODES, default: 'day', description: 'day: the price is per day (24-hour blocks from the pick-up); total: for the whole rental.' })
+  @IsOptional()
+  @IsIn(RENTAL_PRICE_MODES)
+  priceMode?: RentalPriceMode;
+
+  @ApiProperty({ type: MoneyDto, description: "Price in the trip's currency, per day or in total." })
+  @ValidateNested()
+  @Type(() => MoneyDto)
+  price!: MoneyDto;
+
+  @ApiPropertyOptional({ type: OriginalPriceDto, description: 'The price as entered, when it was in another currency, with the rate used to convert it.' })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => OriginalPriceDto)
+  priceOriginal?: OriginalPriceDto;
+
+  @OptionalTextField(2000)
+  notes?: string;
+}
+
 export class AlternativeDto {
   @IdField()
   id!: string;
@@ -109,7 +175,7 @@ export class AlternativeDto {
   @TextField(2000, 'Direct · Changes included')
   details!: string;
 
-  @ApiProperty({ type: MoneyDto, description: 'Unit price (per person for transport, per night for stays).' })
+  @ApiProperty({ type: MoneyDto, description: 'Unit price (per person for transport, per night for stays, per day for rentals).' })
   @ValidateNested()
   @Type(() => MoneyDto)
   price!: MoneyDto;
@@ -140,7 +206,7 @@ export class AlternativeDto {
   location?: GeoPointDto;
 }
 
-/** The options compared for one transport, activity or stay. */
+/** The options compared for one transport, activity, stay or rental. */
 export class AlternativeGroupDto {
   @IdField()
   id!: string;
@@ -152,7 +218,7 @@ export class AlternativeGroupDto {
   @TextField(200, 'Flight to Naples')
   title!: string;
 
-  @IdField('The plan (transport, activity) or stay (stay) this comparison decides; it must exist in the scenario.')
+  @IdField('The plan (transport, activity), stay (stay) or rental (rental) this comparison decides; it must exist in the scenario.')
   targetId!: string;
 
   @IdField('One of `alternatives`. Cannot change while the target is booked.')
@@ -197,6 +263,13 @@ export class ScenarioDto {
   @ValidateNested({ each: true })
   @Type(() => StayDto)
   stays!: StayDto[];
+
+  @ApiProperty({ type: [RentalDto] })
+  @IsArray()
+  @ArrayMaxSize(500)
+  @ValidateNested({ each: true })
+  @Type(() => RentalDto)
+  rentals!: RentalDto[];
 
   @ApiProperty({ type: [AlternativeGroupDto] })
   @IsArray()

@@ -37,34 +37,34 @@ datasource db {
 }
 
 model User {
-  id                 String       @id @db.VarChar(64)
+  id                 String         @id @db.VarChar(64)
   /// Stored normalized (trimmed, lower case).
-  email              String       @unique @db.VarChar(254)
-  name               String       @db.VarChar(100)
+  email              String         @unique @db.VarChar(254)
+  name               String         @db.VarChar(100)
   /// Avatar photo as a data URL (resized in the browser).
-  avatar             String?      @db.Text
-  createdAt          DateTime     @db.Timestamp(3)
+  avatar             String?        @db.Text
+  createdAt          DateTime       @db.Timestamp(3)
   /// Set while the account is deactivated.
-  deactivatedAt      DateTime?    @db.Timestamp(3)
+  deactivatedAt      DateTime?      @db.Timestamp(3)
   /// Last password change; access tokens issued before it are rejected.
-  passwordChangedAt  DateTime?    @db.Timestamp(3)
-  passwordAlgorithm  String       @db.VarChar(20)
+  passwordChangedAt  DateTime?      @db.Timestamp(3)
+  passwordAlgorithm  String         @db.VarChar(20)
   passwordIterations Int
   /// base64
-  passwordSalt       String       @db.VarChar(64)
+  passwordSalt       String         @db.VarChar(64)
   /// base64
-  passwordHash       String       @db.VarChar(128)
+  passwordHash       String         @db.VarChar(128)
   trips              Trip[]
   preferences        Preferences?
   exchangeRates      ExchangeRate[]
 }
 
 model Preferences {
-  userId           String   @id @db.VarChar(64)
-  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  userId           String  @id @db.VarChar(64)
+  user             User    @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   /// Last trip opened. No foreign key: a deleted trip simply stops being current.
-  currentTripId    String?  @db.VarChar(64)
-  sidebarCollapsed Boolean  @default(false)
+  currentTripId    String? @db.VarChar(64)
+  sidebarCollapsed Boolean @default(false)
 }
 
 /// A user's exchange rate for one currency: units of `code` per 1 EUR.
@@ -131,6 +131,7 @@ model Scenario {
   createdAt         DateTime           @db.Timestamp(3)
   destinations      Destination[]
   stays             Stay[]
+  rentals           Rental[]
   items             ItineraryItem[]
   alternativeGroups AlternativeGroup[]
   reservations      Reservation[]
@@ -154,111 +155,159 @@ model Destination {
   /// IANA zone, e.g. "Europe/Zurich".
   timeZone   String?         @db.VarChar(64)
   stays      Stay[]
+  rentals    Rental[]
   items      ItineraryItem[]
 
   @@index([scenarioId])
 }
 
 model Stay {
-  id                  String             @id @db.VarChar(64)
-  scenarioId          String             @db.VarChar(64)
-  scenario            Scenario           @relation(fields: [scenarioId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  position            Int
-  destinationId       String             @db.VarChar(64)
-  destination         Destination        @relation(fields: [destinationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  name                String             @db.VarChar(200)
-  checkIn             DateTime           @db.Date
-  checkOut            DateTime           @db.Date
-  checkInTime         String?            @db.Char(5)
-  checkOutTime        String?            @db.Char(5)
+  id                          String             @id @db.VarChar(64)
+  scenarioId                  String             @db.VarChar(64)
+  scenario                    Scenario           @relation(fields: [scenarioId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  position                    Int
+  destinationId               String             @db.VarChar(64)
+  destination                 Destination        @relation(fields: [destinationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  name                        String             @db.VarChar(200)
+  checkIn                     DateTime           @db.Date
+  checkOut                    DateTime           @db.Date
+  checkInTime                 String?            @db.Char(5)
+  checkOutTime                String?            @db.Char(5)
   /// Price per room in the trip's currency: per night, or for the whole stay (priceMode).
-  nightlyRateAmount   Decimal            @db.Decimal(14, 2)
-  nightlyRateCurrency String             @db.VarChar(3)
+  nightlyRateAmount           Decimal            @db.Decimal(14, 2)
+  nightlyRateCurrency         String             @db.VarChar(3)
   /// The price per night as entered, when it was in another currency, and the
   /// rate (trip currency per unit) it was converted with. All three or none.
-  nightlyRateOriginalAmount   Decimal?   @db.Decimal(14, 2)
-  nightlyRateOriginalCurrency String?    @db.VarChar(3)
-  nightlyRateExchangeRate     Decimal?   @db.Decimal(20, 10)
+  nightlyRateOriginalAmount   Decimal?           @db.Decimal(14, 2)
+  nightlyRateOriginalCurrency String?            @db.VarChar(3)
+  nightlyRateExchangeRate     Decimal?           @db.Decimal(20, 10)
   /// night | total: the price is per night, or for the whole stay (both per room).
-  priceMode           String             @default("night") @db.VarChar(8)
+  priceMode                   String             @default("night") @db.VarChar(8)
   /// Rooms booked at that price.
-  rooms               Int                @default(1)
-  address             String?            @db.VarChar(500)
-  locationLat         Float?
-  locationLng         Float?
-  notes               String?            @db.VarChar(2000)
-  alternativeGroups   AlternativeGroup[]
-  reservations        Reservation[]
+  rooms                       Int                @default(1)
+  address                     String?            @db.VarChar(500)
+  locationLat                 Float?
+  locationLng                 Float?
+  notes                       String?            @db.VarChar(2000)
+  alternativeGroups           AlternativeGroup[]
+  reservations                Reservation[]
+
+  @@index([scenarioId])
+  @@index([destinationId])
+}
+
+/// A rental car (Rental of @atlas/domain): picked up and dropped off (both
+/// markers, never conflicts), priced per day or for the whole rental. It
+/// belongs to the destination where it is picked up, if any.
+model Rental {
+  id                    String             @id @db.VarChar(64)
+  scenarioId            String             @db.VarChar(64)
+  scenario              Scenario           @relation(fields: [scenarioId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  position              Int
+  destinationId         String?            @db.VarChar(64)
+  destination           Destination?       @relation(fields: [destinationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  name                  String             @db.VarChar(200)
+  provider              String?            @db.VarChar(200)
+  /// Where it is picked up (Place), while known.
+  pickupName            String?            @db.VarChar(200)
+  pickupLat             Float?
+  pickupLng             Float?
+  pickupDate            DateTime           @db.Date
+  pickupTime            String?            @db.Char(5)
+  pickupZone            String?            @db.VarChar(64)
+  /// Where it is dropped off (Place); null means the pick-up place.
+  dropoffName           String?            @db.VarChar(200)
+  dropoffLat            Float?
+  dropoffLng            Float?
+  dropoffDate           DateTime           @db.Date
+  dropoffTime           String?            @db.Char(5)
+  dropoffZone           String?            @db.VarChar(64)
+  /// day | total: the price is per day (24-hour blocks) or for the whole rental.
+  priceMode             String             @default("day") @db.VarChar(8)
+  /// Price in the trip's currency, per day or in total.
+  priceAmount           Decimal            @db.Decimal(14, 2)
+  priceCurrency         String             @db.VarChar(3)
+  /// The price as entered, when it was in another currency, and the rate
+  /// (trip currency per unit) it was converted with. All three or none.
+  priceOriginalAmount   Decimal?           @db.Decimal(14, 2)
+  priceOriginalCurrency String?            @db.VarChar(3)
+  priceExchangeRate     Decimal?           @db.Decimal(20, 10)
+  notes                 String?            @db.VarChar(2000)
+  alternativeGroups     AlternativeGroup[]
+  reservations          Reservation[]
 
   @@index([scenarioId])
   @@index([destinationId])
 }
 
 model ItineraryItem {
-  id                String             @id @db.VarChar(64)
-  scenarioId        String             @db.VarChar(64)
-  scenario          Scenario           @relation(fields: [scenarioId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  position          Int
+  id                   String             @id @db.VarChar(64)
+  scenarioId           String             @db.VarChar(64)
+  scenario             Scenario           @relation(fields: [scenarioId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  position             Int
   /// transport | activity | food | other
-  type              String             @db.VarChar(12)
-  title             String             @db.VarChar(200)
+  type                 String             @db.VarChar(12)
+  title                String             @db.VarChar(200)
   /// Null for unscheduled items (they only count for the budget).
-  date              DateTime?          @db.Date
-  startTime         String?            @db.Char(5)
-  endTime           String?            @db.Char(5)
-  endDate           DateTime?          @db.Date
-  startZone         String?            @db.VarChar(64)
-  endZone           String?            @db.VarChar(64)
+  date                 DateTime?          @db.Date
+  startTime            String?            @db.Char(5)
+  endTime              String?            @db.Char(5)
+  endDate              DateTime?          @db.Date
+  startZone            String?            @db.VarChar(64)
+  endZone              String?            @db.VarChar(64)
   /// Where a transport departs from (Place).
-  originName        String?            @db.VarChar(200)
-  originLat         Float?
-  originLng         Float?
-  destinationId     String?            @db.VarChar(64)
-  destination       Destination?       @relation(fields: [destinationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  originName           String?            @db.VarChar(200)
+  originLat            Float?
+  originLng            Float?
+  destinationId        String?            @db.VarChar(64)
+  destination          Destination?       @relation(fields: [destinationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   /// Where it happens, or where a transport arrives (Place).
-  locationName      String?            @db.VarChar(200)
-  locationLat       Float?
-  locationLng       Float?
+  locationName         String?            @db.VarChar(200)
+  locationLat          Float?
+  locationLng          Float?
   /// Unit cost in the trip's currency; total = cost × quantity.
-  costAmount        Decimal            @db.Decimal(14, 2)
-  costCurrency      String             @db.VarChar(3)
+  costAmount           Decimal            @db.Decimal(14, 2)
+  costCurrency         String             @db.VarChar(3)
   /// The unit cost as entered, when it was in another currency, and the rate
   /// (trip currency per unit) it was converted with. All three or none.
-  costOriginalAmount   Decimal?        @db.Decimal(14, 2)
-  costOriginalCurrency String?         @db.VarChar(3)
-  costExchangeRate     Decimal?        @db.Decimal(20, 10)
-  quantity          Int
+  costOriginalAmount   Decimal?           @db.Decimal(14, 2)
+  costOriginalCurrency String?            @db.VarChar(3)
+  costExchangeRate     Decimal?           @db.Decimal(20, 10)
+  quantity             Int
   /// Budget category when it is not the type's own (general expenses):
   /// stay | transport | activity | food | other (CHECK in the migration).
-  category          String?            @db.VarChar(12)
-  transportMode     String?            @db.VarChar(12)
+  category             String?            @db.VarChar(12)
+  transportMode        String?            @db.VarChar(12)
   /// Legs of a journey with stops (TransportSegment[] of @atlas/domain,
   /// 2 to 8, validated by the API). Null for a direct journey; the plan's
   /// own times and places always match the first and last legs.
-  segments          Json?
-  subtitle         String?            @db.VarChar(200)
-  notes             String?            @db.VarChar(2000)
-  alternativeGroups AlternativeGroup[]
-  reservations      Reservation[]
+  segments             Json?
+  subtitle             String?            @db.VarChar(200)
+  notes                String?            @db.VarChar(2000)
+  alternativeGroups    AlternativeGroup[]
+  reservations         Reservation[]
 
   @@index([scenarioId])
   @@index([destinationId])
 }
 
-/// The options compared for one transport, activity or stay. Exactly one of
-/// itineraryItemId / stayId is set (CHECK constraint in the migration).
+/// The options compared for one transport, activity, stay or rental. Exactly
+/// one of itineraryItemId / stayId / rentalId is set (CHECK constraint in the
+/// migrations).
 model AlternativeGroup {
   id                    String         @id @db.VarChar(64)
   scenarioId            String         @db.VarChar(64)
   scenario              Scenario       @relation(fields: [scenarioId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   position              Int
-  /// transport | stay | activity
+  /// transport | stay | activity | rental
   kind                  String         @db.VarChar(12)
   title                 String         @db.VarChar(200)
   itineraryItemId       String?        @db.VarChar(64)
   itineraryItem         ItineraryItem? @relation(fields: [itineraryItemId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   stayId                String?        @db.VarChar(64)
   stay                  Stay?          @relation(fields: [stayId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  rentalId              String?        @db.VarChar(64)
+  rental                Rental?        @relation(fields: [rentalId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   /// Nullable only so the group can be inserted before its options.
   selectedAlternativeId String?        @db.VarChar(64)
   selectedAlternative   Alternative?   @relation("SelectedAlternative", fields: [selectedAlternativeId], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -269,6 +318,7 @@ model AlternativeGroup {
   @@index([scenarioId])
   @@index([itineraryItemId])
   @@index([stayId])
+  @@index([rentalId])
 }
 
 model Alternative {
@@ -279,7 +329,7 @@ model Alternative {
   title         String             @db.VarChar(200)
   provider      String             @db.VarChar(200)
   details       String             @db.VarChar(2000)
-  /// Unit price (per person for transport, per night for stays).
+  /// Unit price (per person for transport, per night for stays, per day for rentals).
   priceAmount   Decimal            @db.Decimal(14, 2)
   priceCurrency String             @db.VarChar(3)
   startTime     String?            @db.Char(5)
@@ -295,8 +345,8 @@ model Alternative {
   @@index([groupId])
 }
 
-/// A booking of one plan or stay of a scenario. Exactly one of
-/// itineraryItemId / stayId is set (CHECK constraint in the migration).
+/// A booking of one plan, stay or rental of a scenario. Exactly one of
+/// itineraryItemId / stayId / rentalId is set (CHECK constraint in the migrations).
 model Reservation {
   id               String         @id @db.VarChar(64)
   tripId           String         @db.VarChar(64)
@@ -307,6 +357,8 @@ model Reservation {
   itineraryItem    ItineraryItem? @relation(fields: [itineraryItemId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   stayId           String?        @db.VarChar(64)
   stay             Stay?          @relation(fields: [stayId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  rentalId         String?        @db.VarChar(64)
+  rental           Rental?        @relation(fields: [rentalId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   /// Option chosen when the booking was made.
   alternativeId    String?        @db.VarChar(64)
   alternative      Alternative?   @relation(fields: [alternativeId], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -321,6 +373,7 @@ model Reservation {
   @@index([scenarioId])
   @@index([itineraryItemId])
   @@index([stayId])
+  @@index([rentalId])
   @@index([alternativeId])
 }
 

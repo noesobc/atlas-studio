@@ -17,7 +17,7 @@ import { provideApiRepositories } from './http.repositories';
 import { closeDb } from './indexed-db';
 import { IndexedDbUsersRepository } from './indexed-db.repositories';
 import { provideIndexedDbRepositories } from './provide-repositories';
-import { API_REPOSITORIES, LOCAL_REPOSITORIES, tripRecord } from './repositories';
+import { API_REPOSITORIES, LOCAL_REPOSITORIES, ScenarioRecord, tripRecord } from './repositories';
 
 const API = 'http://api.test/api';
 const DEMO_ACCOUNT = { name: 'Demo', email: 'demo@atlas.studio', password: 'atlas-demo' };
@@ -199,6 +199,51 @@ describe('HTTP repositories', () => {
     const body = JSON.parse(JSON.stringify(req.request.body));
     expect(body.segments).toEqual([{ ...segments[0], from: madrid }, segments[1]]);
     req.flush(flight);
+    await save;
+  });
+
+  it('send the car rentals of a scenario, with plain places and a price mode', async () => {
+    const { http } = configure();
+    const repos = TestBed.inject(API_REPOSITORIES);
+    const office = { name: 'Rental office', lat: 47.0236, lng: 28.8348 };
+    const scenario: ScenarioRecord = {
+      id: 'scn_2',
+      name: 'Northern route',
+      description: '',
+      destinations: [],
+      stays: [],
+      rentals: [
+        {
+          id: 'rnt_1',
+          name: 'Compact car',
+          pickup: { ...office, country: 'Moldova' } as typeof office,
+          pickupDate: '2027-05-16',
+          pickupTime: '10:00',
+          dropoffDate: '2027-05-20',
+          price: { amount: 33.337, currency: 'EUR' },
+          priceOriginal: { amount: 650, currency: 'MDL', rate: 19.5 },
+        },
+      ],
+      alternativeGroups: [],
+      createdAt: '2027-01-01T00:00:00.000Z',
+    };
+    const save = repos.scenarios.save('trp_1', scenario);
+    const req = http.expectOne({ method: 'PUT', url: `${API}/trips/trp_1/scenarios/scn_2` });
+    const body = JSON.parse(JSON.stringify(req.request.body));
+    expect(body.rentals).toEqual([
+      {
+        id: 'rnt_1',
+        name: 'Compact car',
+        pickup: office,
+        pickupDate: '2027-05-16',
+        pickupTime: '10:00',
+        dropoffDate: '2027-05-20',
+        priceMode: 'day',
+        price: { amount: 33.34, currency: 'EUR' },
+        priceOriginal: { amount: 650, currency: 'MDL', rate: 19.5 },
+      },
+    ]);
+    req.flush(scenario);
     await save;
   });
 

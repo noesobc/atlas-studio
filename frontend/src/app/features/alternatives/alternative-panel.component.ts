@@ -159,7 +159,7 @@ export class AlternativePanelComponent {
 
   protected manageBooking(): void {
     const v = this.view();
-    if (v) this.planner.booking(v.group.kind === 'stay' ? 'stay' : 'item', v.group.targetId);
+    if (v) this.planner.booking(v.group.kind === 'stay' || v.group.kind === 'rental' ? v.group.kind : 'item', v.group.targetId);
   }
 
   protected add(): void {

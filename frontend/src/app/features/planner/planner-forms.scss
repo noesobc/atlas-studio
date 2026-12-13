@@ -612,3 +612,34 @@
     min-height: 44px;
   }
 }
+
+// Pick-up and drop-off of a car rental: a framed block each, like a journey's legs.
+.rental-end {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--teal-700);
+  border-radius: 10px;
+  padding: 4px 12px 0;
+  margin: 0 0 14px;
+  min-width: 0;
+
+  legend {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+
+    app-icon {
+      width: 14px;
+      height: 14px;
+    }
+  }
+  .check-field {
+    margin: 6px 0 12px;
+  }
+  .inline-error {
+    margin-top: -6px;
+  }
+}

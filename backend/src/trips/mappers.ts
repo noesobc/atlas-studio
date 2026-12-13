@@ -2,7 +2,7 @@ import type { CurrencyCode, Scenario } from '@atlas/domain';
 import { Prisma } from '../generated/prisma/client';
 import type { ExpenseDto } from './dto/expense.dto';
 import type { PlanDto } from './dto/plan.dto';
-import type { AlternativeDto, AlternativeGroupDto, DestinationDto, ScenarioDto, StayDto } from './dto/scenario.dto';
+import type { AlternativeDto, AlternativeGroupDto, DestinationDto, RentalDto, ScenarioDto, StayDto } from './dto/scenario.dto';
 import type { ReservationDto, TaskDto, TripDto } from './dto/trip.dto';
 
 /**
@@ -94,8 +94,8 @@ export function toReservationDto(row: Prisma.ReservationGetPayload<object>): Res
   return {
     id: row.id,
     scenarioId: row.scenarioId,
-    targetType: row.stayId ? 'stay' : 'item',
-    targetId: (row.stayId ?? row.itineraryItemId)!,
+    targetType: row.stayId ? 'stay' : row.rentalId ? 'rental' : 'item',
+    targetId: (row.stayId ?? row.rentalId ?? row.itineraryItemId)!,
     ...opt('alternativeId', row.alternativeId),
     provider: row.provider,
     ...opt('confirmationCode', row.confirmationCode),
@@ -109,6 +109,7 @@ export function reservationColumns(dto: ReservationDto) {
     scenarioId: dto.scenarioId,
     itineraryItemId: dto.targetType === 'item' ? dto.targetId : null,
     stayId: dto.targetType === 'stay' ? dto.targetId : null,
+    rentalId: dto.targetType === 'rental' ? dto.targetId : null,
     alternativeId: dto.alternativeId ?? null,
     provider: dto.provider,
     confirmationCode: dto.confirmationCode ?? null,
@@ -131,6 +132,7 @@ export function taskColumns(dto: TaskDto, position: number) {
 export const scenarioInclude = {
   destinations: { orderBy: { position: 'asc' } },
   stays: { orderBy: { position: 'asc' } },
+  rentals: { orderBy: { position: 'asc' } },
   alternativeGroups: { orderBy: { position: 'asc' }, include: { alternatives: { orderBy: { position: 'asc' } } } },
 } satisfies Prisma.ScenarioInclude;
 
@@ -144,6 +146,7 @@ export function toScenarioDto(row: ScenarioRow): ScenarioDto {
     ...opt('sourceScenarioId', row.sourceScenarioId),
     destinations: row.destinations.map(toDestinationDto),
     stays: row.stays.map(toStayDto),
+    rentals: row.rentals.map(toRentalDto),
     alternativeGroups: row.alternativeGroups.map(toGroupDto),
     createdAt: row.createdAt.toISOString(),
   };
@@ -208,12 +211,61 @@ export function stayColumns(dto: StayDto, position: number) {
   };
 }
 
+function toRentalDto(row: Prisma.RentalGetPayload<object>): RentalDto {
+  return {
+    id: row.id,
+    ...opt('destinationId', row.destinationId),
+    name: row.name,
+    ...opt('provider', row.provider),
+    ...opt('pickup', place(row.pickupName, row.pickupLat, row.pickupLng)),
+    pickupDate: fromDate(row.pickupDate),
+    ...opt('pickupTime', row.pickupTime),
+    ...opt('pickupZone', row.pickupZone),
+    ...opt('dropoff', place(row.dropoffName, row.dropoffLat, row.dropoffLng)),
+    dropoffDate: fromDate(row.dropoffDate),
+    ...opt('dropoffTime', row.dropoffTime),
+    ...opt('dropoffZone', row.dropoffZone),
+    priceMode: row.priceMode as RentalDto['priceMode'],
+    price: money(row.priceAmount, row.priceCurrency),
+    ...opt('priceOriginal', original(row.priceOriginalAmount, row.priceOriginalCurrency, row.priceExchangeRate)),
+    ...opt('notes', row.notes),
+  };
+}
+
+export function rentalColumns(dto: RentalDto, position: number) {
+  return {
+    position,
+    destinationId: dto.destinationId ?? null,
+    name: dto.name,
+    provider: dto.provider ?? null,
+    pickupName: dto.pickup?.name ?? null,
+    pickupLat: dto.pickup?.lat ?? null,
+    pickupLng: dto.pickup?.lng ?? null,
+    pickupDate: toDate(dto.pickupDate),
+    pickupTime: dto.pickupTime ?? null,
+    pickupZone: dto.pickupZone ?? null,
+    dropoffName: dto.dropoff?.name ?? null,
+    dropoffLat: dto.dropoff?.lat ?? null,
+    dropoffLng: dto.dropoff?.lng ?? null,
+    dropoffDate: toDate(dto.dropoffDate),
+    dropoffTime: dto.dropoffTime ?? null,
+    dropoffZone: dto.dropoffZone ?? null,
+    priceMode: dto.priceMode ?? 'day',
+    priceAmount: dto.price.amount,
+    priceCurrency: dto.price.currency,
+    priceOriginalAmount: dto.priceOriginal?.amount ?? null,
+    priceOriginalCurrency: dto.priceOriginal?.currency ?? null,
+    priceExchangeRate: dto.priceOriginal?.rate ?? null,
+    notes: dto.notes ?? null,
+  };
+}
+
 function toGroupDto(row: ScenarioRow['alternativeGroups'][number]): AlternativeGroupDto {
   return {
     id: row.id,
     kind: row.kind as AlternativeGroupDto['kind'],
     title: row.title,
-    targetId: (row.itineraryItemId ?? row.stayId)!,
+    targetId: (row.itineraryItemId ?? row.stayId ?? row.rentalId)!,
     selectedAlternativeId: row.selectedAlternativeId ?? row.alternatives[0]?.id ?? '',
     alternatives: row.alternatives.map(toAlternativeDto),
     ...(row.decided ? { decided: true } : {}),
@@ -222,8 +274,9 @@ function toGroupDto(row: ScenarioRow['alternativeGroups'][number]): AlternativeG
 
 /** Columns of a group, without the selected option (set once its options exist). */
 export function groupColumns(dto: AlternativeGroupDto, position: number) {
-  const onStay = dto.kind === 'stay';
-  return { position, kind: dto.kind, title: dto.title, itineraryItemId: onStay ? null : dto.targetId, stayId: onStay ? dto.targetId : null, decided: dto.decided ?? false };
+  const on = (kind: 'stay' | 'rental') => (dto.kind === kind ? dto.targetId : null);
+  const onPlan = dto.kind === 'transport' || dto.kind === 'activity';
+  return { position, kind: dto.kind, title: dto.title, itineraryItemId: onPlan ? dto.targetId : null, stayId: on('stay'), rentalId: on('rental'), decided: dto.decided ?? false };
 }
 
 function toAlternativeDto(row: Prisma.AlternativeGetPayload<object>): AlternativeDto {

@@ -45,6 +45,7 @@ export function scenarioRecord(id: string, ids: { destination: string; stay: str
         location: { lat: 38.72, lng: -9.14 },
       },
     ],
+    rentals: [] as unknown[],
     alternativeGroups: [
       {
         id: ids.group,

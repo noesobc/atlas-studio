@@ -272,6 +272,9 @@
                   @if (otherItem(l); as item) {
                     <button (click)="planner.convertToStay(item)"><app-icon name="hotel" /> {{ 'shared.convertToStay.action' | transloco }}</button>
                   }
+                  @if (carItem(l); as item) {
+                    <button (click)="planner.convertToRental(item)"><app-icon name="car" /> {{ 'shared.convertToRental.action' | transloco }}</button>
+                  }
                   <button (click)="planner.booking(l.targetType, l.targetId)"><app-icon name="ticket" /> {{ (l.reservation ? 'studio.agenda.bookingAndPayments' : 'budget.expenses.confirmBooking') | transloco }}</button>
                   <button class="danger" (click)="removeLine(l)"><app-icon name="trash" /> {{ 'shared.actions.delete' | transloco }}</button>
                 </div>

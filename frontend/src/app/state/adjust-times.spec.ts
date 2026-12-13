@@ -79,7 +79,7 @@ describe('conflict message', () => {
   const dinner = plan('dinner', { title: 'Cena', date: day, startTime: '23:00', endTime: '23:45' });
 
   it('names the day the first plan ends when it is not the day of the conflict', () => {
-    const [conflict] = findConflicts({ id: 's', name: 's', description: '', destinations: [], stays: [], items: [flight, dinner], alternativeGroups: [], createdAt: '' });
+    const [conflict] = findConflicts({ id: 's', name: 's', description: '', destinations: [], stays: [], rentals: [], items: [flight, dinner], alternativeGroups: [], createdAt: '' });
     expect(conflict.date).toBe(day);
     use('es');
     expect(conflictMessage(conflict)).toBe('«Vuelo a Bucarest» termina el dom 11 a las 01:05 y «Cena» empieza a las 23:00.');

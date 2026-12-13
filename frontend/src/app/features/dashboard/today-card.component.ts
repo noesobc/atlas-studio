@@ -1,7 +1,7 @@
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { addDays, diffDays, endsOnLaterDay, formatDate, formatTime, isBetween, ItineraryItem, stayEventAsItem, stayEvents, today, viaLabel } from '@atlas/domain';
+import { addDays, diffDays, endsOnLaterDay, formatDate, formatTime, isBetween, ItineraryItem, rentalEventAsItem, rentalEvents, stayEventAsItem, stayEvents, today, viaLabel } from '@atlas/domain';
 import { t } from '../../core/i18n/locale';
 import { IconComponent, IconName } from '../../shared/icon.component';
 import { TimePipe } from '../../shared/pipes';
@@ -104,6 +104,7 @@ export class TodayCardComponent {
       else if (spans && item.date! < date && item.endDate === date) rows.push(this.row(item, item.endTime ?? '', now));
     }
     for (const e of stayEvents(scenario, date)) rows.push({ ...this.row(stayEventAsItem(e), e.time, now), icon: 'hotel' });
+    for (const e of rentalEvents(scenario, date)) rows.push({ ...this.row(rentalEventAsItem(e), e.time, now), icon: 'car' });
     rows.sort((a, b) => (a.time || '').localeCompare(b.time || ''));
 
     // The next plan: the first one still to come today, else the first on a later day.
