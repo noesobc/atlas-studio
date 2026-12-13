@@ -38,7 +38,7 @@ function dateOrder(group: AbstractControl): ValidationErrors | null {
   template: `
     <app-modal
       [wide]="step() === 2"
-      [eyebrow]="(editing ? 'trips.form.eyebrow.edit' : step() === 1 ? 'trips.form.eyebrow.info' : 'trips.form.eyebrow.route') | transloco"
+      [eyebrow]="(editing ? 'trips.form.eyebrow.edit' : 'trips.form.eyebrow.new') | transloco"
       [heading]="editing ? editing.name : ((step() === 1 ? 'trips.form.heading.info' : 'trips.form.heading.route') | transloco)"
       [subtitle]="(editing ? 'trips.form.subtitle.edit' : step() === 1 ? 'trips.form.subtitle.info' : 'trips.form.subtitle.route') | transloco"
     >

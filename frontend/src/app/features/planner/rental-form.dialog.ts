@@ -29,6 +29,7 @@ import { AtlasStore } from '../../state/atlas.store';
 import { TimePipe } from '../../shared/pipes';
 import { DialogService } from '../../shared/dialog/dialog.service';
 import { BookingEditor, BookingSectionComponent, confirmRemoveBooking } from './booking-section';
+import { formContext } from './form-context';
 
 export interface RentalFormData {
   rental?: Rental;
@@ -87,7 +88,7 @@ function rentalOrder(group: AbstractControl): ValidationErrors | null {
   styleUrl: './planner-forms.scss',
   template: `
     <app-modal
-      [eyebrow]="(data.fromItem ? 'shared.convertToRental.eyebrow' : data.rental ? 'shared.rentalForm.eyebrow.edit' : 'shared.rentalForm.eyebrow.new') | transloco"
+      [eyebrow]="data.fromItem ? ('shared.convertToRental.eyebrow' | transloco) : data.rental ? ('shared.rentalForm.eyebrow.edit' | transloco) : context()"
       [heading]="data.rental ? data.rental.name : data.fromItem ? data.fromItem.title : ('shared.rentalForm.heading' | transloco)"
     >
       <form [id]="formId" [formGroup]="form" (ngSubmit)="save()">
@@ -255,6 +256,8 @@ export class RentalFormDialog implements DirtyAware {
   );
 
   protected readonly values = signal(this.form.getRawValue());
+  /** Above the heading of a new rental: the stop it is picked up at. */
+  protected readonly context = computed(() => formContext(this.trip, this.scenario(), this.values().destinationId));
   /** Days as the budget counts them (24-hour blocks, or calendar days without times). */
   private readonly days = computed(() => {
     const v = this.values();

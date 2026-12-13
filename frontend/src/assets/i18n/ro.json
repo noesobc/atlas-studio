@@ -266,9 +266,7 @@
     "itemForm": {
       "eyebrow": {
         "edit": "EDITEAZĂ PLANUL",
-        "editExpense": "EDITEAZĂ CHELTUIALA",
-        "newExpense": "CHELTUIALĂ NOUĂ",
-        "newPlan": "PLAN NOU"
+        "editExpense": "EDITEAZĂ CHELTUIALA"
       },
       "type": "Tip",
       "titleRequired": "Titlul este obligatoriu",
@@ -389,8 +387,7 @@
     },
     "stayForm": {
       "eyebrow": {
-        "edit": "EDITEAZĂ ȘEDEREA",
-        "new": "ȘEDERE NOUĂ"
+        "edit": "EDITEAZĂ ȘEDEREA"
       },
       "heading": "Adaugă o cazare",
       "name": "Numele cazării",
@@ -422,11 +419,8 @@
     },
     "destinationForm": {
       "eyebrow": {
-        "edit": "EDITEAZĂ DESTINAȚIA",
-        "new": "DESTINAȚIE NOUĂ"
+        "edit": "EDITEAZĂ DESTINAȚIA"
       },
-      "heading": "Adaugă în traseu",
-      "subtitle": "Caută un oraș sau un loc ca să-l plasezi pe hartă.",
       "place": "Loc",
       "placeLabel": "Locul destinației",
       "placePlaceholder": "Ex. Sorrento",
@@ -436,13 +430,11 @@
     },
     "scenarioForm": {
       "eyebrow": {
-        "rename": "REDENUMEȘTE",
-        "new": "SCENARIU NOU"
+        "rename": "REDENUMEȘTE"
       },
       "heading": "Creează o altă versiune a călătoriei",
       "subtitle": "Fiecare scenariu are propriul traseu, itinerar și buget.",
       "blank": "Gol",
-      "blankHint": "Începe de la zero",
       "duplicateNamed": "Duplică {{name}}",
       "duplicateNotice": "Rezervările și plățile confirmate nu se duplică: noul scenariu începe cu totul „estimat”.",
       "name": "Nume",
@@ -582,8 +574,7 @@
     },
     "rentalForm": {
       "eyebrow": {
-        "edit": "EDITEAZĂ ÎNCHIRIEREA AUTO",
-        "new": "ÎNCHIRIERE AUTO NOUĂ"
+        "edit": "EDITEAZĂ ÎNCHIRIEREA AUTO"
       },
       "heading": "Adaugă o închiriere auto",
       "destination": "Preluată la oprirea",
@@ -703,8 +694,7 @@
     "form": {
       "eyebrow": {
         "edit": "EDITEAZĂ CĂLĂTORIA",
-        "info": "INFORMAȚII GENERALE",
-        "route": "TRASEUL INIȚIAL"
+        "new": "CĂLĂTORIE NOUĂ"
       },
       "heading": {
         "info": "Să începem cu esențialul",
@@ -1001,7 +991,6 @@
     "activate": "Activează",
     "openInStudio": "Deschide în Trip Studio",
     "compare": {
-      "kicker": "Comparație detaliată",
       "title": "Scenarii unul lângă altul",
       "metric": "Indicator",
       "route": "Traseu",
@@ -1118,7 +1107,6 @@
       "toPay": "total estimat încă de cheltuit"
     },
     "distribution": {
-      "kicker": "Distribuție",
       "title": "Pe ce se duce bugetul?",
       "limits": "Limite",
       "estimated": "Cost estimat",
@@ -1135,10 +1123,9 @@
       "allClear": "Totul e la zi",
       "allClearMessage": "Nu există plăți în așteptare în acest scenariu.",
       "noneYet": "Încă nu există plăți",
-      "emptyHint": "Plățile se adaugă când marchezi o cheltuială ca rezervată: folosește „Confirmă rezervarea” la o cheltuială sau activează „E deja rezervat?” când o adaugi."
+      "emptyHint": "Plățile se adaugă când marchezi o cheltuială ca rezervată: alege „Rezervare și plăți” din meniul ⋯ al unei cheltuieli sau activează „E deja rezervat?” în formularul ei."
     },
     "expenses": {
-      "kicker": "Detalii",
       "title": "Cheltuieli",
       "search": "Caută cheltuieli",
       "category": "Categorie",
@@ -1160,7 +1147,6 @@
       "enteredAs": "Introdus ca {{amount}}, convertit în moneda călătoriei la salvare"
     },
     "currency": {
-      "eyebrow": "MONEDA CĂLĂTORIEI",
       "heading": "În ce monedă vezi bugetul?",
       "subtitle": "Totalurile, ținta și limitele se afișează în această monedă. Fiecare cheltuială își păstrează moneda în care ai înregistrat-o.",
       "label": "Moneda călătoriei",
@@ -1226,7 +1212,6 @@
     }
   },
   "account": {
-    "eyebrow": "CONT",
     "logout": "Deconectare",
     "settings": {
       "title": "Setări",
@@ -1248,7 +1233,6 @@
       "passwordChanged": "Parola a fost schimbată"
     },
     "danger": {
-      "eyebrow": "CONT",
       "title": "Starea contului",
       "password": "Parolă",
       "reactivated": "Bine ai revenit: contul tău este din nou activ.",

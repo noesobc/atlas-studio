@@ -120,7 +120,6 @@
       <article class="card distribution">
         <div class="section-card-head">
           <div>
-            <span class="kicker">{{ 'budget.distribution.kicker' | transloco }}</span>
             <h2>{{ 'budget.distribution.title' | transloco }}</h2>
           </div>
           <button class="ghost-button" (click)="editingLimits.set(!editingLimits())">
@@ -212,7 +211,6 @@
     <article class="card expenses-section">
       <div class="section-card-head">
         <div>
-          <span class="kicker">{{ 'budget.expenses.kicker' | transloco }}</span>
           <h2>{{ 'budget.expenses.title' | transloco }} <small>{{ filteredLines().length | plural: 'expense' }}</small></h2>
         </div>
         <div class="expense-tools">

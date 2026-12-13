@@ -146,6 +146,10 @@ A journey can stop on the way (a flight with a layover), or join several cities 
   - **Header:** the title, plus `modal-top` above it and `modal-tabs` below it (e.g. the plan type).
   - **Body:** everything else.
   - **Footer:** the element marked `modal-actions`. A form's buttons live there, outside the `<form>`, and submit it with `[attr.form]="formId"` (`dialogFormId()`). Inside `@if`, the footer must be the only root element of its block so it reaches the slot.
+- **Small labels** (the eyebrow above a dialog or page title, a card's kicker) only say what the title doesn't:
+  - a new element's form shows where it goes: its destination, else the trip (with the scenario when there are several; `formContext` in `features/planner/form-context.ts`);
+  - an edit form shows the action above the element's name ("Edit plan"); a page shows its trip, a count or a status;
+  - no label repeats the title, the tab or the button that opened it, and no hint repeats its field.
 - **While a dialog is open** (`DialogService`), the page does not scroll and hides its scrollbar, padded by the same width so nothing moves. The backdrop then darkens and blurs the whole window evenly; the overlay panel has no background of its own.
 - **On phones** (below 768px), a dialog is a bottom sheet: full width, anchored to the bottom edge, up to the full height. Its actions stay at the bottom, above the safe area (`env(safe-area-inset-bottom)`). Drawers are bottom sheets too, as tall as their content.
 - **⋯ menus** (`appMenu`, `shared/menu.directive.ts`) float in a CDK overlay anchored to their trigger (the `aria-haspopup="menu"` button beside them): above everything, so no scrolling table or card clips them, below the trigger or above it when there is no room, and following it when a panel scrolls. Style them with selectors that do not depend on where they sit in the page (`.menu-pane > .menu` resets the old in-place offsets).

@@ -21,7 +21,7 @@ export interface AccountDangerData {
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../planner/planner-forms.scss',
   template: `
-    <app-modal [eyebrow]="'account.danger.eyebrow' | transloco" [heading]="'account.danger.' + data.action + '.title' | transloco">
+    <app-modal [heading]="'account.danger.' + data.action + '.title' | transloco">
       <form [id]="formId" (ngSubmit)="confirm()">
         <p class="notice"><app-icon name="warning" /> {{ 'account.danger.' + data.action + '.message' | transloco }}</p>
         <label class="field">

@@ -14,6 +14,7 @@ import { AtlasStore } from '../../state/atlas.store';
 import { TimePipe } from '../../shared/pipes';
 import { DialogService } from '../../shared/dialog/dialog.service';
 import { BookingEditor, BookingSectionComponent, confirmRemoveBooking } from './booking-section';
+import { formContext } from './form-context';
 
 export interface StayFormData {
   stay?: Stay;
@@ -58,7 +59,7 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './planner-forms.scss',
   template: `
-    <app-modal [eyebrow]="(data.fromItem ? 'shared.convertToStay.eyebrow' : data.stay ? 'shared.stayForm.eyebrow.edit' : 'shared.stayForm.eyebrow.new') | transloco" [heading]="data.stay ? data.stay.name : data.fromItem ? data.fromItem.title : ('shared.stayForm.heading' | transloco)">
+    <app-modal [eyebrow]="data.fromItem ? ('shared.convertToStay.eyebrow' | transloco) : data.stay ? ('shared.stayForm.eyebrow.edit' | transloco) : context()" [heading]="data.stay ? data.stay.name : data.fromItem ? data.fromItem.title : ('shared.stayForm.heading' | transloco)">
       <form [id]="formId" [formGroup]="form" (ngSubmit)="save()">
         @if (data.fromItem; as item) {
           <p class="notice"><app-icon name="hotel" /> {{ (itemBooked ? 'shared.convertToStay.noteBooked' : 'shared.convertToStay.note') | transloco: { name: item.title } }}</p>
@@ -198,6 +199,8 @@ export class StayFormDialog implements DirtyAware {
   protected readonly checkOutMax = addDays(this.trip.endDate, 1);
 
   private readonly values = signal(this.form.getRawValue());
+  /** Above the heading of a new stay: its destination. */
+  protected readonly context = computed(() => formContext(this.trip, this.scenario(), this.values().destinationId));
   protected readonly nights = computed(() => Math.max(0, diffDays(this.values().checkIn, this.values().checkOut)));
   /** The stay as the form describes it, to count its price like the budget does. */
   private readonly draft = computed(() => {

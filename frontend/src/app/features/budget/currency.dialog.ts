@@ -29,7 +29,7 @@ let nextId = 0;
   styleUrl: './currency.dialog.scss',
   template: `
     <app-modal
-      [eyebrow]="'budget.currency.eyebrow' | transloco"
+      [eyebrow]="tripName"
       [heading]="'budget.currency.heading' | transloco"
       [subtitle]="'budget.currency.subtitle' | transloco"
     >
@@ -176,6 +176,8 @@ export class CurrencyDialog implements DirtyAware {
   private readonly store = inject(AtlasStore);
   protected readonly ref = inject(DialogRef);
   protected readonly original = this.store.currentTrip()!.currency;
+  /** Above the heading: the trip whose currency this is. */
+  protected readonly tripName = this.store.currentTrip()!.name;
   protected readonly base = signal<CurrencyCode>(this.original);
   /** Edited rates as "units of <code> per 1 <base>", keyed by code. */
   private readonly drafts = signal<Partial<Record<CurrencyCode, number>>>({});

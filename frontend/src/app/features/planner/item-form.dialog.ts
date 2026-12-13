@@ -39,6 +39,7 @@ import { AtlasStore } from '../../state/atlas.store';
 import { BookingEditor, BookingSectionComponent, confirmRemoveBooking } from './booking-section';
 import { JourneyLegsComponent } from './journey-legs.component';
 import { arrivalDestination, initialLegs, journeyFields, legGroup, LegGroup, legsCheck, mergedLeg, MULTI_LEG_MODES } from './journey-legs';
+import { formContext } from './form-context';
 
 export interface ItemFormData {
   item?: ItineraryItem;
@@ -97,7 +98,7 @@ const cents = (n: number) => Math.round(n * 100) / 100;
   template: `
     <app-modal
       [wide]="true"
-      [eyebrow]="(data.item ? (general ? 'shared.itemForm.eyebrow.editExpense' : 'shared.itemForm.eyebrow.edit') : general ? 'shared.itemForm.eyebrow.newExpense' : 'shared.itemForm.eyebrow.newPlan') | transloco"
+      [eyebrow]="data.item ? ((general ? 'shared.itemForm.eyebrow.editExpense' : 'shared.itemForm.eyebrow.edit') | transloco) : context()"
       [heading]="data.item ? data.item.title : ((general ? 'budget.addExpense' : types.length === 1 && types[0] === 'transport' ? 'studio.route.addTransport' : 'studio.agenda.addToItinerary') | transloco)"
     >
       <!-- The plan type works as the dialog's tabs: in its header, always in view. A general expense has a category instead. -->
@@ -333,6 +334,14 @@ export class ItemFormDialog implements DirtyAware {
   protected readonly legs = this.form.controls.legs;
 
   protected readonly values = signal(this.form.getRawValue());
+
+  /** Above the heading of a new plan: its destination (a journey's arrival, else the one picked or of its day); a general expense, its trip. */
+  protected readonly context = computed(() => {
+    if (this.general) return formContext(this.trip, this.scenario());
+    const v = this.values();
+    const destinationId = v.type === 'transport' ? this.destinationId() : v.destinationId || this.store.days().find((d) => d.date === v.date)?.destinationId;
+    return formContext(this.trip, this.scenario(), destinationId);
+  });
 
   /** Examples for the title and the detail, by type (and by mode for transport). */
   protected readonly example = computed(() => {

@@ -14,7 +14,6 @@
     } @else {
     <div class="panel-head">
       <div>
-        <span class="kicker">{{ 'studio.agenda.title' | transloco }}</span>
         <h2>{{ day.date | day: 'long' }}</h2>
       </div>
       <button class="icon-button plain" (click)="addToDay()" [attr.aria-label]="'studio.agenda.addToDayLabel' | transloco" [title]="'studio.agenda.addPlan' | transloco"><app-icon name="plus" /></button>
@@ -173,7 +172,6 @@
   @let logistics = state.logistics();
   <div class="panel-head route-heading">
     <div>
-      <span class="kicker">{{ 'studio.route.title' | transloco }}</span>
       <h2>{{ logistics.stops.length | plural: 'destination' }} · {{ nights() | plural: 'night' }}</h2>
     </div>
   </div>

@@ -266,9 +266,7 @@
     "itemForm": {
       "eyebrow": {
         "edit": "EDIT PLAN",
-        "editExpense": "EDIT EXPENSE",
-        "newExpense": "NEW EXPENSE",
-        "newPlan": "NEW PLAN"
+        "editExpense": "EDIT EXPENSE"
       },
       "type": "Type",
       "titleRequired": "A title is required",
@@ -389,8 +387,7 @@
     },
     "stayForm": {
       "eyebrow": {
-        "edit": "EDIT STAY",
-        "new": "NEW STAY"
+        "edit": "EDIT STAY"
       },
       "heading": "Add accommodation",
       "name": "Accommodation name",
@@ -422,11 +419,8 @@
     },
     "destinationForm": {
       "eyebrow": {
-        "edit": "EDIT DESTINATION",
-        "new": "NEW DESTINATION"
+        "edit": "EDIT DESTINATION"
       },
-      "heading": "Add to the route",
-      "subtitle": "Search for a city or place to put it on the map.",
       "place": "Place",
       "placeLabel": "Destination place",
       "placePlaceholder": "e.g. Sorrento",
@@ -436,13 +430,11 @@
     },
     "scenarioForm": {
       "eyebrow": {
-        "rename": "RENAME",
-        "new": "NEW SCENARIO"
+        "rename": "RENAME"
       },
       "heading": "Create another version of the trip",
       "subtitle": "Each scenario has its own route, itinerary and budget.",
       "blank": "Blank",
-      "blankHint": "Start from scratch",
       "duplicateNamed": "Duplicate {{name}}",
       "duplicateNotice": "Bookings and confirmed payments are not duplicated: the new scenario starts with everything “estimated”.",
       "name": "Name",
@@ -582,8 +574,7 @@
     },
     "rentalForm": {
       "eyebrow": {
-        "edit": "EDIT CAR RENTAL",
-        "new": "NEW CAR RENTAL"
+        "edit": "EDIT CAR RENTAL"
       },
       "heading": "Add a car rental",
       "destination": "Picked up at stop",
@@ -703,8 +694,7 @@
     "form": {
       "eyebrow": {
         "edit": "EDIT TRIP",
-        "info": "GENERAL INFORMATION",
-        "route": "INITIAL ROUTE"
+        "new": "NEW TRIP"
       },
       "heading": {
         "info": "Let's start with the essentials",
@@ -1001,7 +991,6 @@
     "activate": "Activate",
     "openInStudio": "Open in Trip Studio",
     "compare": {
-      "kicker": "Detailed comparison",
       "title": "Scenarios side by side",
       "metric": "Metric",
       "route": "Route",
@@ -1118,7 +1107,6 @@
       "toPay": "estimated total still to spend"
     },
     "distribution": {
-      "kicker": "Breakdown",
       "title": "Where is the budget going?",
       "limits": "Limits",
       "estimated": "Estimated cost",
@@ -1135,10 +1123,9 @@
       "allClear": "All caught up",
       "allClearMessage": "No pending payments in this scenario.",
       "noneYet": "No payments yet",
-      "emptyHint": "Payments are added when you mark an expense as booked: use “Confirm booking” on an expense, or turn on “Already booked?” when you add one."
+      "emptyHint": "Payments are added when you mark an expense as booked: choose “Booking & payments” in an expense’s ⋯ menu, or turn on “Already booked?” in its form."
     },
     "expenses": {
-      "kicker": "Details",
       "title": "Expenses",
       "search": "Search expenses",
       "category": "Category",
@@ -1160,7 +1147,6 @@
       "enteredAs": "Entered as {{amount}}, converted to the trip currency when saved"
     },
     "currency": {
-      "eyebrow": "TRIP CURRENCY",
       "heading": "Which currency should the budget use?",
       "subtitle": "Totals, the target and limits are shown in this currency. Each expense keeps the currency you recorded it in.",
       "label": "Trip currency",
@@ -1226,7 +1212,6 @@
     }
   },
   "account": {
-    "eyebrow": "ACCOUNT",
     "logout": "Log out",
     "settings": {
       "title": "Settings",
@@ -1248,7 +1233,6 @@
       "passwordChanged": "Password changed"
     },
     "danger": {
-      "eyebrow": "ACCOUNT",
       "title": "Account status",
       "password": "Password",
       "reactivated": "Welcome back: your account is active again.",

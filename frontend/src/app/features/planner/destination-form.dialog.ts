@@ -9,6 +9,7 @@ import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.componen
 import { IconComponent } from '../../shared/icon.component';
 import { PlaceSearchComponent } from '../../shared/place-search.component';
 import { AtlasStore } from '../../state/atlas.store';
+import { formContext } from './form-context';
 
 export interface DestinationFormData {
   destination?: Destination;
@@ -21,9 +22,8 @@ export interface DestinationFormData {
   styleUrl: './planner-forms.scss',
   template: `
     <app-modal
-      [eyebrow]="(data.destination ? 'shared.destinationForm.eyebrow.edit' : 'shared.destinationForm.eyebrow.new') | transloco"
-      [heading]="data.destination ? data.destination.name : ('shared.destinationForm.heading' | transloco)"
-      [subtitle]="'shared.destinationForm.subtitle' | transloco"
+      [eyebrow]="data.destination ? ('shared.destinationForm.eyebrow.edit' | transloco) : context"
+      [heading]="data.destination ? data.destination.name : ('studio.route.addDestination' | transloco)"
     >
       <form [id]="formId" [formGroup]="form" (ngSubmit)="save()">
         <div class="field">
@@ -60,6 +60,8 @@ export class DestinationFormDialog implements DirtyAware {
   private readonly store = inject(AtlasStore);
   protected readonly ref = inject(DialogRef);
   protected readonly data = inject<DestinationFormData>(DIALOG_DATA);
+  /** Above the heading of a new destination: the trip (and scenario) whose route it joins. */
+  protected readonly context = formContext(this.store.currentTrip(), this.store.activeScenario());
   private readonly fb = inject(FormBuilder);
 
   protected readonly submitted = signal(false);

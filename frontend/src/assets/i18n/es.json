@@ -266,9 +266,7 @@
     "itemForm": {
       "eyebrow": {
         "edit": "EDITAR PLAN",
-        "editExpense": "EDITAR GASTO",
-        "newExpense": "NUEVO GASTO",
-        "newPlan": "NUEVO PLAN"
+        "editExpense": "EDITAR GASTO"
       },
       "type": "Tipo",
       "titleRequired": "El título es obligatorio",
@@ -389,8 +387,7 @@
     },
     "stayForm": {
       "eyebrow": {
-        "edit": "EDITAR ESTANCIA",
-        "new": "NUEVA ESTANCIA"
+        "edit": "EDITAR ESTANCIA"
       },
       "heading": "Añadir alojamiento",
       "name": "Nombre del alojamiento",
@@ -422,11 +419,8 @@
     },
     "destinationForm": {
       "eyebrow": {
-        "edit": "EDITAR DESTINO",
-        "new": "NUEVO DESTINO"
+        "edit": "EDITAR DESTINO"
       },
-      "heading": "Añadir a la ruta",
-      "subtitle": "Busca una ciudad o lugar para situarlo en el mapa.",
       "place": "Lugar",
       "placeLabel": "Lugar del destino",
       "placePlaceholder": "Ej. Sorrento",
@@ -436,13 +430,11 @@
     },
     "scenarioForm": {
       "eyebrow": {
-        "rename": "RENOMBRAR",
-        "new": "NUEVO ESCENARIO"
+        "rename": "RENOMBRAR"
       },
       "heading": "Crea otra versión del viaje",
       "subtitle": "Cada escenario tiene su propia ruta, itinerario y presupuesto.",
       "blank": "En blanco",
-      "blankHint": "Empieza desde cero",
       "duplicateNamed": "Duplicar {{name}}",
       "duplicateNotice": "Las reservas y los pagos confirmados no se duplican: el nuevo escenario empieza con todo «estimado».",
       "name": "Nombre",
@@ -582,8 +574,7 @@
     },
     "rentalForm": {
       "eyebrow": {
-        "edit": "EDITAR ALQUILER DE COCHE",
-        "new": "NUEVO ALQUILER DE COCHE"
+        "edit": "EDITAR ALQUILER DE COCHE"
       },
       "heading": "Añadir alquiler de coche",
       "destination": "Se recoge en la parada",
@@ -703,8 +694,7 @@
     "form": {
       "eyebrow": {
         "edit": "EDITAR VIAJE",
-        "info": "INFORMACIÓN GENERAL",
-        "route": "RUTA INICIAL"
+        "new": "NUEVO VIAJE"
       },
       "heading": {
         "info": "Empecemos por lo esencial",
@@ -1001,7 +991,6 @@
     "activate": "Activar",
     "openInStudio": "Abrir en Trip Studio",
     "compare": {
-      "kicker": "Comparación detallada",
       "title": "Escenarios lado a lado",
       "metric": "Métrica",
       "route": "Ruta",
@@ -1118,7 +1107,6 @@
       "toPay": "total estimado sin desembolsar"
     },
     "distribution": {
-      "kicker": "Distribución",
       "title": "¿En qué se va el presupuesto?",
       "limits": "Límites",
       "estimated": "Coste estimado",
@@ -1135,10 +1123,9 @@
       "allClear": "Todo al día",
       "allClearMessage": "No hay pagos pendientes en este escenario.",
       "noneYet": "Aún no hay pagos",
-      "emptyHint": "Los pagos se añaden al marcar un gasto como reservado: usa «Confirmar reserva» en un gasto o activa «¿Ya está reservado?» al añadirlo."
+      "emptyHint": "Los pagos se añaden al marcar un gasto como reservado: elige «Reserva y pagos» en el menú ⋯ de un gasto o activa «¿Ya está reservado?» en su formulario."
     },
     "expenses": {
-      "kicker": "Detalle",
       "title": "Gastos",
       "search": "Buscar gastos",
       "category": "Categoría",
@@ -1160,7 +1147,6 @@
       "enteredAs": "Introducido como {{amount}}, convertido a la moneda del viaje al guardar"
     },
     "currency": {
-      "eyebrow": "MONEDA DEL VIAJE",
       "heading": "¿En qué moneda ves el presupuesto?",
       "subtitle": "Los totales, el objetivo y los límites se muestran en esta moneda. Cada gasto conserva la moneda en que lo registraste.",
       "label": "Moneda del viaje",
@@ -1226,7 +1212,6 @@
     }
   },
   "account": {
-    "eyebrow": "CUENTA",
     "logout": "Cerrar sesión",
     "settings": {
       "title": "Ajustes",
@@ -1248,7 +1233,6 @@
       "passwordChanged": "Contraseña cambiada"
     },
     "danger": {
-      "eyebrow": "CUENTA",
       "title": "Estado de la cuenta",
       "password": "Contraseña",
       "reactivated": "Hola de nuevo: tu cuenta vuelve a estar activa.",

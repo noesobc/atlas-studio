@@ -158,7 +158,8 @@ describe('general expenses on Budget', () => {
 
   it('adds a general expense in the short form: concept, category, price, quantity, notes and booking', () => {
     const { fixture, el, set, has } = renderForm();
-    expect(el.textContent).toContain('NUEVO GASTO');
+    // Above the heading, what it doesn't say: the trip and scenario it goes in, not «NUEVO GASTO».
+    expect(el.querySelector('.eyebrow')!.textContent!.trim()).toBe(`${store.currentTrip()!.name} · ${store.activeScenario()!.name}`);
     expect(el.querySelector('h2, h1')!.textContent).toContain('Añadir gasto');
     expect(el.querySelector('.segmented')).toBeNull();
     for (const name of ['date', 'startTime', 'endTime', 'destinationId', 'subtitle', 'transportMode']) expect(has(name), name).toBe(false);

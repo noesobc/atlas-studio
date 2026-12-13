@@ -187,7 +187,9 @@ export function confirmRemoveBooking(dialogs: DialogService, provider: string): 
         <input type="checkbox" role="switch" formControlName="booked" name="booked" />
         <span>
           <strong>{{ 'shared.itemForm.booking.toggle' | transloco }}</strong>
-          <small>{{ 'shared.itemForm.booking.toggleHint' | transloco }}</small>
+          @if (!e.values().booked) {
+            <small>{{ 'shared.itemForm.booking.toggleHint' | transloco }}</small>
+          }
         </span>
       </label>
 

@@ -157,6 +157,8 @@ describe('Route & logistics and the daily agenda', () => {
       price: { amount: 40, currency: 'EUR' },
     });
     const { fixture, el } = await render('route');
+    // The tab already says «Ruta y logística»: no label repeats it over the route.
+    expect(el.querySelector('.route-heading .kicker')).toBeNull();
     const row = el.querySelector(`[data-route-id="${id}"]`)!;
     expect(text(row.querySelector('.row-copy span')!)).toMatch(/^vie 14 · 10:00 → \S+ \d+ · 10:00$/i);
     const lines = [...el.querySelectorAll('.carried-rental')];
@@ -175,6 +177,8 @@ describe('Route & logistics and the daily agenda', () => {
     const form = TestBed.createComponent(RentalFormDialog);
     form.detectChanges();
     const el = form.nativeElement as HTMLElement;
+    // Above «Añadir alquiler de coche», where it is picked up rather than «NUEVO ALQUILER DE COCHE».
+    expect(text(el.querySelector('.eyebrow')!)).toBe('Chișinău');
     const booked = el.querySelector<HTMLInputElement>('app-booking-section input[name="booked"]')!;
     expect(booked.checked).toBe(false);
     expect(el.querySelector('app-booking-section input[name="provider"]')).toBeNull();
