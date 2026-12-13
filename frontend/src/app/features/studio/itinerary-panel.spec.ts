@@ -13,8 +13,10 @@ import * as db from '../../data/indexed-db';
 import { provideIndexedDbRepositories } from '../../data/provide-repositories';
 import { buildSeedTrips } from '../../data/seed';
 import { AtlasStore } from '../../state/atlas.store';
+import { TripSync } from '../../state/trip-sync';
 import { ItemFormData, ItemFormDialog } from '../planner/item-form.dialog';
 import { PlannerActions } from '../planner/planner-actions.service';
+import { RentalFormData, RentalFormDialog } from '../planner/rental-form.dialog';
 import { ItineraryPanelComponent } from './itinerary-panel.component';
 import { StudioState } from './studio-state';
 
@@ -25,7 +27,7 @@ vi.setConfig({ testTimeout: 60_000 });
 describe('Route & logistics and the daily agenda', () => {
   let store: AtlasStore;
   let state: StudioState;
-  let dialogData: ItemFormData = {};
+  let dialogData: ItemFormData | RentalFormData = {};
 
   beforeEach(async () => {
     await db.closeDb();
@@ -140,6 +142,53 @@ describe('Route & logistics and the daily agenda', () => {
     expect(el.querySelector<HTMLInputElement>('app-place-search input')!.value).toBe('Chișinău');
     expect(form.componentInstance.isDirty()).toBe(false);
     form.destroy();
+  });
+
+  it('dates a car rental like the other rows, and shows it discreetly in the later stops it covers', async () => {
+    const trip = store.currentTrip()!;
+    const chisinau = store.activeScenario()!.destinations[0];
+    const id = store.saveRental({
+      destinationId: chisinau.id,
+      name: 'Compact car',
+      pickupDate: trip.startDate,
+      pickupTime: '10:00',
+      dropoffDate: trip.endDate,
+      dropoffTime: '10:00',
+      price: { amount: 40, currency: 'EUR' },
+    });
+    const { fixture, el } = await render('route');
+    const row = el.querySelector(`[data-route-id="${id}"]`)!;
+    expect(text(row.querySelector('.row-copy span')!)).toMatch(/^vie 14 · 10:00 → \S+ \d+ · 10:00$/i);
+    const lines = [...el.querySelectorAll('.carried-rental')];
+    expect(lines.map(text)).toEqual(['Coche alquilado desde Chișinău', 'Coche alquilado desde Chișinău']);
+    // No price or menu: tapping it selects the rental.
+    expect(el.querySelector('.carried-rental .row-price, .carried-rental [appMenu]')).toBeNull();
+    (lines[0] as HTMLButtonElement).click();
+    expect(state.selection()).toEqual({ kind: 'rental', id });
+    fixture.destroy();
+    await TestBed.inject(TripSync).whenIdle();
+  });
+
+  it('books a car rental in its own form: "Already booked?" unfolds the booking, saved after the rental', async () => {
+    const trip = store.currentTrip()!;
+    dialogData = { destinationId: store.activeScenario()!.destinations[0].id, pickupDate: trip.startDate };
+    const form = TestBed.createComponent(RentalFormDialog);
+    form.detectChanges();
+    const el = form.nativeElement as HTMLElement;
+    const booked = el.querySelector<HTMLInputElement>('app-booking-section input[name="booked"]')!;
+    expect(booked.checked).toBe(false);
+    expect(el.querySelector('app-booking-section input[name="provider"]')).toBeNull();
+    booked.click();
+    form.detectChanges();
+    expect(el.querySelector('app-booking-section input[name="provider"]')).not.toBeNull();
+    form.destroy();
+
+    // "Booking and payments" opens the rental's form with the section unfolded.
+    const id = store.saveRental({ destinationId: store.activeScenario()!.destinations[0].id, name: 'Compact car', pickupDate: trip.startDate, dropoffDate: trip.endDate, price: { amount: 40, currency: 'EUR' } });
+    const editRental = vi.spyOn(TestBed.inject(PlannerActions), 'editRental').mockResolvedValue(undefined);
+    TestBed.inject(PlannerActions).booking('rental', id);
+    expect(editRental).toHaveBeenCalledWith({ rental: expect.objectContaining({ id }), booking: true });
+    await TestBed.inject(TripSync).whenIdle();
   });
 
   it('shows the usual check-in and check-out times, as approximate, when a stay has none set', async () => {
@@ -297,6 +346,22 @@ describe('Route & logistics and the daily agenda', () => {
       ['Bucharest Otopeni', 'Chișinău Airport', '19:20', '20:45', false, 'TAROM'],
     ]);
     expect(saved).toMatchObject({ date: '2027-05-14', startTime: '13:10', endTime: '20:45', location: kishinev, destinationId: flight.destinationId });
+    form.destroy();
+  });
+
+  it('calls a car journey a transfer, with examples for each mode and none about car hire', () => {
+    const { form, el, dialog } = openForm({ type: 'transport', types: ['transport'], date: '2027-05-17' });
+    const car = el.querySelector<HTMLOptionElement>('select[name="transportMode"] option[value="car"]')!;
+    expect(text(car)).toBe('Traslado');
+    const placeholders = () => [el.querySelector<HTMLInputElement>('input[name="title"]')!.placeholder, el.querySelector<HTMLInputElement>('input[name="subtitle"]')!.placeholder];
+    dialog.form.controls.transportMode.setValue('car');
+    form.detectChanges();
+    expect(placeholders()).toEqual(['Ej. Taxi al hotel', 'Ej. Uber, traslado del hotel']);
+    for (const mode of ['flight', 'train', 'bus', 'ferry', 'other']) {
+      dialog.form.controls.transportMode.setValue(mode);
+      form.detectChanges();
+      expect(placeholders().join(' ')).not.toMatch(/alquiler/i);
+    }
     form.destroy();
   });
 

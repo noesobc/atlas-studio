@@ -52,6 +52,11 @@ export interface BookingInput {
   payments: { concept: string; amount: Money; dueDate?: ISODate; dueLabel?: string; paid: boolean }[];
 }
 
+/** A booking as its element's form edits it: its payments keep their ids. */
+export interface BookingEdit extends BookingInput {
+  payments: (BookingInput['payments'][number] & { id?: ID })[];
+}
+
 /**
  * Single source of truth. Components read signals and call intent methods;
  * every mutation produces a new Trip object, shown at once and sent to the
@@ -553,14 +558,16 @@ export class AtlasStore {
    * to the trip's with today's rates; the price as entered and the rate are kept
    * (see itemInTripCurrency in @atlas/domain).
    */
-  saveStay(stay: Omit<Stay, 'id'> & { id?: ID }): void {
+  saveStay(stay: Omit<Stay, 'id'> & { id?: ID }): ID {
     const currency = this.currentTrip()?.currency;
     const rates = this._rates();
     const priced = (next: Stay, previous?: Stay) => (currency ? stayInTripCurrency(next, previous, currency, rates) : next);
+    const id = stay.id ?? uid('sty');
     this.mutateScenario((s) => {
       if (stay.id) return { ...s, stays: s.stays.map((x) => (x.id === stay.id ? priced({ ...x, ...stay } as Stay, x) : x)) };
-      return { ...s, stays: [...s.stays, priced({ ...stay, id: uid('sty') })].sort((a, b) => a.checkIn.localeCompare(b.checkIn)) };
+      return { ...s, stays: [...s.stays, priced({ ...stay, id })].sort((a, b) => a.checkIn.localeCompare(b.checkIn)) };
     });
+    return id;
   }
 
   /**
@@ -918,6 +925,46 @@ export class AtlasStore {
     }));
     const clean = this.withoutTarget(trip, input.targetId);
     return { ...clean, reservations: [...clean.reservations, reservation], payments: [...clean.payments, ...payments] };
+  }
+
+  /**
+   * Saves the booking of a plan, stay or rental of the active scenario, as its
+   * form left it: a new booking (with its payments), the same booking edited
+   * (it keeps its id, option and date; payments keep their ids and when they
+   * were paid), or none (`null` deletes the record and its payments: the form
+   * asked first).
+   */
+  saveBooking(targetType: ReservationTargetType, targetId: ID, booking: BookingEdit | null): void {
+    const existing = this.reservationFor(targetId);
+    if (!booking) {
+      if (existing) this.removeReservation(existing.id);
+      return;
+    }
+    if (!existing) {
+      this.reserve({ ...booking, targetType, targetId });
+      return;
+    }
+    const now = new Date().toISOString();
+    this.mutateCurrent((trip) => {
+      const before = new Map(trip.payments.filter((p) => p.reservationId === existing.id).map((p) => [p.id, p]));
+      const payments: Payment[] = booking.payments.map((p) => {
+        const old = p.id ? before.get(p.id) : undefined;
+        return {
+          id: old?.id ?? uid('pay'),
+          reservationId: existing.id,
+          concept: p.concept,
+          amount: p.amount,
+          dueDate: p.dueDate,
+          dueLabel: p.dueLabel,
+          paidAt: p.paid ? (old?.paidAt ?? now) : undefined,
+        };
+      });
+      return {
+        ...trip,
+        reservations: trip.reservations.map((r) => (r.id === existing.id ? { ...r, provider: booking.provider, confirmationCode: booking.confirmationCode, amount: booking.amount } : r)),
+        payments: [...trip.payments.filter((p) => p.reservationId !== existing.id), ...payments],
+      };
+    });
   }
 
   removeReservation(reservationId: ID): void {

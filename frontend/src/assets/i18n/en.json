@@ -26,7 +26,7 @@
       "flight": "Flight",
       "train": "Train",
       "bus": "Bus",
-      "car": "Car",
+      "car": "Transfer",
       "ferry": "Ferry",
       "other": "Other"
     },
@@ -165,11 +165,6 @@
         "one": "+{{count}} more",
         "few": "+{{count}} more",
         "other": "+{{count}} more"
-      },
-      "pendingPayment": {
-        "one": "{{count}} payment pending",
-        "few": "{{count}} payments pending",
-        "other": "{{count}} payments pending"
       }
     },
     "actions": {
@@ -297,7 +292,6 @@
       "quantity": "Quantity / people",
       "quantityOnly": "Quantity",
       "total": "Total",
-      "bookingNote": "Booked with {{provider}} for {{amount}}. If you change the price, the budget keeps counting the confirmed amount until you edit the booking.",
       "realDuration": "Actual duration {{duration}}",
       "examples": {
         "activity": {
@@ -315,27 +309,27 @@
         "transport": {
           "flight": {
             "title": "e.g. Flight Lisbon → Zurich",
-            "detail": "e.g. Flight number, terminal"
+            "detail": "e.g. Terminal 2, check in 2 h before"
           },
           "train": {
             "title": "e.g. Train Zurich → Strasbourg",
-            "detail": "e.g. Train number, platform"
+            "detail": "e.g. Coach 7, seats 41–42"
           },
           "bus": {
             "title": "e.g. Bus Naples → Amalfi",
-            "detail": "e.g. Line, bus stop"
+            "detail": "e.g. Leaves from the Piazza Garibaldi stop"
           },
           "car": {
-            "title": "e.g. Car rental in Lisbon",
-            "detail": "e.g. Rental company, pick-up point"
+            "title": "e.g. Taxi to the hotel",
+            "detail": "e.g. Uber, hotel transfer"
           },
           "ferry": {
             "title": "e.g. Ferry Positano → Capri",
-            "detail": "e.g. Pier, boarding time"
+            "detail": "e.g. Pier 3, boarding 30 min before"
           },
           "other": {
-            "title": "e.g. Taxi to the airport",
-            "detail": "e.g. Pick-up point"
+            "title": "e.g. Cable car to the castle",
+            "detail": "e.g. Return ticket"
           }
         }
       },
@@ -349,11 +343,8 @@
         "providerRequired": "Enter the provider",
         "paymentInvalid": "Each payment needs a concept and an amount above 0.",
         "paymentsExceed": "The payments add up to {{paid}}, more than the booked amount ({{amount}}).",
-        "notBooked": "Not booked yet",
-        "bookedWith": "Booked with {{provider}} · {{amount}}",
-        "allPaid": "All payments made",
-        "noPaymentsRecorded": "No payments recorded",
-        "priceNote": "If you change the price, the budget keeps counting the confirmed amount until you edit the booking."
+        "priceNote": "If you change the price, the budget keeps counting the confirmed amount until you edit the booking.",
+        "willRemove": "Saving deletes the record of this booking with {{provider}} and its payments. Atlas doesn’t cancel anything with the provider."
       },
       "conversion": "{{from}} ≈ {{to}} when saved",
       "category": "Category",
@@ -421,7 +412,8 @@
       },
       "pricePerNight": "Price per night and room",
       "priceTotal": "Total price per room",
-      "rooms": "Rooms"
+      "rooms": "Rooms",
+      "bookingAmountHint": "Price × nights × rooms. Change it if the confirmed amount is different."
     },
     "stayOverlap": {
       "title": "Stays on the same night",
@@ -462,15 +454,8 @@
       "copyName": "{{name}} (copy)"
     },
     "booking": {
-      "eyebrow": {
-        "confirmed": "CONFIRMED BOOKING",
-        "confirm": "CONFIRM BOOKING"
-      },
-      "status": "Status: {{status}}",
       "due": "Due {{date}}",
-      "markPending": "Mark as pending",
       "deletePayment": "Delete payment",
-      "noPayments": "No payments recorded.",
       "addPayment": "Add payment",
       "concept": "Description",
       "amount": "Amount",
@@ -479,13 +464,7 @@
       "providerPlaceholder": "e.g. Booking, Vueling",
       "code": "Confirmation code",
       "confirmedAmount": "Confirmed amount",
-      "paidNow": "Paid now",
-      "restDue": "Balance due",
-      "orCondition": "or condition",
-      "conditionPlaceholder": "At the destination",
       "payment": "Payment",
-      "initialPayment": "Deposit",
-      "balance": "Balance",
       "deleteRecordTitle": "Delete the record of this booking?",
       "deleteRecordMessage": "Atlas only removes its record and payments from your plan; it does not cancel the booking with the provider. To actually cancel it, do so directly with {{provider}}. The expense will show as estimated again."
     },
@@ -628,7 +607,8 @@
       },
       "pricePerDay": "Price per day",
       "priceTotal": "Total price",
-      "notesPlaceholder": "Insurance, deposit, fuel policy…"
+      "notesPlaceholder": "Insurance, deposit, fuel policy…",
+      "bookingAmountHint": "Price × days. Change it if the confirmed amount is different."
     },
     "convertToRental": {
       "action": "Convert into a car rental",
@@ -939,7 +919,8 @@
       "rentalIn": "Car rental in {{place}}",
       "rentalPickupAt": "Pick-up: {{place}}",
       "rentalDropoffAt": "Drop-off: {{place}}",
-      "rentalSamePlace": "dropped off at the same place"
+      "rentalSamePlace": "dropped off at the same place",
+      "carriedRental": "Car rented in {{place}}"
     },
     "details": {
       "detail": "Detail"

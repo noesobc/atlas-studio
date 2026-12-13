@@ -227,6 +227,32 @@ describe('rentals in a scenario', () => {
   });
 });
 
+describe('a rental held beyond its stop', () => {
+  const lagos: Destination = { id: 'lag', name: 'Lagos', lat: 37.1, lng: -8.67, timeZone: 'Europe/Lisbon' };
+  function covered(r: Rental): string[][] {
+    const { trip: t, scenario } = trip([r]);
+    const sc: Scenario = {
+      ...scenario,
+      destinations: [lisbon, porto, lagos],
+      stays: [...scenario.stays, { id: 'st3', destinationId: 'lag', name: 'Lagos flat', checkIn: '2028-06-08', checkOut: '2028-06-08', nightlyRate: { amount: 0, currency: 'EUR' } }],
+    };
+    return routeLogistics(sc, buildDays(t, sc), t.endDate).stops.map((s) => s.carried.map((c) => `${c.rental.id} from ${c.from.name}`));
+  }
+
+  it('shows a line in the later stops it covers, naming where it was picked up', () => {
+    expect(covered(rental({ dropoffDate: '2028-06-08' }))).toEqual([[], ['rnt1 from Lisbon'], []]);
+  });
+
+  it('shows nothing when it is dropped off before the next stop begins', () => {
+    expect(covered(rental())).toEqual([[], [], []]);
+  });
+
+  it('covers a stop it is dropped off in on its first day, but not one far away', () => {
+    expect(covered(rental({ dropoffDate: '2028-06-06', dropoff: { name: 'Porto airport', lat: 41.24, lng: -8.68 } }))).toEqual([[], ['rnt1 from Lisbon'], []]);
+    expect(covered(rental({ dropoffDate: '2028-06-06', dropoff: { name: 'Lisbon airport', lat: 38.77, lng: -9.13 } }))).toEqual([[], [], []]);
+  });
+});
+
 describe('converting a car journey into a rental', () => {
   it('fills the rental from the journey: its days, times, start and total price', () => {
     const drive: ItineraryItem = {

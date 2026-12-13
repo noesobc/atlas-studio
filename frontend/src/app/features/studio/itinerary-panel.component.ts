@@ -4,7 +4,7 @@ import { StayOverlapNoticeComponent } from '../../shared/stay-overlap-notice.com
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { NgTemplateOutlet } from '@angular/common';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, signal } from '@angular/core';
-import { CATEGORY_LABELS, ITEM_TYPE_LABELS, arrivalDayIssue, formatMinutes, budgetLines, compactRange, Destination, formatDate, ID, ItemType, ItineraryItem, itemTimeLabel, itemZoneLabel, Layover, layoverSummary, leaveStopLabel, stopKind, LINE_STATUS_LABELS, LineStatus, Place, plural, Rental, rentalQuantityLabel, rentalTotal, dropoffPlace, DEFAULT_PICKUP, DEFAULT_DROPOFF, Stay, stayTotal, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, formatTime, totalNights } from '@atlas/domain';
+import { CATEGORY_LABELS, ITEM_TYPE_LABELS, arrivalDayIssue, formatMinutes, budgetLines, compactRange, Destination, formatDate, ID, ItemType, ItineraryItem, itemTimeLabel, itemZoneLabel, Layover, layoverSummary, leaveStopLabel, stopKind, LINE_STATUS_LABELS, LineStatus, Place, plural, Rental, rentalQuantityLabel, rentalTotal, dropoffPlace, DEFAULT_PICKUP, DEFAULT_DROPOFF, shortDayLabel, Stay, stayTotal, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, formatTime, totalNights } from '@atlas/domain';
 import { ClickOutsideDirective } from '../../shared/click-outside.directive';
 import { MenuDirective } from '../../shared/menu.directive';
 import { IconComponent } from '../../shared/icon.component';
@@ -182,12 +182,23 @@ export class ItineraryPanelComponent {
    */
   protected rentalDates(rental: Rental): string {
     const end = (date: string, time: string | undefined, usual: string) =>
-      `${formatDate(date, { weekday: 'short', day: 'numeric' })} ${formatTime(time ?? usual)}${time ? '' : ` (${t('studio.agenda.approxTime')})`}`;
-    return `${end(rental.pickupDate, rental.pickupTime, DEFAULT_PICKUP)} → ${end(rental.dropoffDate, rental.dropoffTime, DEFAULT_DROPOFF)} · ${rentalQuantityLabel(rental)}`;
+      `${shortDayLabel(date)} · ${formatTime(time ?? usual)}${time ? '' : ` (${t('studio.agenda.approxTime')})`}`;
+    return `${end(rental.pickupDate, rental.pickupTime, DEFAULT_PICKUP)} → ${end(rental.dropoffDate, rental.dropoffTime, DEFAULT_DROPOFF)}`;
+  }
+
+  /** "3 days · Pick-up: Chișinău airport · dropped off at the same place". */
+  protected rentalDetail(rental: Rental): string {
+    return [rentalQuantityLabel(rental), this.rentalPlaces(rental)].filter(Boolean).join(' · ');
+  }
+
+  /** "Car rented in Chișinău" at a later stop: selects the rental and brings its card into view. */
+  protected showRental(id: ID): void {
+    this.state.select({ kind: 'rental', id });
+    afterNextRender(() => this.host.nativeElement.querySelector(`[data-route-id="${id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), { injector: this.injector });
   }
 
   /** "Pick-up: Chișinău airport · drop-off at the same place", when the places are known. */
-  protected rentalPlaces(rental: Rental): string {
+  private rentalPlaces(rental: Rental): string {
     if (!rental.pickup && !rental.dropoff) return '';
     const pickup = rental.pickup ? t('studio.route.rentalPickupAt', { place: rental.pickup.name }) : '';
     const dropoff = rental.dropoff ? t('studio.route.rentalDropoffAt', { place: dropoffPlace(rental)!.name }) : t('studio.route.rentalSamePlace');

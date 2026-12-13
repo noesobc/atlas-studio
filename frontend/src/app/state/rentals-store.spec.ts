@@ -122,4 +122,34 @@ describe('store car rentals', () => {
     expect(stored.reservations.find((r) => r.id === booking.id)).toMatchObject({ targetType: 'rental', targetId: rentalId });
     expect(stored.payments.filter((p) => p.reservationId === booking.id)).toHaveLength(1);
   });
+
+  it('edits a booking in place from the form: keeps its id, the ids and paid dates of its payments, and removes it with null', async () => {
+    const id = store.saveRental(draft());
+    store.saveBooking('rental', id, { provider: 'Rent a Car', amount: { amount: 80, currency: 'EUR' }, payments: [{ concept: 'Deposit', amount: { amount: 30, currency: 'EUR' }, paid: true }] });
+    const booking = store.reservationFor(id)!;
+    const deposit = store.currentTrip()!.payments.find((p) => p.reservationId === booking.id)!;
+    expect(booking).toMatchObject({ targetType: 'rental', targetId: id, provider: 'Rent a Car' });
+    expect(deposit.paidAt).toBeDefined();
+
+    store.saveBooking('rental', id, {
+      provider: 'Sixt',
+      confirmationCode: 'SX-1',
+      amount: { amount: 90, currency: 'EUR' },
+      payments: [
+        { id: deposit.id, concept: 'Deposit', amount: { amount: 30, currency: 'EUR' }, paid: true },
+        { concept: 'At the desk', amount: { amount: 60, currency: 'EUR' }, paid: false },
+      ],
+    });
+    const edited = store.reservationFor(id)!;
+    expect(edited).toMatchObject({ id: booking.id, provider: 'Sixt', confirmationCode: 'SX-1', amount: { amount: 90, currency: 'EUR' } });
+    const payments = store.currentTrip()!.payments.filter((p) => p.reservationId === booking.id);
+    expect(payments).toHaveLength(2);
+    expect(payments.find((p) => p.id === deposit.id)!.paidAt).toBe(deposit.paidAt);
+    expect(payments.find((p) => p.concept === 'At the desk')!.paidAt).toBeUndefined();
+
+    store.saveBooking('rental', id, null);
+    expect(store.reservationFor(id)).toBeUndefined();
+    expect(store.currentTrip()!.payments.some((p) => p.reservationId === booking.id)).toBe(false);
+    await TestBed.inject(TripSync).whenIdle();
+  });
 });

@@ -315,9 +315,7 @@
                 <div class="row-copy">
                   <strong>{{ r.name }}{{ r.provider ? ' · ' + r.provider : '' }}</strong>
                   <span [title]="r.pickupTime && r.dropoffTime ? '' : ('studio.agenda.usualTime' | transloco)">{{ rentalDates(r) }}</span>
-                  @if (rentalPlaces(r); as places) {
-                    <span>{{ places }}</span>
-                  }
+                  <span>{{ rentalDetail(r) }}</span>
                   @if (lineStatus()[r.id] !== 'estimated') {
                     <em class="badge" [class]="lineStatus()[r.id]">{{ statusLabels[lineStatus()[r.id]] }}</em>
                   }
@@ -340,6 +338,12 @@
                   }
                 </div>
               </div>
+            }
+            @for (c of stop.carried; track c.rental.id) {
+              <!-- A car picked up at an earlier stop and still held here: a reminder, without price or menu. -->
+              <button type="button" class="carried-rental" [class.active]="state.selection()?.id === c.rental.id" (click)="$event.stopPropagation(); showRental(c.rental.id)" (keydown.enter)="$event.stopPropagation()">
+                <app-icon name="car" /> {{ 'studio.route.carriedRental' | transloco: { place: c.from.name } }}
+              </button>
             }
             <!-- Stays and car rentals are added in their stop. -->
             <div class="stop-adds">

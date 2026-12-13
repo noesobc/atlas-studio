@@ -26,7 +26,7 @@
       "flight": "Zbor",
       "train": "Tren",
       "bus": "Autobuz",
-      "car": "Mașină",
+      "car": "Transfer",
       "ferry": "Feribot",
       "other": "Altul"
     },
@@ -165,11 +165,6 @@
         "one": "+{{count}} în plus",
         "few": "+{{count}} în plus",
         "other": "+{{count}} în plus"
-      },
-      "pendingPayment": {
-        "one": "{{count}} plată de făcut",
-        "few": "{{count}} plăți de făcut",
-        "other": "{{count}} de plăți de făcut"
       }
     },
     "actions": {
@@ -297,7 +292,6 @@
       "quantity": "Cantitate / persoane",
       "quantityOnly": "Cantitate",
       "total": "Total",
-      "bookingNote": "Rezervat la {{provider}} pentru {{amount}}. Dacă schimbi prețul, bugetul va număra în continuare suma confirmată până când modifici rezervarea.",
       "realDuration": "Durată reală {{duration}}",
       "examples": {
         "activity": {
@@ -315,27 +309,27 @@
         "transport": {
           "flight": {
             "title": "Ex. Zbor Lisabona → Zürich",
-            "detail": "Ex. Numărul zborului, terminalul"
+            "detail": "Ex. Terminalul 2, check-in cu 2 h înainte"
           },
           "train": {
             "title": "Ex. Tren Zürich → Strasbourg",
-            "detail": "Ex. Numărul trenului, peronul"
+            "detail": "Ex. Vagonul 7, locurile 41–42"
           },
           "bus": {
             "title": "Ex. Autobuz Napoli → Amalfi",
-            "detail": "Ex. Linia, stația"
+            "detail": "Ex. Pleacă din stația Piazza Garibaldi"
           },
           "car": {
-            "title": "Ex. Mașină închiriată în Lisabona",
-            "detail": "Ex. Firma de închirieri, locul de preluare"
+            "title": "Ex. Taxi la hotel",
+            "detail": "Ex. Uber, transferul hotelului"
           },
           "ferry": {
             "title": "Ex. Feribot Positano → Capri",
-            "detail": "Ex. Debarcaderul, ora îmbarcării"
+            "detail": "Ex. Cheiul 3, îmbarcare cu 30 min înainte"
           },
           "other": {
-            "title": "Ex. Taxi la aeroport",
-            "detail": "Ex. Locul de preluare"
+            "title": "Ex. Telecabina spre castel",
+            "detail": "Ex. Bilet dus-întors"
           }
         }
       },
@@ -349,11 +343,8 @@
         "providerRequired": "Introdu furnizorul",
         "paymentInvalid": "Fiecare plată are nevoie de o descriere și o sumă mai mare de 0.",
         "paymentsExceed": "Plățile însumează {{paid}}, mai mult decât suma rezervată ({{amount}}).",
-        "notBooked": "Încă nerezervat",
-        "bookedWith": "Rezervat la {{provider}} · {{amount}}",
-        "allPaid": "Toate plățile sunt făcute",
-        "noPaymentsRecorded": "Nicio plată înregistrată",
-        "priceNote": "Dacă schimbi prețul, bugetul va număra în continuare suma confirmată până când modifici rezervarea."
+        "priceNote": "Dacă schimbi prețul, bugetul va număra în continuare suma confirmată până când modifici rezervarea.",
+        "willRemove": "La salvare se șterge înregistrarea acestei rezervări la {{provider}} și plățile ei. Atlas nu anulează nimic la furnizor."
       },
       "conversion": "{{from}} ≈ {{to}} la salvare",
       "category": "Categorie",
@@ -421,7 +412,8 @@
       },
       "pricePerNight": "Preț pe noapte și cameră",
       "priceTotal": "Preț total pe cameră",
-      "rooms": "Camere"
+      "rooms": "Camere",
+      "bookingAmountHint": "Preț × nopți × camere. Schimbă-l dacă suma confirmată e alta."
     },
     "stayOverlap": {
       "title": "Cazări care se suprapun",
@@ -462,15 +454,8 @@
       "copyName": "{{name}} (copie)"
     },
     "booking": {
-      "eyebrow": {
-        "confirmed": "REZERVARE CONFIRMATĂ",
-        "confirm": "CONFIRMĂ REZERVAREA"
-      },
-      "status": "Stare: {{status}}",
       "due": "Scadent pe {{date}}",
-      "markPending": "Marchează ca neplătit",
       "deletePayment": "Șterge plata",
-      "noPayments": "Nicio plată înregistrată.",
       "addPayment": "Adaugă o plată",
       "concept": "Descriere",
       "amount": "Sumă",
@@ -479,13 +464,7 @@
       "providerPlaceholder": "Ex. Booking, Vueling",
       "code": "Cod de confirmare",
       "confirmedAmount": "Sumă confirmată",
-      "paidNow": "Plătit acum",
-      "restDue": "Restul e scadent",
-      "orCondition": "sau condiție",
-      "conditionPlaceholder": "La destinație",
       "payment": "Plată",
-      "initialPayment": "Avans",
-      "balance": "Rest de plată",
       "deleteRecordTitle": "Ștergi înregistrarea acestei rezervări?",
       "deleteRecordMessage": "Atlas șterge doar înregistrarea și plățile ei din planul tău; nu anulează rezervarea la furnizor. Dacă vrei s-o anulezi cu adevărat, fă-o direct la {{provider}}. Cheltuiala va apărea din nou ca estimată."
     },
@@ -628,7 +607,8 @@
       },
       "pricePerDay": "Preț pe zi",
       "priceTotal": "Preț total",
-      "notesPlaceholder": "Asigurare, garanție, politica de carburant…"
+      "notesPlaceholder": "Asigurare, garanție, politica de carburant…",
+      "bookingAmountHint": "Preț × zile. Schimbă-l dacă suma confirmată e alta."
     },
     "convertToRental": {
       "action": "Transformă în închiriere auto",
@@ -939,7 +919,8 @@
       "rentalIn": "Închiriere auto în {{place}}",
       "rentalPickupAt": "Preluare: {{place}}",
       "rentalDropoffAt": "Predare: {{place}}",
-      "rentalSamePlace": "predată în același loc"
+      "rentalSamePlace": "predată în același loc",
+      "carriedRental": "Mașină închiriată din {{place}}"
     },
     "details": {
       "detail": "Detaliu"

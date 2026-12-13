@@ -27,6 +27,8 @@ import { IconComponent } from '../../shared/icon.component';
 import { PlaceSearchComponent } from '../../shared/place-search.component';
 import { AtlasStore } from '../../state/atlas.store';
 import { TimePipe } from '../../shared/pipes';
+import { DialogService } from '../../shared/dialog/dialog.service';
+import { BookingEditor, BookingSectionComponent, confirmRemoveBooking } from './booking-section';
 
 export interface RentalFormData {
   rental?: Rental;
@@ -36,6 +38,8 @@ export interface RentalFormData {
   pickupDate?: ISODate;
   /** A car journey to convert into this rental: it fills the form, and saving replaces it. */
   fromItem?: ItineraryItem;
+  /** "Booking and payments": the form opens with its booking section open and in view. */
+  booking?: boolean;
 }
 
 const plainPlace = (p: Place | undefined): Place | undefined => (p ? { name: p.name, lat: p.lat, lng: p.lng } : undefined);
@@ -78,7 +82,7 @@ function rentalOrder(group: AbstractControl): ValidationErrors | null {
  */
 @Component({
   selector: 'app-rental-form-dialog',
-  imports: [TimePipe, TranslocoPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent],
+  imports: [TimePipe, TranslocoPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent, BookingSectionComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './planner-forms.scss',
   template: `
@@ -186,12 +190,13 @@ function rentalOrder(group: AbstractControl): ValidationErrors | null {
           <p class="conversion-note" role="status"><app-icon name="coin" /> {{ 'shared.itemForm.conversion' | transloco: c }}</p>
         }
         <label class="field">{{ 'shared.fields.notes' | transloco }}<textarea formControlName="notes" name="notes" autocomplete="off" rows="2" [placeholder]="'shared.rentalForm.notesPlaceholder' | transloco"></textarea></label>
-        @if (bookingNote) {
-          <p class="notice"><app-icon name="ticket" /> {{ bookingNote }}</p>
-        }
         <div class="drawer-total">
           <span>{{ quantity() }}</span><strong>{{ total() }}</strong>
         </div>
+        <!-- A converted journey's booking moves to the rental (the note above says so). -->
+        @if (!data.fromItem) {
+          <app-booking-section [editor]="booking" [submitted]="submitted()" amountHint="shared.rentalForm.bookingAmountHint" />
+        }
       </form>
       <div class="form-actions" modal-actions>
         <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
@@ -207,6 +212,7 @@ export class RentalFormDialog implements DirtyAware {
   protected readonly ref = inject(DialogRef);
   protected readonly data = inject<RentalFormData>(DIALOG_DATA);
   private readonly fb = inject(FormBuilder);
+  private readonly dialogs = inject(DialogService);
   protected readonly scenario = this.store.activeScenario;
   protected readonly trip = this.store.currentTrip()!;
   protected readonly currencies = this.store.currencyOptions;
@@ -257,10 +263,19 @@ export class RentalFormDialog implements DirtyAware {
     return rentalDays({ pickupDate: v.pickupDate, pickupTime: v.pickupTime || undefined, pickupZone: zone, dropoffDate: v.dropoffDate, dropoffTime: v.dropoffTime || undefined, dropoffZone: zone });
   });
   protected readonly quantity = computed(() => (this.values().priceMode === 'total' ? `${t('shared.rentalForm.priceModes.total')} · ${plural(this.days(), 'day')}` : plural(this.days(), 'day')));
-  protected readonly total = computed(() => {
+  private readonly totalAmount = computed(() => {
     const v = this.values();
     const units = v.priceMode === 'total' ? 1 : this.days();
-    return formatMoney(units * (Number(v.price) || 0), v.currency, { decimals: true });
+    return Math.round(units * (Number(v.price) || 0) * 100) / 100;
+  });
+  protected readonly total = computed(() => formatMoney(this.totalAmount(), this.values().currency, { decimals: true }));
+
+  /** "Already booked?": the rental's booking and its payments. */
+  protected readonly booking = new BookingEditor(this.fb, this.store, {
+    targetId: this.data.rental?.id,
+    currency: computed(() => this.values().currency),
+    amount: this.totalAmount,
+    open: this.data.booking,
   });
   protected readonly conversion = computed(() => {
     const v = this.values();
@@ -271,21 +286,15 @@ export class RentalFormDialog implements DirtyAware {
     return { from: formatMoney(entered.amount, entered.currency, { decimals: true }), to: formatMoney(price.amount, price.currency, { decimals: true }) };
   });
 
-  private readonly submitted = signal(false);
+  protected readonly submitted = signal(false);
 
   constructor() {
     this.form.valueChanges.subscribe(() => this.values.set(this.form.getRawValue()));
-  }
-
-  /** Booked rentals: price edits only change the estimate, never the confirmed amount. */
-  protected get bookingNote(): string {
-    const id = this.data.rental?.id;
-    const booking = id ? this.store.reservationFor(id) : undefined;
-    return booking ? t('shared.itemForm.bookingNote', { provider: booking.provider, amount: formatMoney(booking.amount.amount, booking.amount.currency) }) : '';
+    this.form.valueChanges.subscribe(() => this.booking.followAmount());
   }
 
   isDirty(): boolean {
-    return this.form.dirty || this.pickup() !== (this.source?.pickup ?? null) || this.dropoff() !== (this.source?.dropoff ?? null) || this.samePlace() !== !this.source?.dropoff;
+    return this.form.dirty || this.booking.dirty() || this.pickup() !== (this.source?.pickup ?? null) || this.dropoff() !== (this.source?.dropoff ?? null) || this.samePlace() !== !this.source?.dropoff;
   }
 
   /** First day at the destination the rental was added from. */
@@ -317,10 +326,13 @@ export class RentalFormDialog implements DirtyAware {
     return !!this.form.errors?.['rentalOrder'] && (c.dropoffDate.touched || c.dropoffTime.touched || this.submitted());
   }
 
-  protected save(): void {
+  protected async save(): Promise<void> {
     this.submitted.set(true);
     this.form.markAllAsTouched();
-    if (this.form.invalid) return;
+    const bookingValid = this.data.fromItem || this.booking.valid();
+    if (this.form.invalid || !bookingValid) return;
+    const change = this.data.fromItem ? ({ kind: 'none' } as const) : this.booking.change();
+    if (change.kind === 'remove' && !(await confirmRemoveBooking(this.dialogs, change.provider))) return;
     const v = this.form.getRawValue();
     const rental: Omit<Rental, 'id'> = {
       destinationId: v.destinationId || undefined,
@@ -339,7 +351,11 @@ export class RentalFormDialog implements DirtyAware {
       notes: v.notes.trim() || undefined,
     };
     if (this.data.fromItem) this.store.convertItemToRental(this.data.fromItem.id, rental);
-    else this.store.saveRental({ id: this.data.rental?.id, ...rental });
+    else {
+      // The rental first, then its booking: a new rental is stored before what points at it.
+      const id = this.store.saveRental({ id: this.data.rental?.id, ...rental });
+      if (change.kind !== 'none') this.store.saveBooking('rental', id, change.kind === 'set' ? change.booking : null);
+    }
     this.ref.close(true);
   }
 }

@@ -205,7 +205,11 @@ describe('general expenses on Budget', () => {
     const open = vi.spyOn(dialogs, 'open').mockReturnValue({ closed: of(undefined) } as never);
     const drawer = vi.spyOn(dialogs, 'drawer');
     await TestBed.inject(PlannerActions).addExpense();
-    expect(open).toHaveBeenCalledWith(ItemFormDialog, { item: undefined, type: 'other', general: true });
+    expect(open).toHaveBeenCalledWith(ItemFormDialog, { item: undefined, type: 'other', general: true, booking: false });
+    // Its booking opens the same short form, with the booking section open.
+    const insurance = store.activeScenario()!.items.find((i) => i.title === 'Travel insurance')!;
+    TestBed.inject(PlannerActions).booking('item', insurance.id);
+    expect(open).toHaveBeenLastCalledWith(ItemFormDialog, { item: insurance, type: 'other', general: true, booking: true });
     expect(drawer).not.toHaveBeenCalled();
   });
 

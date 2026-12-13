@@ -363,6 +363,30 @@
     justify-self: start;
   }
 }
+.carried-rental {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 2px 8px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+
+  .icon {
+    width: 13px;
+    height: 13px;
+  }
+  &:hover,
+  &.active {
+    color: var(--ink);
+    border-color: var(--teal-700);
+  }
+}
 .stop-adds {
   display: flex;
   flex-wrap: wrap;
@@ -636,7 +660,8 @@
     font-size: 13px;
   }
   .leg-empty .link-button,
-  .add-inline {
+  .add-inline,
+  .carried-rental {
     min-height: 44px;
     font-size: 14px;
   }

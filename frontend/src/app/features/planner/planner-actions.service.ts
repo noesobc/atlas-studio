@@ -2,10 +2,9 @@ import { t } from '../../core/i18n/locale';
 import { plural } from '../../core/i18n/plural';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { CATEGORY_LABELS, convert, Destination, formatMoney, ID, ItineraryItem, Rental, Reservation, Scenario, Stay } from '@atlas/domain';
+import { CATEGORY_LABELS, convert, Destination, formatMoney, ID, ItineraryItem, Rental, Reservation, ReservationTargetType, Scenario, Stay } from '@atlas/domain';
 import { DialogService } from '../../shared/dialog/dialog.service';
 import { AtlasStore } from '../../state/atlas.store';
-import { BookingData, BookingDialog } from './booking.dialog';
 import { DestinationFormData, DestinationFormDialog } from './destination-form.dialog';
 import { ItemFormData, ItemFormDialog } from './item-form.dialog';
 import { RentalFormData, RentalFormDialog } from './rental-form.dialog';
@@ -31,8 +30,8 @@ export class PlannerActions {
    * Budget's "Add expense": a general expense (no day) in the short form,
    * centered like the other forms. Opening an expense without a date uses it too.
    */
-  async addExpense(item?: ItineraryItem): Promise<ID | undefined> {
-    return firstValueFrom(this.dialogs.open<ID, ItemFormData>(ItemFormDialog, { item, type: 'other', general: true }).closed);
+  async addExpense(item?: ItineraryItem, booking = false): Promise<ID | undefined> {
+    return firstValueFrom(this.dialogs.open<ID, ItemFormData>(ItemFormDialog, { item, type: 'other', general: true, booking }).closed);
   }
 
   editStay(data: StayFormData = {}): void {
@@ -81,8 +80,23 @@ export class PlannerActions {
     this.dialogs.open<boolean, DestinationFormData>(DestinationFormDialog, { destination });
   }
 
-  booking(targetType: BookingData['targetType'], targetId: ID): void {
-    this.dialogs.open<void, BookingData>(BookingDialog, { targetType, targetId });
+  /**
+   * "Booking and payments" (or "Confirm booking"): the element's own form, with
+   * its booking section open and in view. There is no separate booking dialog.
+   */
+  booking(targetType: ReservationTargetType, targetId: ID): void {
+    const scenario = this.store.activeScenario();
+    if (targetType === 'stay') {
+      const stay = scenario?.stays.find((s) => s.id === targetId);
+      if (stay) this.editStay({ stay, booking: true });
+    } else if (targetType === 'rental') {
+      const rental = scenario?.rentals?.find((r) => r.id === targetId);
+      if (rental) this.editRental({ rental, booking: true });
+    } else {
+      const item = scenario?.items.find((i) => i.id === targetId);
+      // A general expense (no day) opens in its short form, like everywhere else.
+      if (item) void (item.date ? this.editItem({ item, booking: true }) : this.addExpense(item, true));
+    }
   }
 
   newScenario(duplicateOf?: ID): void {
