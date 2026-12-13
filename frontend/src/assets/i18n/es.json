@@ -28,7 +28,6 @@
       "bus": "Autobús",
       "car": "Coche",
       "ferry": "Ferri",
-      "transfer": "Traslado",
       "other": "Otro"
     },
     "tripStatus": {
@@ -281,20 +280,15 @@
       "mode": "Medio",
       "destination": "Destino",
       "noDestination": "Sin destino",
-      "origin": "Origen",
       "originPlaceholder": "Aeropuerto, estación o ciudad de salida…",
       "removeOrigin": "Quitar origen",
-      "noOrigin": "Sin origen: la salida usa la hora local del destino.",
       "arrivalDestination": "Destino de llegada",
-      "arrivalDay": "Día de llegada",
       "ends": "Termina",
       "sameDay": "El mismo día",
-      "localTimeHint": "Usa la hora local de cada lugar. El día de llegada se calcula con las zonas horarias; cámbialo si lo necesitas.",
       "arrivalBeforeDeparture": "La llegada es anterior a la salida.",
       "endBeforeStart": "La hora de fin debe ser posterior al inicio.",
       "arrivesNextDay": "Llega al día siguiente",
       "endsNextDay": "Termina al día siguiente",
-      "arrivalPlace": "Lugar de llegada",
       "mapLocation": "Ubicación en el mapa",
       "locationPlaceholder": "Buscar dirección o lugar…",
       "removeLocation": "Quitar ubicación",
@@ -339,10 +333,6 @@
             "title": "Ej. Ferri Positano → Capri",
             "detail": "Ej. Muelle, hora de embarque"
           },
-          "transfer": {
-            "title": "Ej. Traslado al hotel",
-            "detail": "Ej. Teléfono del conductor, punto de encuentro"
-          },
           "other": {
             "title": "Ej. Taxi al aeropuerto",
             "detail": "Ej. Punto de recogida"
@@ -367,7 +357,44 @@
       },
       "conversion": "{{from}} ≈ {{to}} al guardar",
       "category": "Categoría",
-      "concept": "Concepto"
+      "concept": "Concepto",
+      "legs": {
+        "title": "Tramos",
+        "leg": "Tramo {{n}}",
+        "remove": "Quitar el tramo {{n}}",
+        "add": "Añadir tramo",
+        "from": "Desde",
+        "to": "Hasta",
+        "stop": "Escala en {{place}} · {{duration}}",
+        "stopNoTime": "Escala en {{place}}",
+        "leaveHint": "Ese tiempo queda libre para planes y no choca con ellos.",
+        "gap": "Este tramo sale antes de que llegue el anterior.",
+        "incomplete": "Cada tramo necesita desde dónde sale y adónde llega, su día y las dos horas.",
+        "carrier": {
+          "flight": "Aerolínea",
+          "train": "Operador",
+          "bus": "Compañía",
+          "ferry": "Naviera",
+          "other": "Compañía"
+        },
+        "number": {
+          "flight": "Nº de vuelo",
+          "train": "Nº de tren",
+          "bus": "Línea",
+          "ferry": "Número / referencia",
+          "other": "Número / referencia"
+        },
+        "leave": {
+          "flight": "Salgo del aeropuerto",
+          "train": "Salgo de la estación",
+          "bus": "Salgo de la estación",
+          "ferry": "Salgo del puerto",
+          "other": "Salgo de la estación"
+        },
+        "arrivesIn": "Llega a: {{name}}",
+        "change": "Cambiar",
+        "destinationAuto": "Automático ({{name}})"
+      }
     },
     "stayForm": {
       "eyebrow": {
@@ -555,6 +582,15 @@
       "confirmTitle": "¿Convertir «{{name}}» en alojamiento?",
       "confirmMessage": "Se elimina su comparación de opciones: las opciones de un plan no pueden pasar a ser opciones de un alojamiento. Después puedes volver a comparar alojamientos.",
       "confirm": "Continuar"
+    },
+    "layover": {
+      "summary": "Escala {{duration}} en {{place}}",
+      "via": "vía {{places}}",
+      "leave": {
+        "airport": "sales del aeropuerto",
+        "station": "sales de la estación",
+        "port": "sales del puerto"
+      }
     }
   },
   "home": {
@@ -785,7 +821,8 @@
       "fullRoute": "Ruta completa",
       "accommodation": "Alojamiento",
       "departure": "Salida",
-      "departureAt": "Salida {{time}}"
+      "departureAt": "Salida {{time}}",
+      "layover": "Escala · {{start}}–{{end}}"
     },
     "agenda": {
       "modeLabel": "Modo de planificación",
@@ -814,7 +851,17 @@
         "tooLong": "Dura {{duration}} con este día de llegada (más de 72 h)",
         "beforeDeparture": "Con este día de llegada, llega antes de salir"
       },
-      "editInRoute": "Editar en Ruta y logística"
+      "editInRoute": "Editar en Ruta y logística",
+      "layover": {
+        "title": "Escala en {{place}}",
+        "free": "{{start}}–{{end}} · {{duration}} · {{leave}}",
+        "add": "Añadir un plan durante la escala en {{place}}",
+        "stay": {
+          "airport": "{{start}}–{{end}} · {{duration}} en el aeropuerto",
+          "station": "{{start}}–{{end}} · {{duration}} en la estación",
+          "port": "{{start}}–{{end}} · {{duration}} en el puerto"
+        }
+      }
     },
     "route": {
       "title": "Ruta y logística",

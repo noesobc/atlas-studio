@@ -13,7 +13,6 @@ export function itemIcon(item: Pick<ItineraryItem, 'type' | 'transportMode'>): I
       case 'bus':
         return 'bus';
       case 'car':
-      case 'transfer':
         return 'car';
       case 'ferry':
         return 'ferry';

@@ -2,7 +2,7 @@ import { isCurrencyCode, type CurrencyCode } from '@atlas/domain';
 import { applyDecorators } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsISO8601, IsNumber, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, ValidateBy } from 'class-validator';
+import { IsBoolean, IsISO8601, IsNumber, IsOptional, IsString, IsTimeZone, Length, Matches, Max, MaxLength, Min, ValidateBy } from 'class-validator';
 
 /** Any ISO 4217 currency code ("EUR", "RON"…), as @atlas/domain's isCurrencyCode checks it. */
 export const IsCurrencyCode = () =>
@@ -27,6 +27,12 @@ export const OptionalDateField = () =>
 /** TimeOfDay `HH:mm`. */
 export const OptionalTimeField = () =>
   applyDecorators(ApiPropertyOptional({ example: '09:40', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' }), IsOptional(), Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: '$property must be a time HH:mm' }));
+export const TimeField = () =>
+  applyDecorators(ApiProperty({ example: '09:40', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' }), Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: '$property must be a time HH:mm' }));
+
+/** IANA time zone, e.g. `Europe/Zurich`. */
+export const OptionalTimeZoneField = (example?: string) =>
+  applyDecorators(ApiPropertyOptional({ maxLength: 64, example }), IsOptional(), IsString(), MaxLength(64), IsTimeZone({ message: '$property must be an IANA time zone, e.g. Europe/Zurich' }));
 
 /** Full ISO timestamp, e.g. `createdAt`. */
 export const TimestampField = () => applyDecorators(ApiProperty({ example: '2026-11-29T12:00:00.000Z', format: 'date-time' }), IsISO8601());

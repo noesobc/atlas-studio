@@ -3,6 +3,7 @@ import { addDays, diffDays, durationLabel, eachDay, formatTime, minutesToTime, t
 import { uid } from './ids';
 import { arrivalFor, distanceKm, formatMinutes, realMinutes, toInstant, zoneShortName } from './timezones';
 import { Day, Destination, ID, ISODate, ItineraryItem, Scenario, Stay, TimeOfDay, Trip } from './models';
+import { busyIntervals, hasStops, shiftSegmentDays, shiftSegments, withSegments } from './segments';
 
 export function emptyScenario(name: string, description = ''): Scenario {
   return {
@@ -221,10 +222,13 @@ function overlaps(a: TimedInterval, b: TimedInterval): boolean {
 /**
  * Plans that overlap. Check-in and check-out are markers, not plans: arriving
  * at the hotel never clashes with a flight or a visit, so they are left out.
+ * A journey with stops counts by its busy parts: a free layover ("I leave the
+ * airport") clashes with nothing.
  */
 export function findConflicts(scenario: Scenario): Conflict[] {
   const zoneOf = (destinationId?: ID) => scenario.destinations.find((d) => d.id === destinationId)?.timeZone;
   const intervals = scenario.items
+    .flatMap((item) => busyIntervals(item))
     .map((item) => ({ item, zone: zoneOf(item.destinationId) }))
     .map(({ item, zone }) => timedInterval(item, zone))
     .filter((x): x is TimedInterval => !!x)
@@ -234,7 +238,7 @@ export function findConflicts(scenario: Scenario): Conflict[] {
   for (let i = 0; i < intervals.length; i++) {
     for (let j = i + 1; j < intervals.length; j++) {
       const [a, b] = [intervals[i], intervals[j]];
-      if (!overlaps(a, b)) continue;
+      if (a.item.id === b.item.id || !overlaps(a, b)) continue;
       // Listed on the day the later plan starts, earlier plan first.
       const [first, second] = b.start < a.start && a.zoned && b.zoned ? [b, a] : [a, b];
       conflicts.push({ date: second.item.date!, first: first.item, second: second.item });
@@ -283,12 +287,11 @@ export function resolveConflicts(
   const sameDay = items
     .filter((i) => i.date === date && i.startTime)
     .sort((a, b) => a.startTime!.localeCompare(b.startTime!));
-  // Overnight items are fixed too: shifting them would also have to move their arrival.
-  const fixed = (i: ItineraryItem) => locked.has(i.id) || endsOnLaterDay(i);
-  const carried = items
-    .filter((i) => i.date && i.startTime && i.date < date && endsOnLaterDay(i) && i.endDate! >= date)
-    .map((i): [number, number] => (i.endDate === date ? [0, i.endTime ? timeToMinutes(i.endTime) : 0] : [0, 24 * 60]));
-  const busy: [number, number][] = [...extraBusy, ...carried, ...sameDay.filter(fixed).map((i) => span(i)!)];
+  // Overnight items and journeys with stops are fixed too: shifting them would also have to move their arrival.
+  const fixed = (i: ItineraryItem) => locked.has(i.id) || endsOnLaterDay(i) || hasStops(i);
+  // What fixed plans and journeys from earlier days take of this day; a free layover takes nothing.
+  const taken = items.filter((i) => i.date && i.startTime && (i.date < date || (i.date === date && fixed(i)))).flatMap((i) => daySpans(i, date));
+  const busy: [number, number][] = [...extraBusy, ...taken];
   const patched = new Map<ID, ItineraryItem>();
   const moved: ID[] = [];
   const unplaced: ID[] = [];
@@ -327,10 +330,32 @@ export function resolveConflicts(
   return { items: items.map((i) => patched.get(i.id) ?? i), moved, unplaced };
 }
 
-/** Moves an item to another date/time keeping its duration. */
-/** Moves an item to another date/time keeping its duration (an overnight arrival moves with it). */
+/**
+ * Minutes a plan takes of a day (wall clock), part by part: a journey from an
+ * earlier day takes the day until it arrives, or all of it.
+ */
+function daySpans(item: ItineraryItem, date: ISODate): [number, number][] {
+  return busyIntervals(item).flatMap((part): [number, number][] => {
+    const first = part.date!;
+    const last = part.endDate ?? first;
+    if (!part.startTime || date < first || date > last) return [];
+    const start = first === date ? timeToMinutes(part.startTime) : 0;
+    const end = last === date ? (part.endTime ? timeToMinutes(part.endTime) : start) : 24 * 60;
+    return [[start, Math.max(start, end)]];
+  });
+}
+
+/**
+ * Moves an item to another date/time keeping its duration (an overnight arrival
+ * moves with it, and so does every leg of a journey with stops).
+ */
 export function moveItem(item: ItineraryItem, date: ISODate, startTime?: string): ItineraryItem {
   const shift = item.date ? diffDays(item.date, date) : 0;
+  if (hasStops(item)) {
+    if (!startTime || !item.startTime) return withSegments({ ...item, segments: shiftSegmentDays(item.segments, shift) });
+    const minutes = toInstant(date, startTime, item.startZone).diff(toInstant(item.date!, item.startTime, item.startZone), 'minutes').minutes;
+    return withSegments({ ...item, segments: shiftSegments(item.segments, Math.round(minutes)) });
+  }
   if (!startTime || !item.startTime) {
     return { ...item, date, endDate: item.endDate ? addDays(item.endDate, shift) : undefined };
   }
@@ -369,8 +394,9 @@ export function applyAlternative(scenario: Scenario, groupId: ID, alternativeId:
             cost: { ...alt.price },
             // The option's price replaces what was entered for the plan.
             costOriginal: undefined,
-            startTime: alt.startTime ?? item.startTime,
-            endTime: alt.endTime ?? item.endTime,
+            // A journey with stops keeps its legs' times: an option only changes its price and provider.
+            startTime: hasStops(item) ? item.startTime : (alt.startTime ?? item.startTime),
+            endTime: hasStops(item) ? item.endTime : (alt.endTime ?? item.endTime),
             subtitle: alt.title ? `${alt.title}${alt.provider ? ' · ' + alt.provider : ''}` : item.subtitle,
           }
         : item,
@@ -456,7 +482,12 @@ export function shiftScenario(scenario: Scenario, days: number): Scenario {
   return {
     ...scenario,
     stays: scenario.stays.map((s) => ({ ...s, checkIn: addDays(s.checkIn, days), checkOut: addDays(s.checkOut, days) })),
-    items: scenario.items.map((i) => (i.date ? { ...i, date: addDays(i.date, days) } : i)),
+    // The arrival day and every leg of a journey move with it.
+    items: scenario.items.map((i) =>
+      i.date
+        ? { ...i, date: addDays(i.date, days), endDate: i.endDate ? addDays(i.endDate, days) : undefined, segments: hasStops(i) ? shiftSegmentDays(i.segments, days) : i.segments }
+        : i,
+    ),
   };
 }
 

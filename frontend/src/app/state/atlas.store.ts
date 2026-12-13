@@ -6,7 +6,7 @@ import { AuthService, normalizeEmail } from '../core/auth/auth.service';
 import { DEMO } from '../core/demo';
 import { AppSettings } from '../data/repositories';
 import { TripSync } from './trip-sync';
-import { addDays, Alternative, AlternativeGroup, applyAlternative, budgetLines, BudgetSummary, buildDays, convert, CURRENCIES, currenciesInUse, CurrencyCode, currencyName, currencySymbol, DEFAULT_RATES, Destination, diffDays, emptyScenario, ExchangeRates, findConflicts, ID, isBuiltInCurrency, isCurrencyCode, ISODate, ItineraryItem, itemInTripCurrency, migrateTripZones, Money, moveItem, Payment, pendingPayments, removeDestination, repriceScenario, Reservation, sentenceDayLabel, ReservationTargetType, resolveConflicts, Scenario, shiftScenario, Stay, stayInTripCurrency, stayNightPrice, summarize, today, Trip, TripStatus, uid, withDestinationZone, withInferredArrival, withZones } from '@atlas/domain';
+import { addDays, Alternative, AlternativeGroup, applyAlternative, budgetLines, BudgetSummary, buildDays, convert, CURRENCIES, currenciesInUse, CurrencyCode, currencyName, currencySymbol, DEFAULT_RATES, Destination, diffDays, emptyScenario, ExchangeRates, findConflicts, ID, isBuiltInCurrency, isCurrencyCode, ISODate, ItineraryItem, itemInTripCurrency, migrateTripZones, Money, moveItem, Payment, pendingPayments, removeDestination, repriceScenario, Reservation, sentenceDayLabel, ReservationTargetType, resolveConflicts, Scenario, shiftScenario, Stay, stayInTripCurrency, stayNightPrice, summarize, today, Trip, TripStatus, uid, withDestinationZone, withInferredArrival, withSegments, withZones } from '@atlas/domain';
 import { ToastService } from '../core/toast.service';
 
 export interface NewTripDraft {
@@ -616,8 +616,8 @@ export class AtlasStore {
       // Zones always follow the places, so durations stay right after any edit.
       const scenarios = trip.scenarios.map((s) => {
         if (s.id !== trip.activeScenarioId) return s;
-        if (item.id) return { ...s, items: s.items.map((x) => (x.id === item.id ? withZones(priced({ ...x, ...item } as ItineraryItem, x), s) : x)) };
-        return { ...s, items: [...s.items, withZones(priced({ ...item, id } as ItineraryItem), s)] };
+        if (item.id) return { ...s, items: s.items.map((x) => (x.id === item.id ? withSegments(withZones(priced({ ...x, ...item } as ItineraryItem, x), s)) : x)) };
+        return { ...s, items: [...s.items, withSegments(withZones(priced({ ...item, id } as ItineraryItem), s))] };
       });
       const withItem = { ...trip, scenarios };
       return booking ? this.withReservation(withItem, { ...booking, targetType: 'item', targetId: id }) : withItem;

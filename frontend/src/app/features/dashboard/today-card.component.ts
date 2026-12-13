@@ -1,7 +1,7 @@
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { addDays, diffDays, endsOnLaterDay, formatDate, formatTime, isBetween, ItineraryItem, stayEventAsItem, stayEvents, today } from '@atlas/domain';
+import { addDays, diffDays, endsOnLaterDay, formatDate, formatTime, isBetween, ItineraryItem, stayEventAsItem, stayEvents, today, viaLabel } from '@atlas/domain';
 import { t } from '../../core/i18n/locale';
 import { IconComponent, IconName } from '../../shared/icon.component';
 import { TimePipe } from '../../shared/pipes';
@@ -130,6 +130,8 @@ export class TodayCardComponent {
   });
 
   private row(item: ItineraryItem, time: string, now: string): TodayRow {
-    return { id: item.id, time, title: item.title, icon: itemIcon(item), past: !!time && time <= now };
+    // A journey with stops says where it stops: "Madrid → Tokyo · via Zurich Airport".
+    const via = viaLabel(item);
+    return { id: item.id, time, title: via ? `${item.title} · ${via}` : item.title, icon: itemIcon(item), past: !!time && time <= now };
   }
 }

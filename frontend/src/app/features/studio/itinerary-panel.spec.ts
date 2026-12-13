@@ -163,4 +163,222 @@ describe('Route & logistics and the daily agenda', () => {
     expect(route.el.textContent).not.toContain('es propia de');
     route.fixture.destroy();
   });
+  /** The outbound flight with its real stop in Bucharest (13:10 Madrid → 18:10, 19:20 → 20:45 Chișinău). */
+  const madrid = { name: 'Madrid-Barajas', lat: 40.4719, lng: -3.5626 };
+  const bucharest = { name: 'Bucharest Otopeni', lat: 44.5711, lng: 26.085 };
+  const kishinev = { name: 'Chișinău Airport', lat: 46.9277, lng: 28.931 };
+  const withStop = (leaveAirport: boolean, departTime = '19:20') => {
+    const flight = store.activeScenario()!.items.find((i) => i.title === 'Flight Madrid → Chișinău')!;
+    store.saveItem({
+      ...flight,
+      segments: [
+        { from: madrid, to: bucharest, departDate: '2027-05-14', departTime: '13:10', arriveDate: '2027-05-14', arriveTime: '18:10', leaveAirport },
+        { from: bucharest, to: kishinev, departDate: '2027-05-14', departTime, arriveDate: '2027-05-14', arriveTime: '20:45' },
+      ],
+    });
+    return flight.id;
+  };
+
+  it('shows the stops of a journey in the route and in the agenda, with "+" only on a free one', async () => {
+    const editItem = vi.spyOn(TestBed.inject(PlannerActions), 'editItem').mockResolvedValue(undefined);
+    const id = withStop(true, '23:10');
+    // The journey keeps its ends; its arrival is derived from the last leg.
+    expect(store.activeScenario()!.items.find((i) => i.id === id)).toMatchObject({ origin: madrid, location: kishinev, startTime: '13:10', endTime: '20:45', startZone: 'Europe/Madrid', endZone: 'Europe/Chisinau' });
+
+    const route = await render('route');
+    const row = [...route.el.querySelectorAll('.logistics-row')].find((r) => r.textContent!.includes('Flight Madrid → Chișinău'))!;
+    expect(text(row.querySelector('.stops-line')!)).toBe('Escala 5 h en Bucharest Otopeni · sales del aeropuerto');
+    route.fixture.destroy();
+
+    const agenda = await render('agenda');
+    const rows = [...agenda.el.querySelectorAll('.timeline .event')];
+    const stop = rows.find((r) => r.textContent!.includes('Escala en Bucharest Otopeni'))!;
+    expect(stop.classList).toContain('context');
+    expect(text(stop.querySelector('.event-copy span')!)).toBe('18:10–23:10 · 5 h · sales del aeropuerto');
+    stop.querySelector<HTMLButtonElement>('.add-during')!.click();
+    expect(editItem).toHaveBeenCalledWith({ date: '2027-05-14', startTime: '18:10', destinationId: undefined, location: bucharest, types: ['activity', 'food', 'other'] });
+    agenda.fixture.destroy();
+
+    // Spent at the airport: informative only.
+    withStop(false);
+    const again = await render('agenda');
+    const airport = [...again.el.querySelectorAll('.timeline .event')].find((r) => r.textContent!.includes('Escala en Bucharest Otopeni'))!;
+    expect(text(airport.querySelector('.event-copy span')!)).toBe('18:10–19:20 · 1 h 10 min en el aeropuerto');
+    expect(airport.querySelector('.add-during')).toBeNull();
+    again.fixture.destroy();
+  });
+
+  it('draws one arc per leg on the map, with a point at each stop', () => {
+    withStop(true);
+    state.dayIndex.set(0);
+    expect(state.links()).toEqual([
+      [madrid, bucharest],
+      [bucharest, kishinev],
+    ]);
+    expect(state.markers().some((m) => m.label === 'Bucharest Otopeni' && m.sublabel === 'Escala · 18:10–19:20')).toBe(true);
+  });
+
+  it('shows no stop anywhere for a journey of a single leg', async () => {
+    const flight = store.activeScenario()!.items.find((i) => i.title === 'Flight Madrid → Chișinău')!;
+    // Even one leg sent as segments is a direct journey.
+    store.saveItem({ ...flight, segments: [{ from: madrid, to: kishinev, departDate: '2027-05-14', departTime: '13:10', arriveDate: '2027-05-14', arriveTime: '20:45', leaveAirport: true }] });
+    expect(store.activeScenario()!.items.find((i) => i.id === flight.id)!.segments).toBeUndefined();
+    const route = await render('route');
+    expect(route.el.querySelector('.stops-line')).toBeNull();
+    expect(route.el.textContent).not.toContain('Escala');
+    route.fixture.destroy();
+    const agenda = await render('agenda');
+    expect(agenda.el.textContent).not.toContain('Escala');
+    agenda.fixture.destroy();
+    dialogData = { item: store.activeScenario()!.items.find((i) => i.id === flight.id)! };
+    const form = TestBed.createComponent(ItemFormDialog);
+    form.detectChanges();
+    const el = form.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('.leg-card').length).toBe(1);
+    expect(el.querySelector('.stop-line')).toBeNull();
+    expect(el.textContent).not.toContain('Escala en');
+    form.destroy();
+  });
+
+  type LegsDialog = {
+    legs: { length: number; at(i: number): { patchValue(v: unknown): void; getRawValue(): Record<string, unknown> } };
+    form: { controls: { transportMode: { setValue(v: string): void } } };
+    save(): void;
+  };
+  const openForm = (data: ItemFormData) => {
+    dialogData = data;
+    const form = TestBed.createComponent(ItemFormDialog);
+    form.detectChanges();
+    return { form, el: form.nativeElement as HTMLElement, dialog: form.componentInstance as unknown as LegsDialog };
+  };
+  const addLeg = (form: { detectChanges(): void; nativeElement: HTMLElement }) => {
+    form.nativeElement.querySelector<HTMLButtonElement>('.add-leg')!.click();
+    form.detectChanges();
+  };
+  const labels = (el: HTMLElement) => [...el.querySelectorAll('.leg-card label.field')].map(text);
+
+  it('edits a journey by legs: one leg looks like a plain journey, "Add leg" starts where it arrives, with labels for the mode', () => {
+    const flight = store.activeScenario()!.items.find((i) => i.title === 'Flight Madrid → Chișinău')!;
+    const { form, el, dialog } = openForm({ item: flight });
+    // A single leg: from, to, departure and arrival, no card, no carrier, no stop.
+    expect(el.querySelectorAll('.leg-card.single').length).toBe(1);
+    expect(el.querySelector('.leg-card legend:not(.sr-only)')).toBeNull();
+    expect(labels(el)).toEqual([]);
+    expect([...el.querySelectorAll<HTMLInputElement>('.leg-card app-place-search input')].map((i) => i.value)).toEqual(['Madrid-Barajas Airport', 'Chișinău Airport']);
+    // The fields the legs replace are gone.
+    expect(el.querySelector('select[name="date"], input[name="startTime"], select[name="endDate"], select[name="destinationId"]')).toBeNull();
+    expect(text(el.querySelector('.arrival-destination')!)).toBe('Llega a: Chișinău Cambiar');
+    expect(text(el.querySelector('.add-leg')!)).toBe('Añadir tramo');
+
+    dialog.legs.at(0).patchValue({ to: bucharest, arriveTime: '18:10', leaveAirport: true });
+    addLeg(form);
+    // The new leg leaves from where the previous one arrives, that day.
+    expect(dialog.legs.at(1).getRawValue()).toMatchObject({ from: bucharest, departDate: '2027-05-14' });
+    dialog.legs.at(1).patchValue({ to: kishinev, departTime: '19:20', arriveTime: '20:45', carrier: 'TAROM', number: 'RO 202' });
+    form.detectChanges();
+    expect([...el.querySelectorAll('.leg-card legend')].map(text)).toEqual(['Tramo 1', 'Tramo 2']);
+    expect(labels(el)).toEqual(['Aerolínea', 'Nº de vuelo', 'Aerolínea', 'Nº de vuelo']);
+    expect(text(el.querySelector('.stop-line .stop-summary')!)).toBe('Escala en Bucharest Otopeni · 1 h 10 min');
+    expect(text(el.querySelector('.stop-line strong')!)).toBe('Salgo del aeropuerto');
+    // Each leg's real duration, through its zones: 13:10 in Madrid → 18:10 in Bucharest is 4 hours.
+    expect(text(el.querySelector('.leg-card .duration-note')!)).toBe('Duración real 4 h · GMT+2 → GMT+3');
+
+    // A train has an operator and a train number, and the traveller leaves the station.
+    dialog.form.controls.transportMode.setValue('train');
+    form.detectChanges();
+    expect(labels(el)).toEqual(['Operador', 'Nº de tren', 'Operador', 'Nº de tren']);
+    expect(text(el.querySelector('.stop-line strong')!)).toBe('Salgo de la estación');
+    dialog.form.controls.transportMode.setValue('flight');
+
+    dialog.save();
+    const saved = store.activeScenario()!.items.find((i) => i.id === flight.id)!;
+    expect(saved.segments!.map((s) => [s.from.name, s.to.name, s.departTime, s.arriveTime, !!s.leaveAirport, s.carrier ?? ''])).toEqual([
+      ['Madrid-Barajas Airport', 'Bucharest Otopeni', '13:10', '18:10', true, ''],
+      ['Bucharest Otopeni', 'Chișinău Airport', '19:20', '20:45', false, 'TAROM'],
+    ]);
+    expect(saved).toMatchObject({ date: '2027-05-14', startTime: '13:10', endTime: '20:45', location: kishinev, destinationId: flight.destinationId });
+    form.destroy();
+  });
+
+  it('opens a journey with its legs, and removing one saves a direct journey', () => {
+    const id = withStop(true);
+    const { form, el, dialog } = openForm({ item: store.activeScenario()!.items.find((i) => i.id === id)! });
+    expect(el.querySelectorAll('.leg-card').length).toBe(2);
+    expect(el.querySelectorAll<HTMLInputElement>('.leg-card app-place-search input')[1].value).toBe('Bucharest Otopeni');
+    expect(el.querySelector<HTMLInputElement>('.stop-line input[type="checkbox"]')!.checked).toBe(true);
+    expect(form.componentInstance.isDirty()).toBe(false);
+    // Without the stop: the first leg goes all the way.
+    el.querySelectorAll<HTMLButtonElement>('.remove-leg')[1].click();
+    dialog.legs.at(0).patchValue({ to: kishinev, arriveTime: '20:45' });
+    form.detectChanges();
+    expect(el.querySelector('.stop-line')).toBeNull();
+    dialog.save();
+    expect(store.activeScenario()!.items.find((i) => i.id === id)).toMatchObject({ segments: undefined, location: kishinev, endTime: '20:45' });
+    form.destroy();
+  });
+
+  it('refuses legs without their places and times, or one that leaves before the previous one arrives', () => {
+    const flight = store.activeScenario()!.items.find((i) => i.title === 'Flight Madrid → Chișinău')!;
+    const { form, el, dialog } = openForm({ item: flight });
+    dialog.legs.at(0).patchValue({ to: bucharest, arriveTime: '18:10' });
+    addLeg(form);
+    dialog.save();
+    form.detectChanges();
+    expect(text(el.querySelector('.legs-error')!)).toBe('Cada tramo necesita desde dónde sale y adónde llega, su día y las dos horas.');
+    // The second leg's day, chosen by hand: it leaves at 17:00, before landing at 18:10.
+    el.querySelector<HTMLSelectElement>('select[name="departDate-1"]')!.dispatchEvent(new Event('change'));
+    dialog.legs.at(1).patchValue({ to: kishinev, departTime: '17:00', arriveTime: '20:45' });
+    dialog.save();
+    form.detectChanges();
+    expect(text(el.querySelector('.stop-line .field-error')!)).toBe('Este tramo sale antes de que llegue el anterior.');
+    expect(store.activeScenario()!.items.find((i) => i.id === flight.id)!.segments).toBeUndefined();
+    form.destroy();
+  });
+
+  it('saves a multi-city journey of three legs in one booking, arriving in the destination nearest the last place', () => {
+    const chisinau = { name: 'Chișinău', lat: 47.0105, lng: 28.8638 };
+    const orhei = { name: 'Orheiul Vechi', lat: 47.3017, lng: 28.9786 };
+    const balti = { name: 'Bălți', lat: 47.7617, lng: 27.9289 };
+    const soroca = { name: 'Soroca Fortress', lat: 48.1597, lng: 28.3036 };
+    const { form, el, dialog } = openForm({ type: 'transport', types: ['transport'], date: '2027-05-18', origin: chisinau });
+    (form.componentInstance as unknown as { form: { controls: { title: { setValue(v: string): void } } } }).form.controls.title.setValue('Bus tour of the north');
+    dialog.form.controls.transportMode.setValue('bus');
+    dialog.legs.at(0).patchValue({ to: orhei, departTime: '07:00', arriveTime: '08:00', leaveAirport: true });
+    addLeg(form);
+    dialog.legs.at(1).patchValue({ to: balti, departTime: '12:00', arriveTime: '13:30' });
+    addLeg(form);
+    dialog.legs.at(2).patchValue({ to: soroca, departTime: '15:00', arriveTime: '16:30', carrier: 'Autogara Nord', number: '512' });
+    form.detectChanges();
+    expect(labels(el).slice(0, 2)).toEqual(['Compañía', 'Línea']);
+    expect([...el.querySelectorAll('.stop-line .stop-summary')].map(text)).toEqual(['Escala en Orheiul Vechi · 4 h', 'Escala en Bălți · 1 h 30 min']);
+    expect(text(el.querySelector('.stop-line strong')!)).toBe('Salgo de la estación');
+    expect(text(el.querySelector('.arrival-destination')!)).toBe('Llega a: Soroca Cambiar');
+    expect(el.querySelectorAll('.leg-card').length).toBe(3);
+
+    dialog.save();
+    const journey = store.activeScenario()!.items.find((i) => i.title === 'Bus tour of the north')!;
+    const soroca2 = store.activeScenario()!.destinations.find((d) => d.name === 'Soroca')!;
+    expect(journey).toMatchObject({ transportMode: 'bus', date: '2027-05-18', startTime: '07:00', endTime: '16:30', endDate: undefined, origin: chisinau, location: soroca, destinationId: soroca2.id });
+    expect(journey.segments!.map((s) => [s.from.name, s.to.name, s.departTime, s.arriveTime, !!s.leaveAirport, s.number ?? ''])).toEqual([
+      ['Chișinău', 'Orheiul Vechi', '07:00', '08:00', true, ''],
+      ['Orheiul Vechi', 'Bălți', '12:00', '13:30', false, ''],
+      ['Bălți', 'Soroca Fortress', '15:00', '16:30', false, '512'],
+    ]);
+    form.destroy();
+  });
+
+  it('lets the arrival destination be changed by hand, discreetly', () => {
+    const flight = store.activeScenario()!.items.find((i) => i.title === 'Flight Madrid → Chișinău')!;
+    const { form, el, dialog } = openForm({ item: flight });
+    el.querySelector<HTMLButtonElement>('.arrival-destination .link-button')!.click();
+    form.detectChanges();
+    const select = el.querySelector<HTMLSelectElement>('.arrival-destination select')!;
+    expect(select.options[0].textContent!.trim()).toBe('Automático (Chișinău)');
+    select.value = '';
+    select.dispatchEvent(new Event('change'));
+    expect(form.componentInstance.isDirty()).toBe(true);
+    dialog.save();
+    expect(store.activeScenario()!.items.find((i) => i.id === flight.id)!.destinationId).toBeUndefined();
+    form.destroy();
+  });
 });

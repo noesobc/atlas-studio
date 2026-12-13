@@ -28,7 +28,6 @@
       "bus": "Autobuz",
       "car": "Mașină",
       "ferry": "Feribot",
-      "transfer": "Transfer",
       "other": "Altul"
     },
     "tripStatus": {
@@ -281,20 +280,15 @@
       "mode": "Mijloc de transport",
       "destination": "Destinație",
       "noDestination": "Fără destinație",
-      "origin": "Plecare din",
       "originPlaceholder": "Aeroport, gară sau oraș de plecare…",
       "removeOrigin": "Elimină locul de plecare",
-      "noOrigin": "Fără loc de plecare: plecarea folosește ora locală a destinației.",
       "arrivalDestination": "Destinația de sosire",
-      "arrivalDay": "Ziua sosirii",
       "ends": "Se termină",
       "sameDay": "În aceeași zi",
-      "localTimeHint": "Folosește ora locală a fiecărui loc. Ziua sosirii se calculează după fusurile orare; o poți schimba dacă e nevoie.",
       "arrivalBeforeDeparture": "Sosirea este înaintea plecării.",
       "endBeforeStart": "Ora de sfârșit trebuie să fie după început.",
       "arrivesNextDay": "Sosește a doua zi",
       "endsNextDay": "Se termină a doua zi",
-      "arrivalPlace": "Locul sosirii",
       "mapLocation": "Locația pe hartă",
       "locationPlaceholder": "Caută o adresă sau un loc…",
       "removeLocation": "Elimină locația",
@@ -339,10 +333,6 @@
             "title": "Ex. Feribot Positano → Capri",
             "detail": "Ex. Debarcaderul, ora îmbarcării"
           },
-          "transfer": {
-            "title": "Ex. Transfer la hotel",
-            "detail": "Ex. Telefonul șoferului, punctul de întâlnire"
-          },
           "other": {
             "title": "Ex. Taxi la aeroport",
             "detail": "Ex. Locul de preluare"
@@ -367,7 +357,44 @@
       },
       "conversion": "{{from}} ≈ {{to}} la salvare",
       "category": "Categorie",
-      "concept": "Descriere"
+      "concept": "Descriere",
+      "legs": {
+        "title": "Segmente",
+        "leg": "Segmentul {{n}}",
+        "remove": "Elimină segmentul {{n}}",
+        "add": "Adaugă segment",
+        "from": "De la",
+        "to": "Până la",
+        "stop": "Escală în {{place}} · {{duration}}",
+        "stopNoTime": "Escală în {{place}}",
+        "leaveHint": "Timpul acela rămâne liber pentru planuri și nu se suprapune cu ele.",
+        "gap": "Acest segment pleacă înainte să sosească cel anterior.",
+        "incomplete": "Fiecare segment are nevoie de locul de plecare și de sosire, de zi și de ambele ore.",
+        "carrier": {
+          "flight": "Companie aeriană",
+          "train": "Operator",
+          "bus": "Companie",
+          "ferry": "Companie de navigație",
+          "other": "Companie"
+        },
+        "number": {
+          "flight": "Nr. zbor",
+          "train": "Nr. tren",
+          "bus": "Linie",
+          "ferry": "Număr / referință",
+          "other": "Număr / referință"
+        },
+        "leave": {
+          "flight": "Ies din aeroport",
+          "train": "Ies din gară",
+          "bus": "Ies din autogară",
+          "ferry": "Ies din port",
+          "other": "Ies din gară"
+        },
+        "arrivesIn": "Ajunge în: {{name}}",
+        "change": "Schimbă",
+        "destinationAuto": "Automat ({{name}})"
+      }
     },
     "stayForm": {
       "eyebrow": {
@@ -555,6 +582,15 @@
       "confirmTitle": "Transformi „{{name}}” în cazare?",
       "confirmMessage": "Comparația sa de opțiuni se șterge: opțiunile unui plan nu pot deveni opțiuni ale unei cazări. Poți compara din nou cazări după aceea.",
       "confirm": "Continuă"
+    },
+    "layover": {
+      "summary": "Escală {{duration}} în {{place}}",
+      "via": "prin {{places}}",
+      "leave": {
+        "airport": "ieși din aeroport",
+        "station": "ieși din gară",
+        "port": "ieși din port"
+      }
     }
   },
   "home": {
@@ -785,7 +821,8 @@
       "fullRoute": "Traseul complet",
       "accommodation": "Cazare",
       "departure": "Plecare",
-      "departureAt": "Plecare {{time}}"
+      "departureAt": "Plecare {{time}}",
+      "layover": "Escală · {{start}}–{{end}}"
     },
     "agenda": {
       "modeLabel": "Mod de planificare",
@@ -814,7 +851,17 @@
         "tooLong": "Durează {{duration}} cu această zi de sosire (peste 72 h)",
         "beforeDeparture": "Cu această zi de sosire, ajunge înainte de plecare"
       },
-      "editInRoute": "Editează în Traseu și logistică"
+      "editInRoute": "Editează în Traseu și logistică",
+      "layover": {
+        "title": "Escală în {{place}}",
+        "free": "{{start}}–{{end}} · {{duration}} · {{leave}}",
+        "add": "Adaugă un plan în timpul escalei din {{place}}",
+        "stay": {
+          "airport": "{{start}}–{{end}} · {{duration}} în aeroport",
+          "station": "{{start}}–{{end}} · {{duration}} în gară",
+          "port": "{{start}}–{{end}} · {{duration}} în port"
+        }
+      }
     },
     "route": {
       "title": "Traseu și logistică",

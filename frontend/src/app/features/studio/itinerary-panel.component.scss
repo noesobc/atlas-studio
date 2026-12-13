@@ -686,3 +686,34 @@
     }
   }
 }
+
+// Stops of a journey: their route under the journey, and the stop itself as a
+// context row; a free one ("I leave the airport") offers "+" to add a plan.
+.stops-line {
+  color: var(--muted);
+}
+.tile.layover {
+  background: #eef1f3;
+  color: #5f6b74;
+
+  &.free {
+    background: #e4f4ef;
+    color: var(--teal-700);
+  }
+}
+.event.context .add-during {
+  grid-column: 5;
+  align-self: center;
+  width: 30px;
+  height: 30px;
+  color: var(--teal-700);
+}
+
+@media (max-width: 767.98px) {
+  .event.context .add-during {
+    grid-area: menu;
+    width: 44px;
+    height: 44px;
+    margin: -6px -4px 0 0;
+  }
+}

@@ -4,7 +4,7 @@ import { StayOverlapNoticeComponent } from '../../shared/stay-overlap-notice.com
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { NgTemplateOutlet } from '@angular/common';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, signal } from '@angular/core';
-import { CATEGORY_LABELS, ITEM_TYPE_LABELS, arrivalDayIssue, formatMinutes, budgetLines, compactRange, Destination, formatDate, ID, ItemType, ItineraryItem, itemTimeLabel, itemZoneLabel, LINE_STATUS_LABELS, LineStatus, Place, plural, Stay, stayTotal, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, formatTime, totalNights } from '@atlas/domain';
+import { CATEGORY_LABELS, ITEM_TYPE_LABELS, arrivalDayIssue, formatMinutes, budgetLines, compactRange, Destination, formatDate, ID, ItemType, ItineraryItem, itemTimeLabel, itemZoneLabel, Layover, layoverSummary, leaveStopLabel, stopKind, LINE_STATUS_LABELS, LineStatus, Place, plural, Stay, stayTotal, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, formatTime, totalNights } from '@atlas/domain';
 import { ClickOutsideDirective } from '../../shared/click-outside.directive';
 import { MenuDirective } from '../../shared/menu.directive';
 import { IconComponent } from '../../shared/icon.component';
@@ -92,9 +92,31 @@ export class ItineraryPanelComponent {
   protected stayTitle = (place: string) => t('studio.agenda.stayIn', { place });
   protected zoneLabel = itemZoneLabel;
 
-  /** Journeys and stays: context in the agenda, edited in Route & logistics. */
+  /** "12h layover in Zurich Airport · you leave the airport" under a journey with stops. */
+  protected layoverSummary = layoverSummary;
+
+  /** Journeys, their stops and stays: context in the agenda, edited in Route & logistics. */
   protected isContext(entry: AgendaEntry): boolean {
-    return entry.kind === 'stay' || entry.item.type === 'transport';
+    return entry.kind !== 'item' || entry.item.type === 'transport';
+  }
+
+  /** "08:00–20:00 · 12h · you leave the airport" (a stop that ends another day says so). */
+  protected layoverLine(l: Layover, item: ItineraryItem): string {
+    const end = l.endDate !== l.startDate ? `${formatTime(l.end)} (${formatDate(l.endDate, { weekday: 'short', day: 'numeric' })})` : formatTime(l.end);
+    const times = { start: formatTime(l.start), end, duration: formatMinutes(l.minutes) };
+    return l.free ? t('studio.agenda.layover.free', { ...times, leave: leaveStopLabel(item) }) : t(`studio.agenda.layover.stay.${stopKind(item.transportMode)}`, times);
+  }
+
+  /**
+   * "+" on a free stop: a plan for those hours, at the stop (in the scenario's
+   * destination there when it has one, e.g. a stopover in Zurich).
+   */
+  protected addDuringLayover(entry: Extract<AgendaEntry, { kind: 'layover' }>): void {
+    const { place, startDate, start } = entry.layover;
+    const destination = this.scenario()?.destinations.find((d) => distanceKm(d, place) < 50);
+    void this.planner.editItem({ date: startDate, startTime: start, destinationId: destination?.id, location: place, types: this.agendaTypes }).then((id) => {
+      if (id) this.state.select({ kind: 'item', id });
+    });
   }
 
   /** A row of the template that lists journeys (its context is untyped). */
@@ -104,8 +126,14 @@ export class ItineraryPanelComponent {
 
   /** "Edit in Route & logistics": opens the route tab with the element selected and in view. */
   protected showInRoute(entry: AgendaEntry): void {
-    this.state.showInRoute({ kind: entry.kind, id: entry.id });
-    afterNextRender(() => this.host.nativeElement.querySelector(`[data-route-id="${entry.id}"]`)?.scrollIntoView({ block: 'nearest' }), { injector: this.injector });
+    const target = this.target(entry);
+    this.state.showInRoute(target);
+    afterNextRender(() => this.host.nativeElement.querySelector(`[data-route-id="${target.id}"]`)?.scrollIntoView({ block: 'nearest' }), { injector: this.injector });
+  }
+
+  /** What an agenda row stands for: a stop is part of its journey. */
+  private target(entry: AgendaEntry): NonNullable<Selection> {
+    return entry.kind === 'layover' ? { kind: 'item', id: entry.item.id } : { kind: entry.kind, id: entry.id };
   }
 
   /** A stay or a journey in the route: desktop selects it (map); phones open it for editing. */
@@ -187,12 +215,12 @@ export class ItineraryPanelComponent {
 
   protected isSelected(entry: AgendaEntry): boolean {
     const sel = this.state.selection();
-    return !!sel && sel.id === entry.id;
+    return !!sel && sel.id === this.target(entry).id;
   }
 
   /** Desktop: selects it (details and map). Phones: opens a plan for editing, or a journey or stay in the route. */
   protected selectEntry(entry: AgendaEntry): void {
-    if (!this.mobile()) this.state.select({ kind: entry.kind, id: entry.id });
+    if (!this.mobile()) this.state.select(this.target(entry));
     else if (this.isContext(entry)) this.showInRoute(entry);
     else if (entry.kind === 'item') void this.planner.editItem({ item: entry.item });
   }

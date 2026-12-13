@@ -65,6 +65,9 @@
                         @default { {{ timeLabel(row.item) }}{{ row.item.location && !row.stay ? ' · ' + row.item.location.name : '' }} }
                       }
                     </span>
+                    @if (!row.stay && routeLabel(row.item); as stops) {
+                      <span class="agenda-stops">{{ stops }}</span>
+                    }
                     @if (row.conflict) {
                       <em class="conflict-badge"><app-icon name="warning" /> {{ 'calendar.conflict.badge' | transloco }}</em>
                     }
@@ -190,6 +193,9 @@
             · {{ item.location.name }}
           }
         </span>
+        @if (routeLabel(item); as stops) {
+          <span>{{ stops }}</span>
+        }
       </div>
       @if (selectedStatus(); as status) {
         <span class="badge" [class]="status">{{ statusLabels[status] }}</span>
@@ -285,15 +291,24 @@
                   </div>
                 }
               }
+              @for (band of col.bands; track band.id) {
+                <!-- A stop where the traveller leaves the airport: free time, behind the plans (they can go on top). -->
+                <div class="layover-band" [style.top.px]="band.top" [style.height.px]="band.height" aria-hidden="true">
+                  <span>{{ band.label }}</span>
+                </div>
+              }
               @for (ev of col.events; track ev.item.id) {
+                <!-- A leg or a stop of a journey stands for the whole journey. -->
+                @let target = ev.source ?? ev.item;
                 <div
                   class="calendar-event"
                   [class]="eventClass(ev.item) + (ev.part ? ' part-' + ev.part : '')"
+                  [class.layover-block]="ev.layover"
                   [class.conflict]="ev.conflict"
                   [class.compact]="ev.height < 58"
                   [class.tiny]="ev.height < 40"
-                  [class.selected]="ev.item.id === selectedItemId()"
-                  [class.dragging]="dragPreview()?.id === ev.item.id"
+                  [class.selected]="target.id === selectedItemId()"
+                  [class.dragging]="dragPreview()?.id === target.id"
                   [class.movable]="!ev.part"
                   [style.top.px]="ev.top"
                   [style.height.px]="ev.height"
@@ -302,16 +317,16 @@
                   [style.z-index]="ev.lane + 2"
                   [title]="eventTooltip(ev)"
                   (pointerdown)="startDrag(ev, col.date, $event)"
-                  (click)="openEvent(ev.item, $event)"
-                  (dblclick)="edit(ev.item, $event)"
+                  (click)="openEvent(target, $event)"
+                  (dblclick)="edit(target, $event)"
                   tabindex="0"
-                  (keydown.enter)="edit(ev.item)"
+                  (keydown.enter)="edit(target)"
                   [attr.aria-label]="eventTooltip(ev)"
                 >
                   @if (ev.conflict) {
                     <span class="conflict-badge"><app-icon name="warning" /> {{ 'calendar.conflict.badge' | transloco }}</span>
                   }
-                  <div class="ev-title"><app-icon [name]="icon(ev.item)" /><strong>{{ ev.item.title }}</strong></div>
+                  <div class="ev-title"><app-icon [name]="ev.layover ? 'pin' : icon(ev.item)" /><strong>{{ ev.item.title }}</strong></div>
                   <span>
                     @switch (ev.part) {
                       @case ('departure') { {{ 'calendar.segment.departure' | transloco: { time: (ev.item.startTime | time), date: (ev.item.endDate | day: 'short') } }} }
@@ -357,6 +372,7 @@
                   cdkDrag
                   [cdkDragDisabled]="item.date !== cell.date"
                   [cdkDragData]="item.id"
+                  [title]="routeLabel(item) ? item.title + ' · ' + routeLabel(item) : ''"
                   (click)="selectItem(item, $event)"
                   (dblclick)="edit(item, $event)"
                 >

@@ -116,6 +116,31 @@ describe('calendar page (desktop)', () => {
     expect(marker().classList).not.toContain('usual');
     expect(marker().style.top).toBe(`${axisTop('16:00') + 26}px`);
   });
+  it('draws a journey with stops as one block per leg, a free stop as a band and a stop at the airport as a faint block', async () => {
+    const flight = store.activeScenario()!.items.find((i) => i.title === 'Flight Barcelona → Naples')!;
+    const rome = { name: 'Rome Fiumicino', lat: 41.8003, lng: 12.2389 };
+    const save = (leaveAirport: boolean) =>
+      store.saveItem({
+        ...flight,
+        segments: [
+          { from: flight.origin!, to: rome, departDate: '2029-09-12', departTime: '09:40', arriveDate: '2029-09-12', arriveTime: '11:00', leaveAirport },
+          { from: rome, to: flight.location!, departDate: '2029-09-12', departTime: '15:00', arriveDate: '2029-09-12', arriveTime: '16:00' },
+        ],
+      });
+    save(true);
+    await render();
+    const column = () => el().querySelector('.day-column[data-date="2029-09-12"]')!;
+    const blocks = () => [...column().querySelectorAll('.calendar-event')].filter((e) => e.textContent!.includes('Flight Barcelona → Naples') || e.classList.contains('layover-block'));
+    expect(blocks().length).toBe(2);
+    expect(blocks()[0].getAttribute('title')).toContain('Rome Fiumicino');
+    expect(column().querySelector('.layover-band')!.textContent!.trim()).toBe('Escala en Rome Fiumicino · sales del aeropuerto');
+
+    save(false);
+    await render();
+    expect(column().querySelector('.layover-band')).toBeNull();
+    expect(blocks().length).toBe(3);
+    expect(column().querySelector('.layover-block')!.textContent).toContain('Escala en Rome Fiumicino');
+  });
 });
 
 describe('calendar lanes', () => {

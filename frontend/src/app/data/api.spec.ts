@@ -183,6 +183,25 @@ describe('HTTP repositories', () => {
     await save;
   });
 
+  it('send the legs of a journey with stops, with plain places', async () => {
+    const { http } = configure();
+    const repos = TestBed.inject(API_REPOSITORIES);
+    const madrid = { name: 'Madrid', lat: 40.4, lng: -3.7 };
+    const zurich = { name: 'Zurich', lat: 47.46, lng: 8.56 };
+    const tokyo = { name: 'Tokyo', lat: 35.77, lng: 140.39 };
+    const segments = [
+      { from: { ...madrid, extra: 1 } as typeof madrid, to: zurich, departDate: '2027-05-01', departTime: '05:55', arriveDate: '2027-05-01', arriveTime: '08:00', leaveAirport: true },
+      { from: zurich, to: tokyo, departDate: '2027-05-01', departTime: '20:00', arriveDate: '2027-05-02', arriveTime: '15:45' },
+    ];
+    const flight: ItineraryItem = { id: 'itm_3', type: 'transport', title: 'Madrid → Tokyo', date: '2027-05-01', origin: madrid, location: tokyo, cost: { amount: 640, currency: 'EUR' }, quantity: 1, segments };
+    const save = repos.plans.save('trp_1', 'scn_1', flight);
+    const req = http.expectOne({ method: 'PUT', url: `${API}/trips/trp_1/scenarios/scn_1/plans/itm_3` });
+    const body = JSON.parse(JSON.stringify(req.request.body));
+    expect(body.segments).toEqual([{ ...segments[0], from: madrid }, segments[1]]);
+    req.flush(flight);
+    await save;
+  });
+
   it('confirm the deletion of bookings only when asked, and accept what is already gone', async () => {
     const { http } = configure();
     const repos = TestBed.inject(API_REPOSITORIES);

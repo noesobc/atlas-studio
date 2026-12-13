@@ -28,7 +28,6 @@
       "bus": "Bus",
       "car": "Car",
       "ferry": "Ferry",
-      "transfer": "Transfer",
       "other": "Other"
     },
     "tripStatus": {
@@ -281,20 +280,15 @@
       "mode": "Mode",
       "destination": "Destination",
       "noDestination": "No destination",
-      "origin": "Origin",
       "originPlaceholder": "Departure airport, station or city…",
       "removeOrigin": "Remove origin",
-      "noOrigin": "No origin: the departure uses the destination’s local time.",
       "arrivalDestination": "Arrival destination",
-      "arrivalDay": "Arrival day",
       "ends": "Ends",
       "sameDay": "Same day",
-      "localTimeHint": "Use each place’s local time. The arrival day is worked out from the time zones; change it if you need to.",
       "arrivalBeforeDeparture": "The arrival is before the departure.",
       "endBeforeStart": "The end time must be after the start.",
       "arrivesNextDay": "Arrives the next day",
       "endsNextDay": "Ends the next day",
-      "arrivalPlace": "Arrival place",
       "mapLocation": "Location on the map",
       "locationPlaceholder": "Search for an address or place…",
       "removeLocation": "Remove location",
@@ -339,10 +333,6 @@
             "title": "e.g. Ferry Positano → Capri",
             "detail": "e.g. Pier, boarding time"
           },
-          "transfer": {
-            "title": "e.g. Transfer to the hotel",
-            "detail": "e.g. Driver’s phone, meeting point"
-          },
           "other": {
             "title": "e.g. Taxi to the airport",
             "detail": "e.g. Pick-up point"
@@ -367,7 +357,44 @@
       },
       "conversion": "{{from}} ≈ {{to}} when saved",
       "category": "Category",
-      "concept": "Description"
+      "concept": "Description",
+      "legs": {
+        "title": "Legs",
+        "leg": "Leg {{n}}",
+        "remove": "Remove leg {{n}}",
+        "add": "Add leg",
+        "from": "From",
+        "to": "To",
+        "stop": "Stop in {{place}} · {{duration}}",
+        "stopNoTime": "Stop in {{place}}",
+        "leaveHint": "That time is free for plans and does not clash with them.",
+        "gap": "This leg leaves before the previous one arrives.",
+        "incomplete": "Each leg needs where it leaves from and arrives, its day and both times.",
+        "carrier": {
+          "flight": "Airline",
+          "train": "Operator",
+          "bus": "Company",
+          "ferry": "Shipping line",
+          "other": "Company"
+        },
+        "number": {
+          "flight": "Flight no.",
+          "train": "Train no.",
+          "bus": "Line",
+          "ferry": "Number / reference",
+          "other": "Number / reference"
+        },
+        "leave": {
+          "flight": "I leave the airport",
+          "train": "I leave the station",
+          "bus": "I leave the station",
+          "ferry": "I leave the port",
+          "other": "I leave the station"
+        },
+        "arrivesIn": "Arrives in: {{name}}",
+        "change": "Change",
+        "destinationAuto": "Automatic ({{name}})"
+      }
     },
     "stayForm": {
       "eyebrow": {
@@ -555,6 +582,15 @@
       "confirmTitle": "Convert “{{name}}” into a stay?",
       "confirmMessage": "Its comparison of options is removed: options of a plan cannot become options of a stay. You can compare stays again afterwards.",
       "confirm": "Continue"
+    },
+    "layover": {
+      "summary": "{{duration}} layover in {{place}}",
+      "via": "via {{places}}",
+      "leave": {
+        "airport": "you leave the airport",
+        "station": "you leave the station",
+        "port": "you leave the port"
+      }
     }
   },
   "home": {
@@ -785,7 +821,8 @@
       "fullRoute": "Full route",
       "accommodation": "Accommodation",
       "departure": "Departure",
-      "departureAt": "Departure {{time}}"
+      "departureAt": "Departure {{time}}",
+      "layover": "Stop · {{start}}–{{end}}"
     },
     "agenda": {
       "modeLabel": "Planning mode",
@@ -814,7 +851,17 @@
         "tooLong": "Takes {{duration}} with this arrival day (over 72 h)",
         "beforeDeparture": "Arrives before it leaves with this arrival day"
       },
-      "editInRoute": "Edit in Route & logistics"
+      "editInRoute": "Edit in Route & logistics",
+      "layover": {
+        "title": "Stop in {{place}}",
+        "free": "{{start}}–{{end}} · {{duration}} · {{leave}}",
+        "add": "Add a plan during the stop in {{place}}",
+        "stay": {
+          "airport": "{{start}}–{{end}} · {{duration}} at the airport",
+          "station": "{{start}}–{{end}} · {{duration}} at the station",
+          "port": "{{start}}–{{end}} · {{duration}} at the port"
+        }
+      }
     },
     "route": {
       "title": "Route & logistics",

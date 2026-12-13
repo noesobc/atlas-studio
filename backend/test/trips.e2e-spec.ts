@@ -179,6 +179,64 @@ describe('trips and their resources', () => {
       }
     });
 
+    it('keeps the legs of a journey with stops and refuses invalid ones', async () => {
+      const s = await seedTrip(t);
+      const plans = `${s.scenarioPath}/plans`;
+      const madrid = { name: 'Madrid', lat: 40.4168, lng: -3.7038 };
+      const zurich = { name: 'Zurich', lat: 47.4582, lng: 8.5555 };
+      const tokyo = { name: 'Tokyo', lat: 35.772, lng: 140.3929 };
+      const legs = [
+        { from: madrid, to: zurich, departDate: '2027-05-01', departTime: '05:55', departZone: 'Europe/Madrid', arriveDate: '2027-05-01', arriveTime: '08:00', arriveZone: 'Europe/Zurich', carrier: 'Swiss', number: 'LX 2027', leaveAirport: true },
+        { from: zurich, to: tokyo, departDate: '2027-05-01', departTime: '20:00', departZone: 'Europe/Zurich', arriveDate: '2027-05-02', arriveTime: '15:45', arriveZone: 'Asia/Tokyo' },
+      ];
+      const id = newId('itm');
+      const flight = {
+        id,
+        type: 'transport',
+        title: 'Madrid → Tokyo',
+        date: '2027-05-01',
+        startTime: '05:55',
+        endTime: '15:45',
+        endDate: '2027-05-02',
+        startZone: 'Europe/Madrid',
+        endZone: 'Asia/Tokyo',
+        origin: madrid,
+        location: tokyo,
+        cost: { amount: 640, currency: 'EUR' },
+        quantity: 1,
+        transportMode: 'flight',
+        segments: legs,
+      };
+      const saved = await t.request('PUT', `${plans}/${id}`, { token: s.token, body: flight });
+      assert.equal(saved.status, 200, JSON.stringify(saved.body));
+      assert.deepEqual(saved.body, flight);
+      assert.deepEqual((await t.request('GET', plans, { token: s.token })).body.find((p: { id: string }) => p.id === id).segments, legs);
+
+      // Back to a direct flight: the legs are gone.
+      const { segments: _segments, ...direct } = flight;
+      assert.deepEqual((await t.request('PUT', `${plans}/${id}`, { token: s.token, body: direct })).body, direct);
+
+      const nine = Array.from({ length: 9 }, () => legs[0]);
+      const invalid = [
+        nine,
+        [legs[0]],
+        [{ ...legs[0], departTime: '25:00' }, legs[1]],
+        [{ ...legs[0], arriveZone: 'Mars/Olympus' }, legs[1]],
+        [{ ...legs[0], departDate: '1 May' }, legs[1]],
+        [{ ...legs[0], to: { name: 'Zurich' } }, legs[1]],
+        [{ ...legs[0], leaveAirport: 'yes' }, legs[1]],
+      ];
+      for (const segments of invalid) {
+        const res = await t.request('PUT', `${plans}/${id}`, { token: s.token, body: { ...flight, segments } });
+        assert.equal(res.status, 400, JSON.stringify(segments).slice(0, 120));
+        assert.equal(res.body.code, 'validation');
+      }
+      // "transfer" was retired (a car now): only the current modes are accepted.
+      const retired = await t.request('PUT', `${plans}/${id}`, { token: s.token, body: { ...direct, transportMode: 'transfer' } });
+      assert.equal(retired.status, 400);
+      assert.equal((await t.request('PUT', `${plans}/${id}`, { token: s.token, body: { ...direct, transportMode: 'car' } })).status, 200);
+    });
+
     it('refuses a destination of another scenario and an unknown scenario', async () => {
       const s = await seedTrip(t);
       const res = await t.request('PUT', `${s.scenarioPath}/plans/${newId('itm')}`, { token: s.token, body: planRecord('x', { destinationId: 'dst_elsewhere' }) });

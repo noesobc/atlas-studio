@@ -2,9 +2,32 @@ import { t } from '../../core/i18n/locale';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, Signal, signal } from '@angular/core';
-import { AbstractControl, FormArray, FormBuilder, FormGroup, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { GeoResult } from '../../core/geocoding.service';
-import { addDays, arrivalDayIssue, CATEGORY_LABELS, CATEGORY_ORDER, CurrencyCode, enteredPrice, ExpenseCategory, formatDate, formatMinutes, formatMoney, ID, inferArrivalDate, ISODate, itemCategory, ITEM_TYPE_LABELS, ItemType, ItineraryItem, Place, realMinutes, savedPrice, TRANSPORT_MODE_LABELS, TransportMode, zoneAt, zoneShortName } from '@atlas/domain';
+import {
+  addDays,
+  CATEGORY_LABELS,
+  CATEGORY_ORDER,
+  CurrencyCode,
+  enteredPrice,
+  ExpenseCategory,
+  formatDate,
+  formatMinutes,
+  formatMoney,
+  ID,
+  ISODate,
+  itemCategory,
+  ITEM_TYPE_LABELS,
+  ItemType,
+  ItineraryItem,
+  Place,
+  realMinutes,
+  savedPrice,
+  TRANSPORT_MODE_LABELS,
+  TransportMode,
+  zoneAt,
+  zoneShortName,
+} from '@atlas/domain';
 import { DialogService } from '../../shared/dialog/dialog.service';
 import { DirtyAware } from '../../shared/dialog/close-guard';
 import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.component';
@@ -14,6 +37,8 @@ import { PlaceSearchComponent } from '../../shared/place-search.component';
 import { itemIcon } from '../../shared/ui-helpers';
 import { AtlasStore, BookingInput } from '../../state/atlas.store';
 import { BookingData, BookingDialog } from './booking.dialog';
+import { JourneyLegsComponent } from './journey-legs.component';
+import { arrivalDestination, initialLegs, journeyFields, legGroup, LegGroup, legsCheck, mergedLeg, MULTI_LEG_MODES } from './journey-legs';
 
 export interface ItemFormData {
   item?: ItineraryItem;
@@ -23,6 +48,8 @@ export interface ItemFormData {
   destinationId?: ID;
   /** Where a new journey leaves from (the stop before, on the route). */
   origin?: Place;
+  /** Where a new plan happens (a free stop of a journey: its airport or city). */
+  location?: Place;
   /**
    * The plan types offered, as the tabs: the daily agenda adds activities, food
    * and other plans; the route, journeys only (no tabs). All four by default.
@@ -37,14 +64,15 @@ export interface ItemFormData {
 }
 
 /**
- * Arrival must follow departure in real time: each time is local to its place,
- * so a dated item is compared through its zones (15:45 in San José → 10:30 next
- * day in Zurich is fine). Without a date it falls back to plain clock order.
+ * The end of a plan must follow its start in real time: each time is local to
+ * its place, so a dated plan is compared through its zones. Without a date it
+ * falls back to plain clock order. Journeys check their legs instead (legsCheck).
  */
 type ZonePair = { start?: string; end?: string };
 
 function timeOrder(zones: () => ZonePair) {
   return (group: AbstractControl): ValidationErrors | null => {
+    if (group.get('type')?.value === 'transport') return null;
     const startTime = group.get('startTime')?.value;
     const endTime = group.get('endTime')?.value;
     if (!startTime || !endTime) return null;
@@ -63,7 +91,7 @@ const cents = (n: number) => Math.round(n * 100) / 100;
 
 @Component({
   selector: 'app-item-form-dialog',
-  imports: [TranslocoPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent, DayPipe, MoneyPipe, PluralPipe],
+  imports: [TranslocoPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent, DayPipe, MoneyPipe, PluralPipe, JourneyLegsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './planner-forms.scss',
   template: `
@@ -129,6 +157,30 @@ const cents = (n: number) => Math.round(n * 100) / 100;
           <input formControlName="subtitle" name="subtitle" autocomplete="off" [placeholder]="example().detail | transloco" />
         </label>
 
+        @if (isTransport()) {
+          <!-- A journey is its legs: its day, times and places all come from them. -->
+          <app-journey-legs [legs]="legs" [mode]="values().transportMode" [fallbackZone]="arrivalZone()" [errors]="form.errors" [submitted]="submitted()" />
+          <!-- The destination it arrives in follows the last place; changing it by hand is possible, but out of the way. -->
+          <div class="arrival-destination">
+            @if (editingDestination()) {
+              <label class="field">
+                {{ 'shared.itemForm.arrivalDestination' | transloco }}
+                <select name="arrivalDestination" (change)="setDestination($any($event.target).value)">
+                  <option value="auto" [selected]="destinationOverride() === null">{{ 'shared.itemForm.legs.destinationAuto' | transloco: { name: destinationName(autoDestinationId()) } }}</option>
+                  <option value="" [selected]="destinationOverride() === ''">{{ 'shared.itemForm.noDestination' | transloco }}</option>
+                  @for (d of scenario()?.destinations ?? []; track d.id) {
+                    <option [value]="d.id" [selected]="destinationOverride() === d.id">{{ d.name }}</option>
+                  }
+                </select>
+              </label>
+            } @else {
+              <small>
+                {{ 'shared.itemForm.legs.arrivesIn' | transloco: { name: destinationName(destinationId()) } }}
+                <button type="button" class="link-button" (click)="editingDestination.set(true)">{{ 'shared.itemForm.legs.change' | transloco }}</button>
+              </small>
+            }
+          </div>
+        } @else {
         <div class="form-row three">
           <label class="field">
             {{ 'shared.fields.day' | transloco }}
@@ -139,79 +191,41 @@ const cents = (n: number) => Math.round(n * 100) / 100;
               }
             </select>
           </label>
-          <label class="field">{{ (isTransport() ? 'shared.fields.departure' : 'shared.fields.start') | transloco }}<input type="time" formControlName="startTime" name="startTime" autocomplete="off" /></label>
-          <label class="field" [class.invalid]="showTimeError()">{{ (isTransport() ? 'shared.fields.arrival' : 'shared.fields.end') | transloco }}<input type="time" formControlName="endTime" name="endTime" autocomplete="off" [attr.aria-invalid]="showTimeError()" /></label>
+          <label class="field">{{ 'shared.fields.start' | transloco }}<input type="time" formControlName="startTime" name="startTime" autocomplete="off" /></label>
+          <label class="field" [class.invalid]="showTimeError()">{{ 'shared.fields.end' | transloco }}<input type="time" formControlName="endTime" name="endTime" autocomplete="off" [attr.aria-invalid]="showTimeError()" /></label>
         </div>
-        }
-        @if (isTransport() && !general) {
-          <div class="form-row">
-            <div class="field">
-              {{ 'shared.itemForm.origin' | transloco }}
-              <app-place-search
-                [label]="'shared.itemForm.origin' | transloco"
-                [value]="origin()?.name ?? null"
-                [clearLabel]="'shared.itemForm.removeOrigin' | transloco"
-                [placeholder]="'shared.itemForm.originPlaceholder' | transloco"
-                (picked)="pickOrigin($event)"
-                (cleared)="setOrigin(null)"
-              />
-              @if (!origin()) {
-                <small>{{ 'shared.itemForm.noOrigin' | transloco }}</small>
-              }
-            </div>
-            <label class="field">
-              {{ 'shared.itemForm.arrivalDestination' | transloco }}
-              <select formControlName="destinationId" name="destinationId">
-                <option value="">{{ 'shared.itemForm.noDestination' | transloco }}</option>
-                @for (d of scenario()?.destinations ?? []; track d.id) {
-                  <option [value]="d.id">{{ d.name }}</option>
-                }
-              </select>
-            </label>
-          </div>
-        }
-        @if (showArrivalDay()) {
+        @if (showEndDay()) {
           <label class="field arrival-day">
-            {{ (isTransport() ? 'shared.itemForm.arrivalDay' : 'shared.itemForm.ends') | transloco }}
+            {{ 'shared.itemForm.ends' | transloco }}
             <select formControlName="endDate" name="endDate">
               <option value="">{{ 'shared.itemForm.sameDay' | transloco }}</option>
-              @for (o of arrivalOptions(); track o.value) {
+              @for (o of endOptions(); track o.value) {
                 <option [value]="o.value">{{ o.label }}</option>
               }
             </select>
-            <small>{{ 'shared.itemForm.localTimeHint' | transloco }}</small>
           </label>
         }
         @if (duration(); as d) {
           <p class="duration-note"><app-icon name="clock" /> {{ d }}</p>
         }
-        <!-- Arriving before leaving is the time error below; a journey over 72 hours is the only other issue. -->
-        @if (!form.errors?.['timeOrder'] && arrivalIssue(); as m) {
-          <p class="notice arrival-mismatch" role="status">
-            <app-icon name="warning" />
-            <span>{{ 'shared.arrivalCheck.tooLong' | transloco: { chosen: (m.chosen | day: 'medium'), duration: m.duration } }}</span>
-            <button type="button" class="link-button" (click)="useSuggestedArrival()">{{ 'shared.arrivalCheck.use' | transloco: { date: (m.suggested | day: 'medium') } }}</button>
-          </p>
-        }
         @if (showTimeError()) {
           <p class="field-error inline-error">
-            {{ (isTransport() ? 'shared.itemForm.arrivalBeforeDeparture' : 'shared.itemForm.endBeforeStart') | transloco }}
+            {{ 'shared.itemForm.endBeforeStart' | transloco }}
             @if (values().date) {
-              <button type="button" class="link-button" (click)="arriveNextDay()">{{ (isTransport() ? 'shared.itemForm.arrivesNextDay' : 'shared.itemForm.endsNextDay') | transloco }}</button>
+              <button type="button" class="link-button" (click)="endNextDay()">{{ 'shared.itemForm.endsNextDay' | transloco }}</button>
             }
           </p>
         }
 
-        @if (!general) {
         <div class="field">
-          {{ (isTransport() ? 'shared.itemForm.arrivalPlace' : 'shared.itemForm.mapLocation') | transloco }}
+          {{ 'shared.itemForm.mapLocation' | transloco }}
           <app-place-search
-            [label]="(isTransport() ? 'shared.itemForm.arrivalPlace' : 'shared.itemForm.mapLocation') | transloco"
+            [label]="'shared.itemForm.mapLocation' | transloco"
             [value]="location()?.name ?? null"
             [clearLabel]="'shared.itemForm.removeLocation' | transloco"
             [placeholder]="'shared.itemForm.locationPlaceholder' | transloco"
             (picked)="pickPlace($event)"
-            (cleared)="setLocation(null)"
+            (cleared)="location.set(null)"
           />
           @if (location(); as l) {
             <small class="coords">{{ l.lat.toFixed(4) }}, {{ l.lng.toFixed(4) }}</small>
@@ -219,6 +233,7 @@ const cents = (n: number) => Math.round(n * 100) / 100;
             <small>{{ 'shared.itemForm.noLocation' | transloco }}</small>
           }
         </div>
+        }
         }
 
         <div class="form-row three">
@@ -344,7 +359,7 @@ export class ItemFormDialog implements DirtyAware {
   protected readonly formId = dialogFormId('plan');
   /** Used by DialogService to confirm before discarding unsaved input. */
   isDirty(): boolean {
-    return this.form.dirty || this.bookingForm.dirty || this.location() !== (this.data.item?.location ?? null) || this.origin() !== (this.data.item?.origin ?? this.data.origin ?? null);
+    return this.form.dirty || this.bookingForm.dirty || this.location() !== this.initialLocation || this.destinationOverride() !== this.initialOverride;
   }
 
   protected readonly store = inject(AtlasStore);
@@ -367,13 +382,11 @@ export class ItemFormDialog implements DirtyAware {
   protected readonly currencies = this.store.currencyOptions;
 
   private readonly trip = this.store.currentTrip()!;
-  protected readonly location = signal<Place | null>(this.data.item?.location ?? null);
-  protected readonly origin = signal<Place | null>(this.data.item?.origin ?? this.data.origin ?? null);
+  /** Where a plan that is not a journey happens (a journey's places are in its legs). */
+  private readonly initialLocation = this.data.item?.location ?? this.data.location ?? null;
+  protected readonly location = signal<Place | null>(this.initialLocation);
   /** The user tried to save: every error shows, not only those of fields already left. */
   protected readonly submitted = signal(false);
-  /** The user picked the arrival day by hand: stop inferring it. */
-  private endDateManual = ((i) => !!i?.endDate && !!i.date && !!i.startTime && !!i.endTime && inferArrivalDate(i.date, i.startTime, i.endTime, i.startZone, i.endZone) !== i.endDate)(this.data.item);
-  private inferring = false;
 
   protected readonly form = this.fb.nonNullable.group(
     {
@@ -387,6 +400,10 @@ export class ItemFormDialog implements DirtyAware {
       endTime: [this.general ? '' : (this.data.item?.endTime ?? '')],
       endDate: [this.data.item?.endDate ?? ''],
       destinationId: [this.data.item?.destinationId ?? this.data.destinationId ?? ''],
+      // A journey: its legs (one for a plain journey).
+      legs: this.fb.array<LegGroup>(
+        initialLegs(this.data.item ?? { date: this.data.date, startTime: this.data.startTime, origin: this.data.origin, location: this.data.location }).map((l) => legGroup(this.fb, l)),
+      ),
       // A converted plan shows the price as it was entered, to correct it.
       amount: [this.data.item ? enteredPrice(this.data.item.cost, this.data.item.costOriginal).amount : 0, [Validators.min(0)]],
       currency: [(this.data.item ? enteredPrice(this.data.item.cost, this.data.item.costOriginal).currency : this.trip.currency) as CurrencyCode],
@@ -396,8 +413,9 @@ export class ItemFormDialog implements DirtyAware {
       category: [(this.data.item ? itemCategory(this.data.item) : 'other') as ExpenseCategory],
       notes: [this.data.item?.notes ?? ''],
     },
-    { validators: timeOrder((): ZonePair => this.zones?.() ?? {}) },
+    { validators: [timeOrder((): ZonePair => this.zones?.() ?? {}), legsCheck((): string | undefined => this.arrivalZone?.())] },
   );
+  protected readonly legs = this.form.controls.legs;
 
   /** "Already booked?" on a new plan: the booking and its payments, saved with it. */
   protected readonly bookingForm = this.fb.nonNullable.group({
@@ -419,16 +437,47 @@ export class ItemFormDialog implements DirtyAware {
     return { title: `${base}.title`, detail: `${base}.detail` };
   });
 
-  /** IANA zones of departure and arrival, derived from the places like the store does. */
+  // ------------------------------------------------------------------ a journey's destination
+
+  /**
+   * The destination a journey arrives in, deduced from its last leg: the one
+   * within 50 km of where it lands, else the destination of the arrival day.
+   */
+  protected readonly autoDestinationId: Signal<ID | undefined> = computed(() => {
+    const last = this.values().legs.at(-1);
+    const fallback = this.data.item?.destinationId ?? this.data.destinationId;
+    return arrivalDestination(this.scenario()?.destinations ?? [], this.store.days(), last?.to ?? null, last?.arriveDate || last?.departDate || '', fallback);
+  });
+  /** Chosen by hand: null follows the deduction, '' is "no destination". */
+  protected readonly destinationOverride = signal<string | null>(null);
+  /** A saved journey whose destination is not the deduced one keeps it, as chosen. */
+  private readonly initialOverride: string | null = ((item) =>
+    item?.type === 'transport' && item.destinationId && item.destinationId !== this.autoDestinationId() ? item.destinationId : null)(this.data.item);
+  protected readonly editingDestination = signal(this.initialOverride !== null);
+  protected readonly destinationId: Signal<string> = computed((): string => this.destinationOverride() ?? this.autoDestinationId() ?? '');
+
+  /** Where the last leg lands when it has no place: in its destination's zone. */
+  protected readonly arrivalZone: Signal<string | undefined> = computed((): string | undefined => this.scenario()?.destinations.find((d) => d.id === this.destinationId())?.timeZone);
+
+  protected destinationName(id: string | undefined): string {
+    return this.scenario()?.destinations.find((d) => d.id === id)?.name ?? t('shared.itemForm.noDestination');
+  }
+
+  protected setDestination(value: string): void {
+    this.destinationOverride.set(value === 'auto' ? null : value);
+  }
+
+  // ------------------------------------------------------------------ plans that are not journeys
+
+  /** IANA zone of a plan, from its place or destination, like the store does. */
   protected readonly zones: Signal<ZonePair> = computed((): ZonePair => {
     const v = this.values();
     const destination = this.scenario()?.destinations.find((d) => d.id === v.destinationId);
-    const end = zoneAt(this.location() ?? destination) ?? destination?.timeZone;
-    const start = v.type === 'transport' && this.origin() ? zoneAt(this.origin()) : end;
-    return { start, end };
+    const zone = zoneAt(this.location() ?? destination) ?? destination?.timeZone;
+    return { start: zone, end: zone };
   });
 
-  /** "Actual duration 11h 55m · GMT-6 → CEST" once the times are complete. */
+  /** "Actual duration 2h 30m" once the times are complete. */
   protected readonly duration = computed(() => {
     const v = this.values();
     if (!v.date || !v.startTime || !v.endTime) return '';
@@ -439,9 +488,27 @@ export class ItemFormDialog implements DirtyAware {
     if (!start || !end) return label;
     const from = zoneShortName(start, v.date, v.startTime);
     const to = zoneShortName(end, v.endDate || v.date, v.endTime);
-    // Different zones with the same offset (Madrid → Rome) add nothing.
     return from === to ? label : `${label} · ${from} → ${to}`;
   });
+
+  protected readonly isTransport = computed(() => this.values().type === 'transport');
+  /** A plan offers an end day only once it already spans days. */
+  protected readonly showEndDay = computed(() => !!this.values().date && !!this.values().endDate);
+  protected readonly endOptions = computed(() => {
+    const v = this.values();
+    if (!v.date) return [];
+    const days = Math.max(3, v.endDate ? Math.round((Date.parse(v.endDate) - Date.parse(v.date)) / 86_400_000) : 0);
+    return Array.from({ length: days }, (_, i) => i + 1).map((n) => {
+      const value = addDays(v.date, n);
+      return { value, label: `+${n} · ${formatDate(value, { weekday: 'short', day: 'numeric', month: 'short' })}` };
+    });
+  });
+
+  protected endNextDay(): void {
+    const date = this.form.controls.date.value;
+    if (date) this.form.controls.endDate.setValue(addDays(date, 1));
+  }
+
   private readonly totalAmount = computed(() => {
     const v = this.values();
     return cents((Number(v.amount) || 0) * (Number(v.quantity) || 1));
@@ -487,6 +554,7 @@ export class ItemFormDialog implements DirtyAware {
   }
 
   constructor() {
+    this.destinationOverride.set(this.initialOverride);
     this.form.valueChanges.subscribe(() => this.values.set(this.form.getRawValue()));
     this.bookingForm.valueChanges.subscribe(() => this.bookingValues.set(this.bookingForm.getRawValue()));
     // The confirmed amount follows price × quantity until the user changes it.
@@ -494,17 +562,43 @@ export class ItemFormDialog implements DirtyAware {
       if (!this.bookingForm.controls.amount.dirty) this.bookingForm.controls.amount.setValue(this.totalAmount());
     });
     this.bookingForm.controls.amount.setValue(this.totalAmount());
-    // An arrival day only makes sense after the departure day.
+    // An end day only makes sense after the start day.
     this.form.controls.date.valueChanges.subscribe((date) => {
       const end = this.form.controls.endDate.value;
       if (end && (!date || end <= date)) this.form.controls.endDate.setValue('');
     });
-    this.form.controls.endDate.valueChanges.subscribe(() => {
-      if (!this.inferring) this.endDateManual = true;
+    // Becoming a journey, or no longer one, keeps the day, times and places.
+    let type = this.form.controls.type.value;
+    this.form.controls.type.valueChanges.subscribe((next) => {
+      if (next === type) return;
+      if (next === 'transport') this.toLegs();
+      else if (type === 'transport') this.fromLegs();
+      type = next;
     });
-    for (const c of ['date', 'startTime', 'endTime', 'destinationId', 'type'] as const) {
-      this.form.controls[c].valueChanges.subscribe(() => queueMicrotask(() => this.inferArrival()));
-    }
+    // A taxi or a car is a single leg: several legs join into one.
+    this.form.controls.transportMode.valueChanges.subscribe((mode) => {
+      if (MULTI_LEG_MODES.includes(mode) || this.legs.length < 2) return;
+      const merged = mergedLeg(this.legs.getRawValue());
+      this.legs.clear();
+      this.legs.push(legGroup(this.fb, merged));
+      this.legs.markAsDirty();
+    });
+  }
+
+  /** The plan's day, times and place as the ends of the journey. */
+  private toLegs(): void {
+    const v = this.form.getRawValue();
+    const first = this.legs.at(0);
+    const last = this.legs.at(this.legs.length - 1);
+    first.patchValue({ departDate: v.date, departTime: v.startTime });
+    last.patchValue({ arriveDate: v.endDate || v.date, arriveTime: v.endTime, to: last.controls.to.value ?? this.location() });
+  }
+
+  /** A journey's ends as a plan's day, times, place and destination. */
+  private fromLegs(): void {
+    const j = journeyFields(this.legs.getRawValue());
+    this.form.patchValue({ date: j.date ?? '', startTime: j.startTime ?? '', endTime: j.endTime ?? '', endDate: j.endDate ?? '', destinationId: this.destinationId() });
+    if (j.location) this.location.set(j.location);
   }
 
   /** Errors show once the field was left, or after trying to save; never just for opening the form. */
@@ -512,78 +606,9 @@ export class ItemFormDialog implements DirtyAware {
     return control.invalid && (control.touched || this.submitted());
   }
 
-  /** The end (or arrival) time is the one that is wrong: its error waits until that field is left. */
+  /** The end time is the one that is wrong: its error waits until that field is left. */
   protected showTimeError(): boolean {
     return !!this.form.errors?.['timeOrder'] && (this.form.controls.endTime.touched || this.submitted());
-  }
-
-  /** Sets the arrival day from the zones (15:45 GMT-6 → 10:30 CEST lands the next day) unless the user chose one. */
-  private inferArrival(): void {
-    const v = this.form.getRawValue();
-    if (!this.endDateManual && v.type === 'transport' && v.date && v.startTime && v.endTime) {
-      const { start, end } = this.zones();
-      const arrival = inferArrivalDate(v.date, v.startTime, v.endTime, start, end);
-      this.inferring = true;
-      this.form.controls.endDate.setValue(arrival > v.date ? arrival : '');
-      this.inferring = false;
-    }
-    // Zones may have changed without a form event.
-    this.form.updateValueAndValidity();
-  }
-
-  /**
-   * An arrival day that makes the journey longer than 72 hours. Any later day
-   * with a plausible duration is fine: a long-haul flight with a layover
-   * arrives a day after the first guess (see arrivalDayIssue).
-   */
-  protected readonly arrivalIssue = computed(() => {
-    const v = this.values();
-    if (v.type !== 'transport' || !v.date || !v.startTime || !v.endTime) return null;
-    const { start, end } = this.zones();
-    const issue = arrivalDayIssue({ type: 'transport', date: v.date, endDate: v.endDate || undefined, startTime: v.startTime, endTime: v.endTime, startZone: start, endZone: end });
-    return issue?.reason === 'tooLong' ? { ...issue, chosen: v.endDate || v.date, duration: formatMinutes(issue.minutes) } : null;
-  });
-
-  protected useSuggestedArrival(): void {
-    const m = this.arrivalIssue();
-    const date = this.form.controls.date.value;
-    if (!m || !date) return;
-    this.endDateManual = false;
-    this.inferring = true;
-    this.form.controls.endDate.setValue(m.suggested > date ? m.suggested : '');
-    this.inferring = false;
-    this.form.controls.endDate.markAsDirty();
-  }
-
-  protected setOrigin(place: Place | null): void {
-    this.origin.set(place);
-    this.inferArrival();
-  }
-
-  protected setLocation(place: Place | null): void {
-    this.location.set(place);
-    this.inferArrival();
-  }
-
-  protected pickOrigin(r: GeoResult): void {
-    this.setOrigin({ name: r.name, lat: r.lat, lng: r.lng });
-  }
-
-  protected readonly isTransport = computed(() => this.values().type === 'transport');
-  /** Transport always offers an arrival day; other plans only once they already span days. */
-  protected readonly showArrivalDay = computed(() => !!this.values().date && (this.isTransport() || !!this.values().endDate));
-  protected readonly arrivalOptions = computed(() => {
-    const date = this.values().date;
-    if (!date) return [];
-    return [1, 2, 3].map((n) => {
-      const value = addDays(date, n);
-      return { value, label: `+${n} · ${formatDate(value, { weekday: 'short', day: 'numeric', month: 'short' })}` };
-    });
-  });
-
-  protected arriveNextDay(): void {
-    const date = this.form.controls.date.value;
-    if (date) this.form.controls.endDate.setValue(addDays(date, 1));
   }
 
   protected iconFor(type: ItemType) {
@@ -591,7 +616,7 @@ export class ItemFormDialog implements DirtyAware {
   }
 
   protected pickPlace(r: GeoResult): void {
-    this.setLocation({ name: r.name, lat: r.lat, lng: r.lng });
+    this.location.set({ name: r.name, lat: r.lat, lng: r.lng });
     if (!this.form.controls.title.value) this.form.controls.title.setValue(r.name);
   }
 
@@ -628,12 +653,27 @@ export class ItemFormDialog implements DirtyAware {
     if (booked) this.bookingForm.markAllAsTouched();
     if (this.form.invalid || (booked && (this.bookingForm.invalid || this.paymentsExceed()))) {
       // Leave the user on the first field to fix.
-      queueMicrotask(() => this.host.nativeElement.querySelector<HTMLElement>('input.ng-invalid, select.ng-invalid')?.focus());
+      queueMicrotask(() => this.host.nativeElement.querySelector<HTMLElement>('input.ng-invalid, select.ng-invalid, [aria-invalid="true"], .legs-error')?.focus());
       return;
     }
     const v = this.form.getRawValue();
+    // A journey's day, times and places are its legs' (and its legs, when there are several).
+    const when =
+      v.type === 'transport' && !this.general
+        ? { ...journeyFields(v.legs), destinationId: this.destinationId() || undefined }
+        : {
+            date: v.date || undefined,
+            startTime: v.startTime || undefined,
+            endTime: v.endTime || undefined,
+            endDate: v.date && v.endDate && v.endDate > v.date ? v.endDate : undefined,
+            destinationId: v.destinationId || undefined,
+            location: this.location() ?? undefined,
+            origin: undefined,
+            // Always set, so a journey that becomes a plan loses its legs.
+            segments: undefined,
+          };
     // A general expense keeps the category picked here; a plan given a day counts in its type.
-    const category = this.general ? v.category : v.date ? undefined : this.data.item?.category;
+    const category = this.general ? v.category : when.date ? undefined : this.data.item?.category;
     const id = this.store.saveItem(
       {
         id: this.data.item?.id,
@@ -641,13 +681,7 @@ export class ItemFormDialog implements DirtyAware {
         transportMode: v.type === 'transport' ? v.transportMode : undefined,
         title: v.title.trim(),
         subtitle: v.subtitle.trim() || undefined,
-        date: v.date || undefined,
-        startTime: v.startTime || undefined,
-        endTime: v.endTime || undefined,
-        endDate: v.date && v.endDate && v.endDate > v.date ? v.endDate : undefined,
-        destinationId: v.destinationId || undefined,
-        location: this.location() ?? undefined,
-        origin: v.type === 'transport' ? (this.origin() ?? undefined) : undefined,
+        ...when,
         // The price as entered; the store converts it to the trip's currency and keeps this as the original.
         cost: { amount: Number(v.amount) || 0, currency: v.currency },
         costOriginal: undefined,

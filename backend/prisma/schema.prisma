@@ -232,7 +232,11 @@ model ItineraryItem {
   /// stay | transport | activity | food | other (CHECK in the migration).
   category          String?            @db.VarChar(12)
   transportMode     String?            @db.VarChar(12)
-  subtitle          String?            @db.VarChar(200)
+  /// Legs of a journey with stops (TransportSegment[] of @atlas/domain,
+  /// 2 to 8, validated by the API). Null for a direct journey; the plan's
+  /// own times and places always match the first and last legs.
+  segments          Json?
+  subtitle         String?            @db.VarChar(200)
   notes             String?            @db.VarChar(2000)
   alternativeGroups AlternativeGroup[]
   reservations      Reservation[]

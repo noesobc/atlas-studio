@@ -3,7 +3,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { CdkScrollable } from '@angular/cdk/scrolling';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
-import { addDays, addMonths, budgetLines, conflictMessage, diffDays, endsOnLaterDay, formatDate, formatHour, formatTime, ID, isBetween, ISODate, itemTimeLabel, itemZoneLabel, ItineraryItem, LINE_STATUS_LABELS, minutesToTime, monthLabel, rangeLabel, sentenceDayLabel, shortDayLabel, startOfMonth, startOfWeek, Stay, StayEvent, stayEventAsItem, stayEvents, timeToMinutes, today, tripCountries } from '@atlas/domain';
+import { addDays, addMonths, budgetLines, conflictMessage, diffDays, endsOnLaterDay, formatDate, formatHour, formatTime, hasStops, ID, isBetween, ISODate, itemTimeLabel, itemZoneLabel, ItineraryItem, layovers, leaveStopLabel, legItems, LINE_STATUS_LABELS, minutesToTime, routeLabel, monthLabel, rangeLabel, sentenceDayLabel, shortDayLabel, startOfMonth, startOfWeek, Stay, StayEvent, stayEventAsItem, stayEvents, timeToMinutes, today, tripCountries } from '@atlas/domain';
 import { ToastService } from '../../core/toast.service';
 import { MapMarker, TripMapComponent } from '../../map/trip-map.component';
 import { IconComponent } from '../../shared/icon.component';
@@ -170,8 +170,13 @@ export class CalendarPage {
     if (item.origin && item.location) parts.push(`${item.origin.name} → ${item.location.name}`);
     else if (item.location) parts.push(item.location.name);
     if (ev.part) parts.push(t('calendar.spansDays'));
+    // A leg or a stop: the whole way of its journey, with its stops.
+    if (ev.source) parts.push(routeLabel(ev.source));
     return parts.join(' · ');
   }
+
+  /** "Madrid → Frankfurt → Tokyo · 2h layover in Frankfurt" (month view and phone agenda). */
+  protected readonly routeLabel = routeLabel;
 
   protected readonly todayInTrip = computed(() => {
     const t = this.trip()!;
@@ -233,14 +238,66 @@ export class CalendarPage {
     return new Map(budgetLines(trip, scenario, this.store.rates()).map((l) => [l.targetId, l.status]));
   });
 
+  /**
+   * What the time grid draws for each plan: itself, or for a journey with stops
+   * one block per leg plus each stop spent at the airport (faint, but busy).
+   * Their ids are the journey's with a suffix; `source` leads back to it.
+   */
+  private readonly gridItems = computed(() => {
+    const pieces = new Map<ID, { source: ItineraryItem; layover?: boolean }>();
+    const items = (this.store.activeScenario()?.items ?? []).flatMap((item): ItineraryItem[] => {
+      if (!hasStops(item)) return [item];
+      const legs = legItems(item).map((leg, k) => ({ ...leg, id: `${item.id}~leg${k}`, origin: item.segments[k].from, location: item.segments[k].to }));
+      const stops = layovers(item)
+        .filter((l) => !l.free)
+        .map((l): ItineraryItem => ({
+          ...item,
+          id: `${item.id}~stop${l.index}`,
+          title: t('studio.agenda.layover.title', { place: l.place.name }),
+          date: l.startDate,
+          startTime: l.start,
+          endDate: l.endDate > l.startDate ? l.endDate : undefined,
+          endTime: l.end,
+          startZone: l.zone,
+          endZone: l.zone,
+          origin: undefined,
+          location: l.place,
+        }));
+      for (const leg of legs) pieces.set(leg.id, { source: item });
+      for (const stop of stops) pieces.set(stop.id, { source: item, layover: true });
+      return [...legs, ...stops];
+    });
+    return { items, pieces };
+  });
+
+  /** A free stop ("I leave the airport") on a day: a faint band behind the plans, taking no lane. */
+  private bands(date: ISODate, min: number, max: number) {
+    return (this.store.activeScenario()?.items ?? []).filter(hasStops).flatMap((item) =>
+      layovers(item)
+        .filter((l) => l.free && l.startDate <= date && l.endDate >= date)
+        .map((l) => {
+          const start = l.startDate === date ? timeToMinutes(l.start) : min * 60;
+          const end = l.endDate === date ? timeToMinutes(l.end) : max * 60;
+          return {
+            id: `${item.id}~stop${l.index}`,
+            top: ((start - min * 60) / 60) * HOUR_PX,
+            height: Math.max(0, ((end - start) / 60) * HOUR_PX),
+            label: `${t('studio.agenda.layover.title', { place: l.place.name })} · ${leaveStopLabel(item)}`,
+          };
+        }),
+    );
+  }
+
   protected readonly columns = computed(() => {
+    const { items: gridItems, pieces } = this.gridItems();
     const scenario = this.store.activeScenario()!;
     const trip = this.trip()!;
     const { min, max } = this.hourRange();
     const days = this.store.days();
+    const conflictIds = this.conflictIds();
     return this.visibleDates().map((date) => {
       // Items that start here, plus overnight journeys still under way or arriving here.
-      const items = scenario.items.filter((i) => i.date === date || (endsOnLaterDay(i) && i.date! < date && i.endDate! >= date));
+      const items = gridItems.filter((i) => i.date === date || (endsOnLaterDay(i) && i.date! < date && i.endDate! >= date));
       const segments = new Map<ID, DaySegment>();
       for (const i of items) {
         if (!endsOnLaterDay(i) || !i.startTime) continue;
@@ -255,7 +312,11 @@ export class CalendarPage {
         inTrip: isBetween(date, trip.startDate, trip.endDate),
         dayNumber: diffDays(trip.startDate, date) + 1,
         destination: day?.destinationName,
-        events: layoutDay(items, min, HOUR_PX, this.conflictIds(), segments),
+        events: layoutDay(items, min, HOUR_PX, conflictIds, segments).map((ev) => {
+          const piece = pieces.get(ev.item.id);
+          return piece ? { ...ev, ...piece, conflict: !piece.layover && conflictIds.has(piece.source.id) } : ev;
+        }),
+        bands: this.bands(date, min, max),
         // Check-in and check-out: a marker at their time, over the plans, never a block of the grid.
         markers: stayEvents(scenario, date).map((event) => ({
           event,
@@ -570,7 +631,10 @@ export class CalendarPage {
   /** Day, 3 days and week: where the plan being dragged would land. */
   protected readonly dragPreview = signal<DragPreview | null>(null);
   private drag: {
+    /** The block pressed: a plan, or a leg or stop of a journey. */
     item: ItineraryItem;
+    /** What moves: the plan, or the whole journey. */
+    source: ItineraryItem;
     fromDate: ISODate;
     x: number;
     y: number;
@@ -597,7 +661,7 @@ export class CalendarPage {
     if (!scroller) return;
     const start = timeToMinutes(ev.item.startTime);
     const end = ev.item.endTime ? timeToMinutes(ev.item.endTime) : start + 60;
-    this.drag = { item: ev.item, fromDate: date, x: event.clientX, y: event.clientY, scroller, scrollTop: scroller.scrollTop, start, duration: Math.max(0, end - start), height: ev.height, started: false };
+    this.drag = { item: ev.item, source: ev.source ?? ev.item, fromDate: date, x: event.clientX, y: event.clientY, scroller, scrollTop: scroller.scrollTop, start, duration: Math.max(0, end - start), height: ev.height, started: false };
     window.addEventListener('pointermove', this.onDragMove);
     window.addEventListener('pointerup', this.onDragEnd);
     window.addEventListener('pointercancel', this.onDragCancel);
@@ -629,7 +693,7 @@ export class CalendarPage {
     const trip = this.trip()!;
     const times = `${formatTime(minutesToTime(start))} – ${formatTime(minutesToTime(start + drag.duration))}`;
     this.dragPreview.set({
-      id: drag.item.id,
+      id: drag.source.id,
       date,
       start,
       top: ((start - min * 60) / 60) * HOUR_PX,
@@ -649,10 +713,19 @@ export class CalendarPage {
     const time = minutesToTime(drop.start);
     if (drop.date === drag.fromDate && time === drag.item.startTime) return;
     if (!this.canDropOn(drop.date)) return;
-    this.store.moveItem(drag.item.id, drop.date, time);
-    this.selectedItemId.set(drag.item.id);
+    // A leg or a stop moves its whole journey by the same time, from its first departure.
+    const target = drag.source === drag.item ? { date: drop.date, time } : this.shiftedStart(drag.source, diffDays(drag.fromDate, drop.date) * 24 * 60 + drop.start - drag.start);
+    this.store.moveItem(drag.source.id, target.date, target.time);
+    this.selectedItemId.set(drag.source.id);
     this.selectedDate.set(drop.date);
   };
+
+  /** A plan's start moved by some minutes (wall clock), as a day and a time. */
+  private shiftedStart(item: ItineraryItem, minutes: number): { date: ISODate; time: string } {
+    const total = timeToMinutes(item.startTime!) + minutes;
+    const days = Math.floor(total / (24 * 60));
+    return { date: addDays(item.date!, days), time: minutesToTime(total - days * 24 * 60) };
+  }
 
   private readonly onDragCancel = (): void => this.stopDrag();
 

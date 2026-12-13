@@ -122,7 +122,7 @@ function scenarioBody(s: ScenarioRecord) {
 }
 
 function planBody(p: ItineraryItem) {
-  const { id, type, title, date, startTime, endTime, endDate, startZone, endZone, destinationId, quantity, category, transportMode, subtitle, notes } = p;
+  const { id, type, title, date, startTime, endTime, endDate, startZone, endZone, destinationId, quantity, category, transportMode, segments, subtitle, notes } = p;
   return {
     id,
     type,
@@ -141,6 +141,7 @@ function planBody(p: ItineraryItem) {
     quantity,
     category,
     transportMode,
+    segments: segments?.map((leg) => ({ ...leg, from: place(leg.from)!, to: place(leg.to)! })),
     subtitle,
     notes,
   };

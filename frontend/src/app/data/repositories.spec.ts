@@ -94,6 +94,16 @@ describe('IndexedDB repositories', () => {
     expect(await expenses.list(trip.id)).toEqual([]);
   });
 
+  it('read a journey saved with the retired "transfer" mode as a car', async () => {
+    const trip: Trip = { ...sample(), scenarios: [{ ...sample().scenarios[0], items: [] }], payments: [] };
+    for (const op of tripChanges(null, trip)) await send(op);
+    const plans = new IndexedDbPlansRepository();
+    const scenarioId = trip.scenarios[0].id;
+    const taxi = { ...plan('taxi', 'Taxi to the hotel'), type: 'transport', transportMode: 'transfer' } as unknown as ItineraryItem;
+    await plans.save(trip.id, scenarioId, taxi);
+    expect((await plans.list(trip.id, scenarioId)).map((p) => p.transportMode)).toEqual(['car']);
+  });
+
   it('refuse writes into a trip that does not exist', async () => {
     await expect(new IndexedDbPlansRepository().save('missing', 'scn', plan('x'))).rejects.toBeInstanceOf(TripNotFoundError);
     const scenario = { id: 'scn', name: 'x' } as ScenarioRecord;

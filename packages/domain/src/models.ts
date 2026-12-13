@@ -55,7 +55,7 @@ export type ItemType = 'transport' | 'activity' | 'food' | 'other';
 /** A stay's price is per night (and room), or for the whole stay (per room). */
 export type StayPriceMode = 'night' | 'total';
 
-export type TransportMode = 'flight' | 'train' | 'bus' | 'car' | 'ferry' | 'transfer' | 'other';
+export type TransportMode = 'flight' | 'train' | 'bus' | 'car' | 'ferry' | 'other';
 
 export type TripStatus = 'planning' | 'confirmed' | 'finished';
 
@@ -174,9 +174,42 @@ export interface ItineraryItem {
    */
   category?: ExpenseCategory;
   transportMode?: TransportMode;
+  /**
+   * The legs of a journey with stops (a flight with a layover), in order; only
+   * set when there are two or more. The journey's own origin, place, dates,
+   * times and zones are those of its first departure and last arrival (see
+   * withSegments). Without it the journey is a single leg.
+   */
+  segments?: TransportSegment[];
   /** Short descriptor, e.g. "VY 6502 · BCN → NAP". */
   subtitle?: string;
   notes?: string;
+}
+
+/** Maximum legs of one journey (seven stops). */
+export const MAX_SEGMENTS = 8;
+
+/** One leg of a journey with stops: from one place to the next, each time local to its place. */
+export interface TransportSegment {
+  from: Place;
+  to: Place;
+  departDate: ISODate;
+  departTime: TimeOfDay;
+  /** IANA zone of the departure (from `from` when not set). */
+  departZone?: string;
+  arriveDate: ISODate;
+  arriveTime: TimeOfDay;
+  /** IANA zone of the arrival (from `to` when not set). */
+  arriveZone?: string;
+  /** Airline or company, and flight or train number: optional, per leg. */
+  carrier?: string;
+  number?: string;
+  /**
+   * "I leave the airport" during the stop this leg arrives at: that layover is
+   * free time (other plans can go there and nothing clashes with it). It has no
+   * effect on the last leg.
+   */
+  leaveAirport?: boolean;
 }
 
 /** Calendar day derived from the trip dates and the scenario's stays. */
@@ -256,7 +289,16 @@ export const CATEGORY_LABELS = translatedLabels<ExpenseCategory>('shared.categor
 
 /** Allowed values of each enumeration, for validation (e.g. in the API). */
 export const ITEM_TYPES: readonly ItemType[] = ['transport', 'activity', 'food', 'other'];
-export const TRANSPORT_MODES: readonly TransportMode[] = ['flight', 'train', 'bus', 'car', 'ferry', 'transfer', 'other'];
+export const TRANSPORT_MODES: readonly TransportMode[] = ['flight', 'train', 'bus', 'car', 'ferry', 'other'];
+
+/**
+ * A plan saved with a mode that no longer exists: "transfer" (a taxi or a
+ * private driver) is now a car. Applied where old local data is read; the
+ * database was migrated (`*_transfer_to_car`).
+ */
+export function withCurrentMode<T extends { transportMode?: string }>(item: T): T {
+  return item.transportMode === 'transfer' ? { ...item, transportMode: 'car' } : item;
+}
 export const TRIP_STATUSES: readonly TripStatus[] = ['planning', 'confirmed', 'finished'];
 export const ALTERNATIVE_KINDS: readonly AlternativeKind[] = ['transport', 'stay', 'activity'];
 export const RESERVATION_TARGET_TYPES: readonly ReservationTargetType[] = ['item', 'stay'];
