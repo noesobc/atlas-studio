@@ -9,6 +9,7 @@ import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.componen
 import { IconComponent } from '../../shared/icon.component';
 import { AtlasStore } from '../../state/atlas.store';
 import { PluralPipe } from '../../shared/pipes';
+import { formContext } from './form-context';
 
 export interface ScenarioFormData {
   /** Rename mode when present. */
@@ -24,7 +25,7 @@ export interface ScenarioFormData {
   styleUrl: './planner-forms.scss',
   template: `
     <app-modal
-      [eyebrow]="(data.scenario ? 'shared.scenarioForm.eyebrow.rename' : 'shared.scenarioForm.eyebrow.new') | transloco"
+      [eyebrow]="data.scenario ? ('shared.scenarioForm.eyebrow.rename' | transloco) : trip.name"
       [heading]="data.scenario ? data.scenario.name : ('shared.scenarioForm.heading' | transloco)"
       [subtitle]="data.scenario ? '' : ('shared.scenarioForm.subtitle' | transloco)"
     >
@@ -32,7 +33,7 @@ export interface ScenarioFormData {
         @if (!data.scenario) {
           <div class="option-grid">
             <button type="button" [class.active]="source() === ''" (click)="source.set('')">
-              <strong>{{ 'shared.scenarioForm.blank' | transloco }}</strong><small>{{ 'shared.scenarioForm.blankHint' | transloco }}</small>
+              <strong>{{ 'shared.scenarioForm.blank' | transloco }}</strong>
             </button>
             @for (s of trip.scenarios; track s.id) {
               <button type="button" [class.active]="source() === s.id" (click)="pickSource(s)">

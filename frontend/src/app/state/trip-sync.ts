@@ -25,11 +25,16 @@ function shallowChanged<T extends object>(a: T, b: T): boolean {
   return false;
 }
 
-/** Whether everything a booking points at (scenario, plan or stay, option) was already stored. */
+/** Whether everything a booking points at (scenario, plan, stay or rental, option) was already stored. */
 function storedTarget(before: Trip | null, r: Reservation): boolean {
   const scenario = before?.scenarios.find((s) => s.id === r.scenarioId);
   if (!scenario) return false;
-  const target = r.targetType === 'item' ? scenario.items.some((i) => i.id === r.targetId) : scenario.stays.some((s) => s.id === r.targetId);
+  const target =
+    r.targetType === 'item'
+      ? scenario.items.some((i) => i.id === r.targetId)
+      : r.targetType === 'rental'
+        ? (scenario.rentals ?? []).some((x) => x.id === r.targetId)
+        : scenario.stays.some((s) => s.id === r.targetId);
   const option = !r.alternativeId || scenario.alternativeGroups.some((g) => g.alternatives.some((a) => a.id === r.alternativeId));
   return target && option;
 }
@@ -83,7 +88,7 @@ export function tripChanges(before: Trip | null, after: Trip | null, stored?: ID
     const scenarioId = scenario.id;
     const oldItems = new Map((old?.items ?? []).map((i) => [i.id, i]));
     const fullRecord = scenarioRecord(scenario);
-    const waiting = scenario.alternativeGroups.filter((g) => g.kind !== 'stay' && !oldItems.has(g.targetId));
+    const waiting = scenario.alternativeGroups.filter((g) => g.kind !== 'stay' && g.kind !== 'rental' && !oldItems.has(g.targetId));
     const firstRecord = waiting.length ? { ...fullRecord, alternativeGroups: scenario.alternativeGroups.filter((g) => !waiting.includes(g)) } : fullRecord;
     if (!old || shallowChanged(scenarioRecord(old), firstRecord)) ops.push({ type: 'saveScenario', tripId, scenario: firstRecord });
     for (const plan of scenario.items) {

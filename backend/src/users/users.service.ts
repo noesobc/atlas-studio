@@ -95,7 +95,7 @@ export class UsersService {
   }
 }
 
-/** Which of `codes` price anything of the user: a trip, plan or stay (as saved or as entered), option, booking or payment. */
+/** Which of `codes` price anything of the user: a trip, plan, stay or rental (as saved or as entered), option, booking or payment. */
 async function currenciesInUse(tx: Prisma.TransactionClient, userId: string, codes: CurrencyCode[]): Promise<CurrencyCode[]> {
   if (!codes.length) return [];
   const mine = { trip: { ownerId: userId } };
@@ -106,6 +106,8 @@ async function currenciesInUse(tx: Prisma.TransactionClient, userId: string, cod
     // Prices entered in another currency (kept to convert them again) keep that currency in use too.
     () => tx.itineraryItem.findMany({ where: { scenario: mine, costOriginalCurrency: { in: codes } }, select: { costOriginalCurrency: true } }).then((r) => r.map((x) => x.costOriginalCurrency!)),
     () => tx.stay.findMany({ where: { scenario: mine, nightlyRateOriginalCurrency: { in: codes } }, select: { nightlyRateOriginalCurrency: true } }).then((r) => r.map((x) => x.nightlyRateOriginalCurrency!)),
+    () => tx.rental.findMany({ where: { scenario: mine, priceCurrency: { in: codes } }, select: { priceCurrency: true } }).then((r) => r.map((x) => x.priceCurrency)),
+    () => tx.rental.findMany({ where: { scenario: mine, priceOriginalCurrency: { in: codes } }, select: { priceOriginalCurrency: true } }).then((r) => r.map((x) => x.priceOriginalCurrency!)),
     () => tx.alternative.findMany({ where: { group: { scenario: mine }, priceCurrency: { in: codes } }, select: { priceCurrency: true } }).then((r) => r.map((x) => x.priceCurrency)),
     () => tx.reservation.findMany({ where: { ...mine, currency: { in: codes } }, select: { currency: true } }).then((r) => r.map((x) => x.currency)),
     () => tx.payment.findMany({ where: { ...mine, currency: { in: codes } }, select: { currency: true } }).then((r) => r.map((x) => x.currency)),

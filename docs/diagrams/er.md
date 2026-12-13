@@ -18,19 +18,23 @@ erDiagram
 
   Scenario ||--o{ Destination : "contains"
   Scenario ||--o{ Stay : "contains"
+  Scenario ||--o{ Rental : "contains"
   Scenario ||--o{ ItineraryItem : "contains"
   Scenario ||--o{ AlternativeGroup : "contains"
   AlternativeGroup ||--|{ Alternative : "offers"
 
   Destination ||..o{ Stay : "hosts"
+  Destination |o..o{ Rental : "picked up in"
   Destination |o..o{ ItineraryItem : "takes place in"
   ItineraryItem |o..o{ AlternativeGroup : "decided in"
   Stay |o..o{ AlternativeGroup : "decided in"
+  Rental |o..o{ AlternativeGroup : "decided in"
   AlternativeGroup }o..o| Alternative : "chosen option"
 
   Scenario ||..o{ Reservation : "refers to"
   ItineraryItem |o..o{ Reservation : "books"
   Stay |o..o{ Reservation : "books"
+  Rental |o..o{ Reservation : "books"
   Alternative |o..o{ Reservation : "booked option"
   Reservation ||..o{ Payment : "paid with"
 
@@ -118,6 +122,29 @@ erDiagram
     float locationLng "GeoPoint, nullable"
     varchar notes "nullable"
   }
+  Rental {
+    varchar id PK
+    varchar scenarioId FK
+    int position
+    varchar destinationId FK "nullable"
+    varchar name "the car"
+    varchar provider "nullable"
+    varchar pickupName "Place: pickup*, nullable"
+    date pickupDate
+    char pickupTime "HH:mm, nullable"
+    varchar pickupZone "IANA, nullable"
+    varchar dropoffName "Place: dropoff*, nullable (same place)"
+    date dropoffDate "CHECK: not before pickupDate"
+    char dropoffTime "HH:mm, nullable"
+    varchar dropoffZone "IANA, nullable"
+    varchar priceMode "day | total, default day (CHECK)"
+    decimal priceAmount "Money, trip currency"
+    varchar priceCurrency "Money, trip currency"
+    decimal priceOriginalAmount "OriginalPrice, nullable"
+    varchar priceOriginalCurrency "OriginalPrice, nullable"
+    decimal priceExchangeRate "OriginalPrice, nullable"
+    varchar notes "nullable"
+  }
   ItineraryItem {
     varchar id PK
     varchar scenarioId FK
@@ -149,10 +176,11 @@ erDiagram
     varchar id PK
     varchar scenarioId FK
     int position
-    varchar kind "transport | stay | activity"
+    varchar kind "transport | stay | rental | activity"
     varchar title
-    varchar itineraryItemId FK "CHECK: exactly one of the two"
-    varchar stayId FK "CHECK: exactly one of the two"
+    varchar itineraryItemId FK "CHECK: exactly one of the three, matching kind"
+    varchar stayId FK "CHECK: exactly one of the three, matching kind"
+    varchar rentalId FK "CHECK: exactly one of the three, matching kind"
     varchar selectedAlternativeId FK "nullable"
     bit decided
   }
@@ -177,8 +205,9 @@ erDiagram
     varchar id PK
     varchar tripId FK
     varchar scenarioId FK
-    varchar itineraryItemId FK "CHECK: exactly one of the two"
-    varchar stayId FK "CHECK: exactly one of the two"
+    varchar itineraryItemId FK "CHECK: exactly one of the three"
+    varchar stayId FK "CHECK: exactly one of the three"
+    varchar rentalId FK "CHECK: exactly one of the three"
     varchar alternativeId FK "nullable"
     varchar provider
     varchar confirmationCode "nullable"
@@ -210,10 +239,10 @@ erDiagram
 ## Decisions
 
 - **Reservation and Payment hang from Trip.**
-  - They point at a scenario and at a plan or stay, and nothing inside the scenario points back at them. That is why duplicating a scenario never duplicates bookings or payments.
-  - In the domain, the target is `targetType` + `targetId`. In the database it is two foreign keys (`itineraryItemId` and `stayId`) with a CHECK that requires exactly one of them. `AlternativeGroup` works the same way.
+  - They point at a scenario and at a plan, stay or car rental, and nothing inside the scenario points back at them. That is why duplicating a scenario never duplicates bookings or payments.
+  - In the domain, the target is `targetType` + `targetId`. In the database it is three foreign keys (`itineraryItemId`, `stayId` and `rentalId`) with a CHECK that requires exactly one of them (`num_nonnulls(...) = 1`). `AlternativeGroup` works the same way, and a second CHECK ties its `kind` to the column used: transport and activity → `itineraryItemId`, stay → `stayId`, rental → `rentalId`. The migration `*_rentals` recreated both CHECKs by hand.
   - `Payment` only stores `reservationId`, as in the domain, and reaches the scenario and the plan through its booking.
-- **Why some references do not cascade.** Only composition cascades. A reference such as `Reservation` → `Scenario`, `Stay` or `ItineraryItem` is `NO ACTION`, so removing a plan, a stay or a scenario never deletes a booking as a side effect. The API deletes the dependent rows first, in one transaction, as the app already does with "… and booking record". Deleting a trip or an account removes everything at once: PostgreSQL checks `NO ACTION` at the end of the statement, after the cascades have removed the bookings too.
+- **Why some references do not cascade.** Only composition cascades. A reference such as `Reservation` → `Scenario`, `Stay`, `Rental` or `ItineraryItem` is `NO ACTION`, so removing a plan, a stay, a rental or a scenario never deletes a booking as a side effect. The API deletes the dependent rows first, in one transaction, as the app already does with "… and booking record". Deleting a trip or an account removes everything at once: PostgreSQL checks `NO ACTION` at the end of the statement, after the cascades have removed the bookings too.
 - **Pointers to a child.** `selectedAlternativeId` is a foreign key that allows nulls only so a comparison can be inserted before its options.
   - `Trip.activeScenarioId` and `primaryScenarioId` have no foreign key: the app saves a trip before a new scenario it points at, and falls back to the first scenario if the pointer is missing. Deleting a scenario through the API moves them to the first remaining one.
   - `currentTripId` and `sourceScenarioId` have no foreign key either: if the trip or the original scenario is deleted, the value simply stops being used.
@@ -234,5 +263,6 @@ erDiagram
   - Enumerations (status, kinds) are short strings validated by the API, as in `@atlas/domain`. Currencies are ISO 4217 codes in `varchar(3)` or `char(3)`.
   - Emails are stored in lower case, so their unique index works even though PostgreSQL compares case-sensitively.
 - **The order** of the domain's lists (route, plans, options, tasks) is stored in `position`.
-- **`Expense` is not stored.** It is the budget line (`BudgetLine`) computed from plans, stays and bookings.
+- **`Rental` is a table of its own** (a car rental: pick-up and drop-off, price per day or in total), not a plan: it has two ends, is charged in 24-hour blocks (`rentalDays` in `@atlas/domain`), and its pick-up and drop-off are markers like a stay's check-in, never conflicts. CHECKs require `priceMode` in (`day`, `total`), each place complete or empty, the three original-price columns together, and `dropoffDate >= pickupDate`. A removed stop only unlinks its rentals (`destinationId` becomes null).
+- **`Expense` is not stored.** It is the budget line (`BudgetLine`) computed from plans, stays, rentals and bookings.
 - **`Task` is a table too.** `Trip.tasks` (the checklist on Home) is trip data and would be lost without one.

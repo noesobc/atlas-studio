@@ -10,6 +10,7 @@ import {
   destinationColumns,
   groupColumns,
   planColumns,
+  rentalColumns,
   scenarioInclude,
   stayColumns,
   toDomainScenario,
@@ -17,7 +18,7 @@ import {
   toScenarioDto,
 } from './mappers';
 
-/** Scenarios (ScenarioRecord: route, stays and comparisons, without the plans). */
+/** Scenarios (ScenarioRecord: route, stays, rentals and comparisons, without the plans). */
 @Injectable()
 export class ScenariosService {
   constructor(private readonly prisma: PrismaService) {}
@@ -30,23 +31,29 @@ export class ScenariosService {
 
   /**
    * Creates (appended) or replaces a scenario; its plans are kept. Rules:
-   * - a stay or option that a booking points at can only disappear with
+   * - a stay, rental or option that a booking points at can only disappear with
    *   removeBookings=true, which deletes those booking records and their payments;
-   * - the chosen option of a booked plan or stay cannot change;
-   * - plans of a removed destination lose their destination (as in the app).
+   * - the chosen option of a booked plan, stay or rental cannot change;
+   * - plans and rentals of a removed destination lose their destination (as in the app).
    */
   async save(userId: string, tripId: string, scenarioId: string, dto: ScenarioDto, removeBookings?: boolean): Promise<ScenarioDto> {
     if (dto.id !== scenarioId) throw apiError(HttpStatus.BAD_REQUEST, 'validation', 'The scenario id in the body must match the URL.');
     const alternatives = dto.alternativeGroups.flatMap((g) => g.alternatives);
     assertUnique(dto.destinations.map((d) => d.id), 'destination');
     assertUnique(dto.stays.map((s) => s.id), 'stay');
+    assertUnique(dto.rentals.map((r) => r.id), 'rental');
     assertUnique(dto.alternativeGroups.map((g) => g.id), 'comparison');
     assertUnique(alternatives.map((a) => a.id), 'option');
 
     const destinationIds = new Set(dto.destinations.map((d) => d.id));
     const stayIds = new Set(dto.stays.map((s) => s.id));
+    const rentalIds = new Set(dto.rentals.map((r) => r.id));
     for (const stay of dto.stays) {
       if (!destinationIds.has(stay.destinationId)) throw missingReference(`Stay ${stay.id}: destination ${stay.destinationId} is not in the scenario.`);
+    }
+    for (const rental of dto.rentals) {
+      if (rental.destinationId && !destinationIds.has(rental.destinationId)) throw missingReference(`Rental ${rental.id}: destination ${rental.destinationId} is not in the scenario.`);
+      if (rental.dropoffDate < rental.pickupDate) throw apiError(HttpStatus.BAD_REQUEST, 'validation', `Rental ${rental.id}: the drop-off cannot be before the pick-up.`);
     }
     for (const group of dto.alternativeGroups) {
       if (!group.alternatives.some((a) => a.id === group.selectedAlternativeId)) {
@@ -63,19 +70,22 @@ export class ScenariosService {
       const elsewhere = { scenarioId: { not: scenarioId } };
       assertIdsFree(await tx.destination.findMany({ where: { id: { in: [...destinationIds] }, ...elsewhere }, select: { id: true } }), 'destination');
       assertIdsFree(await tx.stay.findMany({ where: { id: { in: [...stayIds] }, ...elsewhere }, select: { id: true } }), 'stay');
+      assertIdsFree(await tx.rental.findMany({ where: { id: { in: [...rentalIds] }, ...elsewhere }, select: { id: true } }), 'rental');
       assertIdsFree(await tx.alternativeGroup.findMany({ where: { id: { in: dto.alternativeGroups.map((g) => g.id) }, ...elsewhere }, select: { id: true } }), 'comparison');
       assertIdsFree(await tx.alternative.findMany({ where: { id: { in: alternatives.map((a) => a.id) }, group: elsewhere }, select: { id: true } }), 'option');
 
-      // Comparisons decide a stay of this payload or a plan already saved in this scenario.
+      // Comparisons decide a stay or rental of this payload, or a plan already saved in this scenario.
       const planIds = new Set((await tx.itineraryItem.findMany({ where: { scenarioId }, select: { id: true } })).map((p) => p.id));
       for (const group of dto.alternativeGroups) {
-        const found = group.kind === 'stay' ? stayIds.has(group.targetId) : planIds.has(group.targetId);
-        if (!found) throw missingReference(`Comparison ${group.id}: ${group.kind === 'stay' ? 'stay' : 'plan'} ${group.targetId} is not in the scenario (save the plan first).`);
+        const found = group.kind === 'stay' ? stayIds.has(group.targetId) : group.kind === 'rental' ? rentalIds.has(group.targetId) : planIds.has(group.targetId);
+        const what = group.kind === 'stay' || group.kind === 'rental' ? group.kind : 'plan';
+        if (!found) throw missingReference(`Comparison ${group.id}: ${what} ${group.targetId} is not in the scenario (save the plan first).`);
       }
 
       const removed = {
         destinations: existing?.destinations.filter((d) => !destinationIds.has(d.id)).map((d) => d.id) ?? [],
         stays: existing?.stays.filter((s) => !stayIds.has(s.id)).map((s) => s.id) ?? [],
+        rentals: existing?.rentals.filter((r) => !rentalIds.has(r.id)).map((r) => r.id) ?? [],
         groups: existing?.alternativeGroups.filter((g) => !dto.alternativeGroups.some((x) => x.id === g.id)).map((g) => g.id) ?? [],
         alternatives:
           existing?.alternativeGroups
@@ -84,13 +94,15 @@ export class ScenariosService {
             .map((a) => a.id) ?? [],
       };
 
-      // Bookings this change would leave without their stay or option.
+      // Bookings this change would leave without their stay, rental or option.
       const bookings = await tx.reservation.findMany({ where: { scenarioId } });
-      const orphaned = bookings.filter((r) => (r.stayId && removed.stays.includes(r.stayId)) || (r.alternativeId && removed.alternatives.includes(r.alternativeId)));
+      const orphaned = bookings.filter(
+        (r) => (r.stayId && removed.stays.includes(r.stayId)) || (r.rentalId && removed.rentals.includes(r.rentalId)) || (r.alternativeId && removed.alternatives.includes(r.alternativeId)),
+      );
       confirmBookingRemoval(orphaned.length, removeBookings, 'This change to the scenario');
 
-      // A booked plan or stay keeps its chosen option.
-      const booked = new Set(bookings.filter((r) => !orphaned.includes(r)).map((r) => (r.itineraryItemId ?? r.stayId)!));
+      // A booked plan, stay or rental keeps its chosen option.
+      const booked = new Set(bookings.filter((r) => !orphaned.includes(r)).map((r) => (r.itineraryItemId ?? r.stayId ?? r.rentalId)!));
       for (const group of dto.alternativeGroups) {
         const before = existing?.alternativeGroups.find((g) => g.id === group.id);
         if (before && before.selectedAlternativeId !== group.selectedAlternativeId && booked.has(group.targetId)) {
@@ -109,7 +121,9 @@ export class ScenariosService {
       await tx.alternative.deleteMany({ where: { id: { in: removed.alternatives } } });
       await tx.alternativeGroup.deleteMany({ where: { id: { in: removed.groups } } });
       await tx.stay.deleteMany({ where: { id: { in: removed.stays } } });
+      await tx.rental.deleteMany({ where: { id: { in: removed.rentals } } });
       await tx.itineraryItem.updateMany({ where: { scenarioId, destinationId: { in: removed.destinations } }, data: { destinationId: null } });
+      await tx.rental.updateMany({ where: { scenarioId, destinationId: { in: removed.destinations } }, data: { destinationId: null } });
       await tx.destination.deleteMany({ where: { id: { in: removed.destinations } } });
 
       await this.writeRoute(tx, scenarioId, dto);
@@ -119,7 +133,7 @@ export class ScenariosService {
   }
 
   /**
-   * Deletes a scenario with its route, stays, plans and comparisons. A trip keeps
+   * Deletes a scenario with its route, stays, rentals, plans and comparisons. A trip keeps
    * at least one scenario, and bookings of the scenario need removeBookings=true.
    */
   async delete(userId: string, tripId: string, scenarioId: string, removeBookings?: boolean): Promise<void> {
@@ -148,6 +162,7 @@ export class ScenariosService {
       await tx.alternative.deleteMany({ where: { group: { scenarioId } } });
       await tx.alternativeGroup.deleteMany({ where: { scenarioId } });
       await tx.stay.deleteMany({ where: { scenarioId } });
+      await tx.rental.deleteMany({ where: { scenarioId } });
       await tx.itineraryItem.deleteMany({ where: { scenarioId } });
       await tx.destination.deleteMany({ where: { scenarioId } });
       await tx.scenario.delete({ where: { id: scenarioId } });
@@ -156,7 +171,7 @@ export class ScenariosService {
 
   /**
    * Copies a scenario with new ids (duplicateScenario from @atlas/domain): route,
-   * stays, plans and comparisons. Bookings and payments are never copied.
+   * stays, rentals, plans and comparisons. Bookings and payments are never copied.
    */
   async duplicate(userId: string, tripId: string, scenarioId: string, name: string): Promise<ScenarioWithPlansDto> {
     await ownedTrip(this.prisma, userId, tripId);
@@ -183,8 +198,8 @@ export class ScenariosService {
     return { ...toScenarioDto(created), items: createdPlans.map(toPlanDto) };
   }
 
-  /** Upserts the destinations and stays, in order. */
-  private async writeRoute(tx: Prisma.TransactionClient, scenarioId: string, dto: Pick<ScenarioDto, 'destinations' | 'stays'>): Promise<void> {
+  /** Upserts the destinations, stays and rentals, in order. */
+  private async writeRoute(tx: Prisma.TransactionClient, scenarioId: string, dto: Pick<ScenarioDto, 'destinations' | 'stays' | 'rentals'>): Promise<void> {
     for (const [i, destination] of dto.destinations.entries()) {
       const data = destinationColumns(destination, i);
       await tx.destination.upsert({ where: { id: destination.id }, create: { id: destination.id, scenarioId, ...data }, update: data });
@@ -192,6 +207,10 @@ export class ScenariosService {
     for (const [i, stay] of dto.stays.entries()) {
       const data = stayColumns(stay, i);
       await tx.stay.upsert({ where: { id: stay.id }, create: { id: stay.id, scenarioId, ...data }, update: data });
+    }
+    for (const [i, rental] of (dto.rentals ?? []).entries()) {
+      const data = rentalColumns(rental, i);
+      await tx.rental.upsert({ where: { id: rental.id }, create: { id: rental.id, scenarioId, ...data }, update: data });
     }
   }
 

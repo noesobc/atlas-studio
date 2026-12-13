@@ -55,6 +55,9 @@ export type ItemType = 'transport' | 'activity' | 'food' | 'other';
 /** A stay's price is per night (and room), or for the whole stay (per room). */
 export type StayPriceMode = 'night' | 'total';
 
+/** A rental's price is per day (24-hour blocks from the pick-up) or for the whole rental. */
+export type RentalPriceMode = 'day' | 'total';
+
 export type TransportMode = 'flight' | 'train' | 'bus' | 'car' | 'ferry' | 'other';
 
 export type TripStatus = 'planning' | 'confirmed' | 'finished';
@@ -100,6 +103,8 @@ export interface Scenario {
   sourceScenarioId?: ID;
   destinations: Destination[];
   stays: Stay[];
+  /** Rental cars (and the like): picked up and dropped off, priced per day or in total. */
+  rentals: Rental[];
   items: ItineraryItem[];
   alternativeGroups: AlternativeGroup[];
   createdAt: string;
@@ -139,6 +144,42 @@ export interface Stay {
   nightlyRateOriginal?: OriginalPrice;
   address?: string;
   location?: GeoPoint;
+  notes?: string;
+}
+
+/**
+ * A rental car: picked up at a place and time, dropped off at another (or the
+ * same) place. Pick-up and drop-off are markers like a stay's check-in and
+ * check-out: they never clash with plans. It belongs to the destination where
+ * it is picked up.
+ */
+export interface Rental {
+  id: ID;
+  /** The destination it is picked up in (none when it starts elsewhere). */
+  destinationId?: ID;
+  /** What is rented, e.g. "Compact car" or "Fiat 500". */
+  name: string;
+  /** Rental company. */
+  provider?: string;
+  /** Where it is picked up; unset while not known. */
+  pickup?: Place;
+  pickupDate: ISODate;
+  /** Unset means "usual" (see DEFAULT_PICKUP). */
+  pickupTime?: TimeOfDay;
+  /** IANA zone of the pick-up (from its place or destination). */
+  pickupZone?: string;
+  /** Where it is dropped off; unset means the pick-up place. */
+  dropoff?: Place;
+  dropoffDate: ISODate;
+  /** Unset means "usual" (see DEFAULT_DROPOFF). */
+  dropoffTime?: TimeOfDay;
+  dropoffZone?: string;
+  /** Per day (the default) or for the whole rental. See rentalTotal. */
+  priceMode?: RentalPriceMode;
+  /** Price in the trip's currency: per day or in total (priceMode). */
+  price: Money;
+  /** The price as entered, when it was in another currency. */
+  priceOriginal?: OriginalPrice;
   notes?: string;
 }
 
@@ -221,13 +262,13 @@ export interface Day {
   stayId?: ID;
 }
 
-export type AlternativeKind = 'transport' | 'stay' | 'activity';
+export type AlternativeKind = 'transport' | 'stay' | 'activity' | 'rental';
 
 export interface AlternativeGroup {
   id: ID;
   kind: AlternativeKind;
   title: string;
-  /** Item (transport) or stay this group decides. */
+  /** Item (transport, activity), stay or rental this group decides. */
   targetId: ID;
   selectedAlternativeId: ID;
   alternatives: Alternative[];
@@ -240,7 +281,7 @@ export interface Alternative {
   title: string;
   provider: string;
   details: string;
-  /** Unit price (per person for transport, per night for stays). */
+  /** Unit price (per person for transport, per night for stays, per day for rentals). */
   price: Money;
   startTime?: TimeOfDay;
   endTime?: TimeOfDay;
@@ -250,7 +291,7 @@ export interface Alternative {
   location?: GeoPoint;
 }
 
-export type ReservationTargetType = 'item' | 'stay';
+export type ReservationTargetType = 'item' | 'stay' | 'rental';
 
 export interface Reservation {
   id: ID;
@@ -300,9 +341,10 @@ export function withCurrentMode<T extends { transportMode?: string }>(item: T): 
   return item.transportMode === 'transfer' ? { ...item, transportMode: 'car' } : item;
 }
 export const TRIP_STATUSES: readonly TripStatus[] = ['planning', 'confirmed', 'finished'];
-export const ALTERNATIVE_KINDS: readonly AlternativeKind[] = ['transport', 'stay', 'activity'];
-export const RESERVATION_TARGET_TYPES: readonly ReservationTargetType[] = ['item', 'stay'];
+export const ALTERNATIVE_KINDS: readonly AlternativeKind[] = ['transport', 'stay', 'activity', 'rental'];
+export const RESERVATION_TARGET_TYPES: readonly ReservationTargetType[] = ['item', 'stay', 'rental'];
 export const STAY_PRICE_MODES: readonly StayPriceMode[] = ['night', 'total'];
+export const RENTAL_PRICE_MODES: readonly RentalPriceMode[] = ['day', 'total'];
 
 export const ITEM_TYPE_LABELS = translatedLabels<ItemType>('shared.itemTypes', ITEM_TYPES);
 

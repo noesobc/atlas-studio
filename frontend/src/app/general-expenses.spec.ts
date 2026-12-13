@@ -158,7 +158,8 @@ describe('general expenses on Budget', () => {
 
   it('adds a general expense in the short form: concept, category, price, quantity, notes and booking', () => {
     const { fixture, el, set, has } = renderForm();
-    expect(el.textContent).toContain('NUEVO GASTO');
+    // Above the heading, what it doesn't say: the trip and scenario it goes in, not «NUEVO GASTO».
+    expect(el.querySelector('.eyebrow')!.textContent!.trim()).toBe(`${store.currentTrip()!.name} · ${store.activeScenario()!.name}`);
     expect(el.querySelector('h2, h1')!.textContent).toContain('Añadir gasto');
     expect(el.querySelector('.segmented')).toBeNull();
     for (const name of ['date', 'startTime', 'endTime', 'destinationId', 'subtitle', 'transportMode']) expect(has(name), name).toBe(false);
@@ -205,7 +206,11 @@ describe('general expenses on Budget', () => {
     const open = vi.spyOn(dialogs, 'open').mockReturnValue({ closed: of(undefined) } as never);
     const drawer = vi.spyOn(dialogs, 'drawer');
     await TestBed.inject(PlannerActions).addExpense();
-    expect(open).toHaveBeenCalledWith(ItemFormDialog, { item: undefined, type: 'other', general: true });
+    expect(open).toHaveBeenCalledWith(ItemFormDialog, { item: undefined, type: 'other', general: true, booking: false });
+    // Its booking opens the same short form, with the booking section open.
+    const insurance = store.activeScenario()!.items.find((i) => i.title === 'Travel insurance')!;
+    TestBed.inject(PlannerActions).booking('item', insurance.id);
+    expect(open).toHaveBeenLastCalledWith(ItemFormDialog, { item: insurance, type: 'other', general: true, booking: true });
     expect(drawer).not.toHaveBeenCalled();
   });
 

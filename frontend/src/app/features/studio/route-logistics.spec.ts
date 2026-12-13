@@ -49,7 +49,7 @@ describe('route logistics', () => {
   it('gives a journey without a destination to the destination of its day', () => {
     const trip = { startDate: '2027-01-01', endDate: '2027-01-05' } as Trip;
     const sc: Scenario = {
-      id: 's', name: 'S', description: '', createdAt: '', alternativeGroups: [],
+      id: 's', name: 'S', description: '', createdAt: '', alternativeGroups: [], rentals: [],
       destinations: [{ id: 'a', name: 'A', lat: 0, lng: 0 }, { id: 'b', name: 'B', lat: 1, lng: 1 }],
       stays: [
         { id: 'sa', destinationId: 'a', name: 'Hotel A', checkIn: '2027-01-01', checkOut: '2027-01-03', nightlyRate: { amount: 50, currency: 'EUR' } },

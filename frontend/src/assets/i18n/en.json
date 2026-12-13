@@ -26,7 +26,7 @@
       "flight": "Flight",
       "train": "Train",
       "bus": "Bus",
-      "car": "Car",
+      "car": "Transfer",
       "ferry": "Ferry",
       "other": "Other"
     },
@@ -165,11 +165,6 @@
         "one": "+{{count}} more",
         "few": "+{{count}} more",
         "other": "+{{count}} more"
-      },
-      "pendingPayment": {
-        "one": "{{count}} payment pending",
-        "few": "{{count}} payments pending",
-        "other": "{{count}} payments pending"
       }
     },
     "actions": {
@@ -271,9 +266,7 @@
     "itemForm": {
       "eyebrow": {
         "edit": "EDIT PLAN",
-        "editExpense": "EDIT EXPENSE",
-        "newExpense": "NEW EXPENSE",
-        "newPlan": "NEW PLAN"
+        "editExpense": "EDIT EXPENSE"
       },
       "type": "Type",
       "titleRequired": "A title is required",
@@ -297,7 +290,6 @@
       "quantity": "Quantity / people",
       "quantityOnly": "Quantity",
       "total": "Total",
-      "bookingNote": "Booked with {{provider}} for {{amount}}. If you change the price, the budget keeps counting the confirmed amount until you edit the booking.",
       "realDuration": "Actual duration {{duration}}",
       "examples": {
         "activity": {
@@ -315,27 +307,27 @@
         "transport": {
           "flight": {
             "title": "e.g. Flight Lisbon → Zurich",
-            "detail": "e.g. Flight number, terminal"
+            "detail": "e.g. Terminal 2, check in 2 h before"
           },
           "train": {
             "title": "e.g. Train Zurich → Strasbourg",
-            "detail": "e.g. Train number, platform"
+            "detail": "e.g. Coach 7, seats 41–42"
           },
           "bus": {
             "title": "e.g. Bus Naples → Amalfi",
-            "detail": "e.g. Line, bus stop"
+            "detail": "e.g. Leaves from the Piazza Garibaldi stop"
           },
           "car": {
-            "title": "e.g. Car rental in Lisbon",
-            "detail": "e.g. Rental company, pick-up point"
+            "title": "e.g. Taxi to the hotel",
+            "detail": "e.g. Uber, hotel transfer"
           },
           "ferry": {
             "title": "e.g. Ferry Positano → Capri",
-            "detail": "e.g. Pier, boarding time"
+            "detail": "e.g. Pier 3, boarding 30 min before"
           },
           "other": {
-            "title": "e.g. Taxi to the airport",
-            "detail": "e.g. Pick-up point"
+            "title": "e.g. Cable car to the castle",
+            "detail": "e.g. Return ticket"
           }
         }
       },
@@ -349,11 +341,8 @@
         "providerRequired": "Enter the provider",
         "paymentInvalid": "Each payment needs a concept and an amount above 0.",
         "paymentsExceed": "The payments add up to {{paid}}, more than the booked amount ({{amount}}).",
-        "notBooked": "Not booked yet",
-        "bookedWith": "Booked with {{provider}} · {{amount}}",
-        "allPaid": "All payments made",
-        "noPaymentsRecorded": "No payments recorded",
-        "priceNote": "If you change the price, the budget keeps counting the confirmed amount until you edit the booking."
+        "priceNote": "If you change the price, the budget keeps counting the confirmed amount until you edit the booking.",
+        "willRemove": "Saving deletes the record of this booking with {{provider}} and its payments. Atlas doesn’t cancel anything with the provider."
       },
       "conversion": "{{from}} ≈ {{to}} when saved",
       "category": "Category",
@@ -398,8 +387,7 @@
     },
     "stayForm": {
       "eyebrow": {
-        "edit": "EDIT STAY",
-        "new": "NEW STAY"
+        "edit": "EDIT STAY"
       },
       "heading": "Add accommodation",
       "name": "Accommodation name",
@@ -421,7 +409,8 @@
       },
       "pricePerNight": "Price per night and room",
       "priceTotal": "Total price per room",
-      "rooms": "Rooms"
+      "rooms": "Rooms",
+      "bookingAmountHint": "Price × nights × rooms. Change it if the confirmed amount is different."
     },
     "stayOverlap": {
       "title": "Stays on the same night",
@@ -430,11 +419,8 @@
     },
     "destinationForm": {
       "eyebrow": {
-        "edit": "EDIT DESTINATION",
-        "new": "NEW DESTINATION"
+        "edit": "EDIT DESTINATION"
       },
-      "heading": "Add to the route",
-      "subtitle": "Search for a city or place to put it on the map.",
       "place": "Place",
       "placeLabel": "Destination place",
       "placePlaceholder": "e.g. Sorrento",
@@ -444,13 +430,11 @@
     },
     "scenarioForm": {
       "eyebrow": {
-        "rename": "RENAME",
-        "new": "NEW SCENARIO"
+        "rename": "RENAME"
       },
       "heading": "Create another version of the trip",
       "subtitle": "Each scenario has its own route, itinerary and budget.",
       "blank": "Blank",
-      "blankHint": "Start from scratch",
       "duplicateNamed": "Duplicate {{name}}",
       "duplicateNotice": "Bookings and confirmed payments are not duplicated: the new scenario starts with everything “estimated”.",
       "name": "Name",
@@ -462,15 +446,8 @@
       "copyName": "{{name}} (copy)"
     },
     "booking": {
-      "eyebrow": {
-        "confirmed": "CONFIRMED BOOKING",
-        "confirm": "CONFIRM BOOKING"
-      },
-      "status": "Status: {{status}}",
       "due": "Due {{date}}",
-      "markPending": "Mark as pending",
       "deletePayment": "Delete payment",
-      "noPayments": "No payments recorded.",
       "addPayment": "Add payment",
       "concept": "Description",
       "amount": "Amount",
@@ -479,13 +456,7 @@
       "providerPlaceholder": "e.g. Booking, Vueling",
       "code": "Confirmation code",
       "confirmedAmount": "Confirmed amount",
-      "paidNow": "Paid now",
-      "restDue": "Balance due",
-      "orCondition": "or condition",
-      "conditionPlaceholder": "At the destination",
       "payment": "Payment",
-      "initialPayment": "Deposit",
-      "balance": "Balance",
       "deleteRecordTitle": "Delete the record of this booking?",
       "deleteRecordMessage": "Atlas only removes its record and payments from your plan; it does not cancel the booking with the provider. To actually cancel it, do so directly with {{provider}}. The expense will show as estimated again."
     },
@@ -523,8 +494,12 @@
         "message": "Booked with {{provider}} {{summary}}. Deleting it also deletes its booking record, and it stops counting in the budget, including what was already paid. Atlas doesn’t cancel bookings: if needed, cancel it directly with {{provider}}.",
         "confirm": {
           "plan": "Delete plan and booking record",
-          "stay": "Delete stay and booking record"
+          "stay": "Delete stay and booking record",
+          "rental": "Delete rental and booking record"
         }
+      },
+      "rental": {
+        "message": "The rental and its cost will be removed from the budget."
       }
     },
     "store": {
@@ -548,7 +523,8 @@
       "demoRestored": "Sample data restored",
       "resolvedNoRoom": "Times adjusted, except {{plans}}: there is no free slot left on {{date}}.",
       "noRoom": "There is no free slot on {{date}}: no plan was moved.",
-      "convertedToStay": "“{{name}}” is now a stay"
+      "convertedToStay": "“{{name}}” is now a stay",
+      "convertedToRental": "“{{name}}” is now a car rental"
     },
     "resize": {
       "valueText": "{{px}} pixels wide"
@@ -591,6 +567,48 @@
         "station": "you leave the station",
         "port": "you leave the port"
       }
+    },
+    "rental": {
+      "pickup": "Pick-up",
+      "dropoff": "Drop-off"
+    },
+    "rentalForm": {
+      "eyebrow": {
+        "edit": "EDIT CAR RENTAL"
+      },
+      "heading": "Add a car rental",
+      "destination": "Picked up at stop",
+      "name": "Car",
+      "namePlaceholder": "e.g. Compact car, Dacia Logan",
+      "nameRequired": "Say which car",
+      "provider": "Rental company",
+      "providerPlaceholder": "e.g. Europcar",
+      "place": "Place",
+      "pickupPlaceLabel": "Pick-up place",
+      "dropoffPlaceLabel": "Drop-off place",
+      "placePlaceholder": "Airport, office, address…",
+      "day": "Day",
+      "time": "Time",
+      "samePlace": "Drop it off where I pick it up",
+      "dateOrder": "The drop-off must be after the pick-up.",
+      "priceMode": "Price",
+      "priceModes": {
+        "day": "Per day",
+        "total": "Whole rental"
+      },
+      "pricePerDay": "Price per day",
+      "priceTotal": "Total price",
+      "notesPlaceholder": "Insurance, deposit, fuel policy…",
+      "bookingAmountHint": "Price × days. Change it if the confirmed amount is different."
+    },
+    "convertToRental": {
+      "action": "Convert into a car rental",
+      "eyebrow": "Convert into a car rental",
+      "note": "This rental will replace the journey “{{name}}”.",
+      "noteBooked": "This rental will replace the journey “{{name}}”. Its booking and payments move to the rental.",
+      "confirmTitle": "Convert “{{name}}” into a car rental?",
+      "confirmMessage": "Its comparison of options is removed: options of a journey cannot become options of a rental. You can compare rentals again afterwards.",
+      "confirm": "Continue"
     }
   },
   "home": {
@@ -676,8 +694,7 @@
     "form": {
       "eyebrow": {
         "edit": "EDIT TRIP",
-        "info": "GENERAL INFORMATION",
-        "route": "INITIAL ROUTE"
+        "new": "NEW TRIP"
       },
       "heading": {
         "info": "Let's start with the essentials",
@@ -755,7 +772,8 @@
       "kind": {
         "transport": "Transport",
         "stay": "Accommodation",
-        "activity": "Activity"
+        "activity": "Activity",
+        "rental": "Car rental"
       },
       "status": {
         "pending": "Pending",
@@ -782,25 +800,29 @@
         "title": {
           "transport": "Identifier",
           "stay": "Accommodation",
-          "activity": "Activity"
+          "activity": "Activity",
+          "rental": "Car"
         },
         "titlePlaceholder": {
           "transport": "e.g. VY 6500",
           "stay": "e.g. Hotel Villa Sarah",
-          "activity": "e.g. Private boat tour"
+          "activity": "e.g. Private boat tour",
+          "rental": "e.g. SUV, Dacia Duster"
         },
         "provider": "Provider",
         "providerPlaceholder": {
           "transport": "Vueling, Trenitalia…",
           "stay": "Booking, Airbnb…",
-          "activity": "GetYourGuide, local operator…"
+          "activity": "GetYourGuide, local operator…",
+          "rental": "Europcar, Sixt…"
         },
         "details": "Details",
         "detailsPlaceholder": "Direct · Carry-on only",
         "rating": "Rating (0–5)",
         "pricePerNight": "Price per night",
         "pricePerPerson": "Price per person",
-        "link": "Link"
+        "link": "Link",
+        "pricePerDay": "Price per day"
       }
     },
     "editTrip": "Edit trip",
@@ -822,7 +844,9 @@
       "accommodation": "Accommodation",
       "departure": "Departure",
       "departureAt": "Departure {{time}}",
-      "layover": "Stop · {{start}}–{{end}}"
+      "layover": "Stop · {{start}}–{{end}}",
+      "pickupAt": "Car pick-up {{time}}",
+      "dropoffAt": "Car drop-off {{time}}"
     },
     "agenda": {
       "modeLabel": "Planning mode",
@@ -880,7 +904,13 @@
       "addTransport": "Add transport",
       "addLocal": "Add a local journey",
       "local": "Local journeys",
-      "return": "Way home"
+      "return": "Way home",
+      "addRental": "Add car rental",
+      "rentalIn": "Car rental in {{place}}",
+      "rentalPickupAt": "Pick-up: {{place}}",
+      "rentalDropoffAt": "Drop-off: {{place}}",
+      "rentalSamePlace": "dropped off at the same place",
+      "carriedRental": "Car rented in {{place}}"
     },
     "details": {
       "detail": "Detail"
@@ -961,7 +991,6 @@
     "activate": "Activate",
     "openInStudio": "Open in Trip Studio",
     "compare": {
-      "kicker": "Detailed comparison",
       "title": "Scenarios side by side",
       "metric": "Metric",
       "route": "Route",
@@ -1078,7 +1107,6 @@
       "toPay": "estimated total still to spend"
     },
     "distribution": {
-      "kicker": "Breakdown",
       "title": "Where is the budget going?",
       "limits": "Limits",
       "estimated": "Estimated cost",
@@ -1095,10 +1123,9 @@
       "allClear": "All caught up",
       "allClearMessage": "No pending payments in this scenario.",
       "noneYet": "No payments yet",
-      "emptyHint": "Payments are added when you mark an expense as booked: use “Confirm booking” on an expense, or turn on “Already booked?” when you add one."
+      "emptyHint": "Payments are added when you mark an expense as booked: choose “Booking & payments” in an expense’s ⋯ menu, or turn on “Already booked?” in its form."
     },
     "expenses": {
-      "kicker": "Details",
       "title": "Expenses",
       "search": "Search expenses",
       "category": "Category",
@@ -1120,7 +1147,6 @@
       "enteredAs": "Entered as {{amount}}, converted to the trip currency when saved"
     },
     "currency": {
-      "eyebrow": "TRIP CURRENCY",
       "heading": "Which currency should the budget use?",
       "subtitle": "Totals, the target and limits are shown in this currency. Each expense keeps the currency you recorded it in.",
       "label": "Trip currency",
@@ -1186,7 +1212,6 @@
     }
   },
   "account": {
-    "eyebrow": "ACCOUNT",
     "logout": "Log out",
     "settings": {
       "title": "Settings",
@@ -1208,7 +1233,6 @@
       "passwordChanged": "Password changed"
     },
     "danger": {
-      "eyebrow": "ACCOUNT",
       "title": "Account status",
       "password": "Password",
       "reactivated": "Welcome back: your account is active again.",

@@ -39,6 +39,23 @@
     color: #49627e;
   }
 
+  // A car's pick-up or drop-off: the colours of journeys.
+  &.rental {
+    border-top-color: #a27f96;
+
+    span {
+      background: #f2ebf0;
+      color: #754d68;
+    }
+    .icon {
+      color: #754d68;
+    }
+    &:hover span,
+    &:focus-visible span {
+      background: #e8dce4;
+    }
+  }
+
   // The usual time (not set by the user): a dashed line.
   &.usual {
     border-top-style: dashed;

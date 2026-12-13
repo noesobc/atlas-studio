@@ -2,12 +2,12 @@ import { t } from '../../core/i18n/locale';
 import { plural } from '../../core/i18n/plural';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { CATEGORY_LABELS, convert, Destination, formatMoney, ID, ItineraryItem, Reservation, Scenario, Stay } from '@atlas/domain';
+import { CATEGORY_LABELS, convert, Destination, formatMoney, ID, ItineraryItem, Rental, Reservation, ReservationTargetType, Scenario, Stay } from '@atlas/domain';
 import { DialogService } from '../../shared/dialog/dialog.service';
 import { AtlasStore } from '../../state/atlas.store';
-import { BookingData, BookingDialog } from './booking.dialog';
 import { DestinationFormData, DestinationFormDialog } from './destination-form.dialog';
 import { ItemFormData, ItemFormDialog } from './item-form.dialog';
+import { RentalFormData, RentalFormDialog } from './rental-form.dialog';
 import { ScenarioFormData, ScenarioFormDialog } from './scenario-form.dialog';
 import { StayFormData, StayFormDialog } from './stay-form.dialog';
 
@@ -30,8 +30,8 @@ export class PlannerActions {
    * Budget's "Add expense": a general expense (no day) in the short form,
    * centered like the other forms. Opening an expense without a date uses it too.
    */
-  async addExpense(item?: ItineraryItem): Promise<ID | undefined> {
-    return firstValueFrom(this.dialogs.open<ID, ItemFormData>(ItemFormDialog, { item, type: 'other', general: true }).closed);
+  async addExpense(item?: ItineraryItem, booking = false): Promise<ID | undefined> {
+    return firstValueFrom(this.dialogs.open<ID, ItemFormData>(ItemFormDialog, { item, type: 'other', general: true, booking }).closed);
   }
 
   editStay(data: StayFormData = {}): void {
@@ -55,12 +55,48 @@ export class PlannerActions {
     this.dialogs.open<boolean, StayFormData>(StayFormDialog, { fromItem: item });
   }
 
+  editRental(data: RentalFormData = {}): void {
+    this.dialogs.open<boolean, RentalFormData>(RentalFormDialog, data);
+  }
+
+  /**
+   * "Convert into a car rental" (car journeys): the rental form, filled in from
+   * the journey. A journey with a comparison asks first, as for stays.
+   */
+  async convertToRental(item: ItineraryItem): Promise<void> {
+    const compared = this.store.activeScenario()?.alternativeGroups.some((g) => g.targetId === item.id);
+    if (compared) {
+      const ok = await this.dialogs.confirm({
+        title: t('shared.convertToRental.confirmTitle', { name: item.title }),
+        message: t('shared.convertToRental.confirmMessage'),
+        confirmLabel: t('shared.convertToRental.confirm'),
+      });
+      if (!ok) return;
+    }
+    this.dialogs.open<boolean, RentalFormData>(RentalFormDialog, { fromItem: item });
+  }
+
   editDestination(destination?: Destination): void {
     this.dialogs.open<boolean, DestinationFormData>(DestinationFormDialog, { destination });
   }
 
-  booking(targetType: BookingData['targetType'], targetId: ID): void {
-    this.dialogs.open<void, BookingData>(BookingDialog, { targetType, targetId });
+  /**
+   * "Booking and payments" (or "Confirm booking"): the element's own form, with
+   * its booking section open and in view. There is no separate booking dialog.
+   */
+  booking(targetType: ReservationTargetType, targetId: ID): void {
+    const scenario = this.store.activeScenario();
+    if (targetType === 'stay') {
+      const stay = scenario?.stays.find((s) => s.id === targetId);
+      if (stay) this.editStay({ stay, booking: true });
+    } else if (targetType === 'rental') {
+      const rental = scenario?.rentals?.find((r) => r.id === targetId);
+      if (rental) this.editRental({ rental, booking: true });
+    } else {
+      const item = scenario?.items.find((i) => i.id === targetId);
+      // A general expense (no day) opens in its short form, like everywhere else.
+      if (item) void (item.date ? this.editItem({ item, booking: true }) : this.addExpense(item, true));
+    }
   }
 
   newScenario(duplicateOf?: ID): void {
@@ -112,6 +148,16 @@ export class PlannerActions {
     if (ok) this.store.removeStay(stay.id, { removeReservation: !!booking });
   }
 
+  async deleteRental(rental: Rental): Promise<void> {
+    const booking = this.store.reservationFor(rental.id);
+    const ok = await this.dialogs.confirm(
+      booking
+        ? this.bookedTargetConfirm(rental.name, booking, 'rental')
+        : { title: t('shared.confirmDelete.named', { name: rental.name }), message: t('shared.confirmDelete.rental.message'), confirmLabel: t('shared.actions.delete'), danger: true },
+    );
+    if (ok) this.store.removeRental(rental.id, { removeReservation: !!booking });
+  }
+
   async deleteDestination(destination: Destination): Promise<void> {
     const stays = this.store.activeScenario()?.stays.filter((s) => s.destinationId === destination.id) ?? [];
     const bookings = stays.map((s) => this.store.reservationFor(s.id)).filter((r): r is Reservation => !!r);
@@ -133,7 +179,7 @@ export class PlannerActions {
     if (ok) this.store.removeDestination(destination.id, { removeReservations: bookings.length > 0 });
   }
 
-  private bookedTargetConfirm(title: string, booking: Reservation, what: 'plan' | 'stay') {
+  private bookedTargetConfirm(title: string, booking: Reservation, what: 'plan' | 'stay' | 'rental') {
     return {
       title: t('shared.confirmDelete.booked.title', { name: title }),
       message: t('shared.confirmDelete.booked.message', { provider: booking.provider, summary: this.bookingSummary([booking]) }),

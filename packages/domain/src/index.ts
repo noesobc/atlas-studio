@@ -7,5 +7,6 @@ export * from './money';
 export * from './scenario';
 export * from './timezones';
 export * from './segments';
+export * from './rentals';
 export * from './i18n';
 export * from './accounts';

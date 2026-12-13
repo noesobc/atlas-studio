@@ -26,7 +26,7 @@
       "flight": "Vuelo",
       "train": "Tren",
       "bus": "Autobús",
-      "car": "Coche",
+      "car": "Traslado",
       "ferry": "Ferri",
       "other": "Otro"
     },
@@ -165,11 +165,6 @@
         "one": "+{{count}} más",
         "few": "+{{count}} más",
         "other": "+{{count}} más"
-      },
-      "pendingPayment": {
-        "one": "{{count}} pago pendiente",
-        "few": "{{count}} pagos pendientes",
-        "other": "{{count}} pagos pendientes"
       }
     },
     "actions": {
@@ -271,9 +266,7 @@
     "itemForm": {
       "eyebrow": {
         "edit": "EDITAR PLAN",
-        "editExpense": "EDITAR GASTO",
-        "newExpense": "NUEVO GASTO",
-        "newPlan": "NUEVO PLAN"
+        "editExpense": "EDITAR GASTO"
       },
       "type": "Tipo",
       "titleRequired": "El título es obligatorio",
@@ -297,7 +290,6 @@
       "quantity": "Cantidad / personas",
       "quantityOnly": "Cantidad",
       "total": "Total",
-      "bookingNote": "Reservado con {{provider}} por {{amount}}. Si cambias el precio, el presupuesto seguirá contando el importe confirmado hasta que modifiques la reserva.",
       "realDuration": "Duración real {{duration}}",
       "examples": {
         "activity": {
@@ -315,27 +307,27 @@
         "transport": {
           "flight": {
             "title": "Ej. Vuelo Lisboa → Zúrich",
-            "detail": "Ej. Número de vuelo, terminal"
+            "detail": "Ej. Terminal 2, facturar 2 h antes"
           },
           "train": {
             "title": "Ej. Tren Zúrich → Estrasburgo",
-            "detail": "Ej. Número de tren, andén"
+            "detail": "Ej. Coche 7, asientos 41–42"
           },
           "bus": {
             "title": "Ej. Autobús Nápoles → Amalfi",
-            "detail": "Ej. Línea, parada"
+            "detail": "Ej. Sale de la parada de Piazza Garibaldi"
           },
           "car": {
-            "title": "Ej. Coche de alquiler en Lisboa",
-            "detail": "Ej. Empresa de alquiler, punto de recogida"
+            "title": "Ej. Taxi al hotel",
+            "detail": "Ej. Uber, traslado del hotel"
           },
           "ferry": {
             "title": "Ej. Ferri Positano → Capri",
-            "detail": "Ej. Muelle, hora de embarque"
+            "detail": "Ej. Muelle 3, embarque 30 min antes"
           },
           "other": {
-            "title": "Ej. Taxi al aeropuerto",
-            "detail": "Ej. Punto de recogida"
+            "title": "Ej. Teleférico al castillo",
+            "detail": "Ej. Billete de ida y vuelta"
           }
         }
       },
@@ -349,11 +341,8 @@
         "providerRequired": "Indica el proveedor",
         "paymentInvalid": "Cada pago necesita un concepto y un importe mayor que 0.",
         "paymentsExceed": "Los pagos suman {{paid}}, más que el importe reservado ({{amount}}).",
-        "notBooked": "Aún sin reservar",
-        "bookedWith": "Reservado con {{provider}} · {{amount}}",
-        "allPaid": "Todos los pagos hechos",
-        "noPaymentsRecorded": "Sin pagos registrados",
-        "priceNote": "Si cambias el precio, el presupuesto seguirá contando el importe confirmado hasta que modifiques la reserva."
+        "priceNote": "Si cambias el precio, el presupuesto seguirá contando el importe confirmado hasta que modifiques la reserva.",
+        "willRemove": "Al guardar se elimina el registro de esta reserva con {{provider}} y sus pagos. Atlas no cancela nada con el proveedor."
       },
       "conversion": "{{from}} ≈ {{to}} al guardar",
       "category": "Categoría",
@@ -398,8 +387,7 @@
     },
     "stayForm": {
       "eyebrow": {
-        "edit": "EDITAR ESTANCIA",
-        "new": "NUEVA ESTANCIA"
+        "edit": "EDITAR ESTANCIA"
       },
       "heading": "Añadir alojamiento",
       "name": "Nombre del alojamiento",
@@ -421,7 +409,8 @@
       },
       "pricePerNight": "Precio por noche y habitación",
       "priceTotal": "Precio total por habitación",
-      "rooms": "Habitaciones"
+      "rooms": "Habitaciones",
+      "bookingAmountHint": "Precio × noches × habitaciones. Cámbialo si el importe confirmado es otro."
     },
     "stayOverlap": {
       "title": "Alojamientos que coinciden",
@@ -430,11 +419,8 @@
     },
     "destinationForm": {
       "eyebrow": {
-        "edit": "EDITAR DESTINO",
-        "new": "NUEVO DESTINO"
+        "edit": "EDITAR DESTINO"
       },
-      "heading": "Añadir a la ruta",
-      "subtitle": "Busca una ciudad o lugar para situarlo en el mapa.",
       "place": "Lugar",
       "placeLabel": "Lugar del destino",
       "placePlaceholder": "Ej. Sorrento",
@@ -444,13 +430,11 @@
     },
     "scenarioForm": {
       "eyebrow": {
-        "rename": "RENOMBRAR",
-        "new": "NUEVO ESCENARIO"
+        "rename": "RENOMBRAR"
       },
       "heading": "Crea otra versión del viaje",
       "subtitle": "Cada escenario tiene su propia ruta, itinerario y presupuesto.",
       "blank": "En blanco",
-      "blankHint": "Empieza desde cero",
       "duplicateNamed": "Duplicar {{name}}",
       "duplicateNotice": "Las reservas y los pagos confirmados no se duplican: el nuevo escenario empieza con todo «estimado».",
       "name": "Nombre",
@@ -462,15 +446,8 @@
       "copyName": "{{name}} (copia)"
     },
     "booking": {
-      "eyebrow": {
-        "confirmed": "RESERVA CONFIRMADA",
-        "confirm": "CONFIRMAR RESERVA"
-      },
-      "status": "Estado: {{status}}",
       "due": "Vence el {{date}}",
-      "markPending": "Marcar como pendiente",
       "deletePayment": "Eliminar pago",
-      "noPayments": "Sin pagos registrados.",
       "addPayment": "Añadir pago",
       "concept": "Concepto",
       "amount": "Importe",
@@ -479,13 +456,7 @@
       "providerPlaceholder": "Ej. Booking, Vueling",
       "code": "Localizador",
       "confirmedAmount": "Importe confirmado",
-      "paidNow": "Pagado ahora",
-      "restDue": "El resto vence",
-      "orCondition": "o condición",
-      "conditionPlaceholder": "En destino",
       "payment": "Pago",
-      "initialPayment": "Pago inicial",
-      "balance": "Resto",
       "deleteRecordTitle": "¿Eliminar el registro de esta reserva?",
       "deleteRecordMessage": "Atlas solo borra su registro y sus pagos de tu planificación; no la anula con el proveedor. Si quieres cancelarla de verdad, hazlo directamente con {{provider}}. El gasto volverá a figurar como estimado."
     },
@@ -523,8 +494,12 @@
         "message": "Reservado con {{provider}} {{summary}}. Al eliminarlo se borra también su registro de reserva y deja de contar en el presupuesto, incluido lo ya pagado. Atlas no anula reservas: si hace falta, cancélala directamente con {{provider}}.",
         "confirm": {
           "plan": "Eliminar plan y registro de reserva",
-          "stay": "Eliminar estancia y registro de reserva"
+          "stay": "Eliminar estancia y registro de reserva",
+          "rental": "Eliminar alquiler y registro de reserva"
         }
+      },
+      "rental": {
+        "message": "El alquiler y su coste se quitarán del presupuesto."
       }
     },
     "store": {
@@ -548,7 +523,8 @@
       "demoRestored": "Datos de ejemplo restaurados",
       "resolvedNoRoom": "Horarios ajustados, salvo {{plans}}: el {{date}} no queda ningún hueco libre.",
       "noRoom": "El {{date}} no hay ningún hueco libre: no se ha movido ningún plan.",
-      "convertedToStay": "«{{name}}» ahora es un alojamiento"
+      "convertedToStay": "«{{name}}» ahora es un alojamiento",
+      "convertedToRental": "«{{name}}» ahora es un alquiler de coche"
     },
     "resize": {
       "valueText": "{{px}} píxeles de ancho"
@@ -591,6 +567,48 @@
         "station": "sales de la estación",
         "port": "sales del puerto"
       }
+    },
+    "rental": {
+      "pickup": "Recogida",
+      "dropoff": "Devolución"
+    },
+    "rentalForm": {
+      "eyebrow": {
+        "edit": "EDITAR ALQUILER DE COCHE"
+      },
+      "heading": "Añadir alquiler de coche",
+      "destination": "Se recoge en la parada",
+      "name": "Coche",
+      "namePlaceholder": "Ej. Coche compacto, Dacia Logan",
+      "nameRequired": "Indica qué coche",
+      "provider": "Empresa de alquiler",
+      "providerPlaceholder": "Ej. Europcar",
+      "place": "Lugar",
+      "pickupPlaceLabel": "Lugar de recogida",
+      "dropoffPlaceLabel": "Lugar de devolución",
+      "placePlaceholder": "Aeropuerto, oficina, dirección…",
+      "day": "Día",
+      "time": "Hora",
+      "samePlace": "Lo devuelvo donde lo recojo",
+      "dateOrder": "La devolución debe ser posterior a la recogida.",
+      "priceMode": "Precio",
+      "priceModes": {
+        "day": "Por día",
+        "total": "Alquiler completo"
+      },
+      "pricePerDay": "Precio por día",
+      "priceTotal": "Precio total",
+      "notesPlaceholder": "Seguro, fianza, política de combustible…",
+      "bookingAmountHint": "Precio × días. Cámbialo si el importe confirmado es otro."
+    },
+    "convertToRental": {
+      "action": "Convertir en alquiler de coche",
+      "eyebrow": "Convertir en alquiler de coche",
+      "note": "Este alquiler sustituirá al trayecto «{{name}}».",
+      "noteBooked": "Este alquiler sustituirá al trayecto «{{name}}». Su reserva y sus pagos pasan al alquiler.",
+      "confirmTitle": "¿Convertir «{{name}}» en alquiler de coche?",
+      "confirmMessage": "Se quita su comparación de opciones: las opciones de un trayecto no pueden ser opciones de un alquiler. Después puedes volver a comparar alquileres.",
+      "confirm": "Continuar"
     }
   },
   "home": {
@@ -676,8 +694,7 @@
     "form": {
       "eyebrow": {
         "edit": "EDITAR VIAJE",
-        "info": "INFORMACIÓN GENERAL",
-        "route": "RUTA INICIAL"
+        "new": "NUEVO VIAJE"
       },
       "heading": {
         "info": "Empecemos por lo esencial",
@@ -755,7 +772,8 @@
       "kind": {
         "transport": "Transporte",
         "stay": "Alojamiento",
-        "activity": "Actividad"
+        "activity": "Actividad",
+        "rental": "Alquiler de coche"
       },
       "status": {
         "pending": "Pendiente",
@@ -782,25 +800,29 @@
         "title": {
           "transport": "Identificador",
           "stay": "Alojamiento",
-          "activity": "Actividad"
+          "activity": "Actividad",
+          "rental": "Coche"
         },
         "titlePlaceholder": {
           "transport": "Ej. VY 6500",
           "stay": "Ej. Hotel Villa Sarah",
-          "activity": "Ej. Tour privado en barco"
+          "activity": "Ej. Tour privado en barco",
+          "rental": "Ej. SUV, Dacia Duster"
         },
         "provider": "Proveedor",
         "providerPlaceholder": {
           "transport": "Vueling, Trenitalia…",
           "stay": "Booking, Airbnb…",
-          "activity": "GetYourGuide, operador local…"
+          "activity": "GetYourGuide, operador local…",
+          "rental": "Europcar, Sixt…"
         },
         "details": "Detalles",
         "detailsPlaceholder": "Directo · Equipaje de mano",
         "rating": "Valoración (0–5)",
         "pricePerNight": "Precio por noche",
         "pricePerPerson": "Precio por persona",
-        "link": "Enlace"
+        "link": "Enlace",
+        "pricePerDay": "Precio por día"
       }
     },
     "editTrip": "Editar viaje",
@@ -822,7 +844,9 @@
       "accommodation": "Alojamiento",
       "departure": "Salida",
       "departureAt": "Salida {{time}}",
-      "layover": "Escala · {{start}}–{{end}}"
+      "layover": "Escala · {{start}}–{{end}}",
+      "pickupAt": "Recogida del coche {{time}}",
+      "dropoffAt": "Devolución del coche {{time}}"
     },
     "agenda": {
       "modeLabel": "Modo de planificación",
@@ -880,7 +904,13 @@
       "addTransport": "Añadir transporte",
       "addLocal": "Añadir desplazamiento",
       "local": "Desplazamientos",
-      "return": "Vuelta"
+      "return": "Vuelta",
+      "addRental": "Añadir alquiler de coche",
+      "rentalIn": "Alquiler de coche en {{place}}",
+      "rentalPickupAt": "Recogida: {{place}}",
+      "rentalDropoffAt": "Devolución: {{place}}",
+      "rentalSamePlace": "se devuelve en el mismo sitio",
+      "carriedRental": "Coche alquilado desde {{place}}"
     },
     "details": {
       "detail": "Detalle"
@@ -961,7 +991,6 @@
     "activate": "Activar",
     "openInStudio": "Abrir en Trip Studio",
     "compare": {
-      "kicker": "Comparación detallada",
       "title": "Escenarios lado a lado",
       "metric": "Métrica",
       "route": "Ruta",
@@ -1078,7 +1107,6 @@
       "toPay": "total estimado sin desembolsar"
     },
     "distribution": {
-      "kicker": "Distribución",
       "title": "¿En qué se va el presupuesto?",
       "limits": "Límites",
       "estimated": "Coste estimado",
@@ -1095,10 +1123,9 @@
       "allClear": "Todo al día",
       "allClearMessage": "No hay pagos pendientes en este escenario.",
       "noneYet": "Aún no hay pagos",
-      "emptyHint": "Los pagos se añaden al marcar un gasto como reservado: usa «Confirmar reserva» en un gasto o activa «¿Ya está reservado?» al añadirlo."
+      "emptyHint": "Los pagos se añaden al marcar un gasto como reservado: elige «Reserva y pagos» en el menú ⋯ de un gasto o activa «¿Ya está reservado?» en su formulario."
     },
     "expenses": {
-      "kicker": "Detalle",
       "title": "Gastos",
       "search": "Buscar gastos",
       "category": "Categoría",
@@ -1120,7 +1147,6 @@
       "enteredAs": "Introducido como {{amount}}, convertido a la moneda del viaje al guardar"
     },
     "currency": {
-      "eyebrow": "MONEDA DEL VIAJE",
       "heading": "¿En qué moneda ves el presupuesto?",
       "subtitle": "Los totales, el objetivo y los límites se muestran en esta moneda. Cada gasto conserva la moneda en que lo registraste.",
       "label": "Moneda del viaje",
@@ -1186,7 +1212,6 @@
     }
   },
   "account": {
-    "eyebrow": "CUENTA",
     "logout": "Cerrar sesión",
     "settings": {
       "title": "Ajustes",
@@ -1208,7 +1233,6 @@
       "passwordChanged": "Contraseña cambiada"
     },
     "danger": {
-      "eyebrow": "CUENTA",
       "title": "Estado de la cuenta",
       "password": "Contraseña",
       "reactivated": "Hola de nuevo: tu cuenta vuelve a estar activa.",

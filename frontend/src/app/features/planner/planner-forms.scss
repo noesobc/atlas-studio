@@ -191,54 +191,6 @@
   }
 }
 
-// ---------- Booking state of a saved plan
-.booking-summary {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) auto;
-  gap: 10px;
-  align-items: center;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 12px 14px;
-  margin: 4px 0 14px;
-
-  strong,
-  small {
-    display: block;
-  }
-  strong {
-    font-size: 13px;
-  }
-  small {
-    font-size: 11px;
-    color: var(--muted);
-  }
-  .tile {
-    width: 34px;
-    height: 34px;
-    border-radius: 9px;
-    display: grid;
-    place-items: center;
-    background: var(--pale);
-    color: var(--teal-700);
-
-    .icon {
-      width: 16px;
-      height: 16px;
-    }
-  }
-}
-
-@media (max-width: 420px) {
-  .booking-summary {
-    grid-template-columns: 34px minmax(0, 1fr);
-
-    button {
-      grid-column: 1 / -1;
-    }
-  }
-}
-
 .check-field {
   display: flex;
   align-items: flex-start;
@@ -316,58 +268,6 @@
   }
 }
 
-.info-card {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 14px;
-  display: grid;
-  grid-template-columns: 34px 1fr auto;
-  gap: 10px;
-  align-items: center;
-  margin-bottom: 16px;
-
-  strong,
-  small {
-    display: block;
-  }
-  strong {
-    font-size: 13px;
-  }
-  small {
-    font-size: 11px;
-    color: var(--muted);
-  }
-  b {
-    font: 600 16px var(--font-display);
-  }
-}
-
-.payment-list {
-  display: grid;
-  gap: 6px;
-  margin-bottom: 14px;
-}
-
-.payment-item {
-  display: grid;
-  grid-template-columns: 1fr auto auto auto;
-  gap: 10px;
-  align-items: center;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 9px 10px;
-  font-size: 12px;
-
-  small {
-    display: block;
-    color: var(--muted);
-    font-size: 11px;
-  }
-  b {
-    font-size: 13px;
-  }
-}
-
 .subhead {
   font: 600 14px var(--font-display);
   margin: 6px 0 10px;
@@ -425,6 +325,16 @@
   }
 }
 
+// Saving will delete something (a booking record): said before saving.
+.notice.warning {
+  background: #fbeceb;
+  color: #8a3b33;
+
+  .icon {
+    color: #b0473d;
+  }
+}
+
 @media (max-width: 520px) {
   .option-grid {
     grid-template-columns: 1fr;
@@ -455,7 +365,7 @@
   }
 }
 
-// Phones: touch targets of 44 px for the type tabs and the paid/pending toggle.
+// Phones: touch targets of 44 px for the type tabs and the switches.
 @media (max-width: 767.98px) {
   .segmented button {
     height: 44px;
@@ -463,11 +373,6 @@
   .switch-field,
   .check-field {
     min-height: 44px;
-  }
-  .payment-item .badge {
-    min-height: 44px;
-    min-width: 44px;
-    justify-content: center;
   }
 }
 
@@ -610,5 +515,36 @@
   }
   .arrival-destination .link-button {
     min-height: 44px;
+  }
+}
+
+// Pick-up and drop-off of a car rental: a framed block each, like a journey's legs.
+.rental-end {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--teal-700);
+  border-radius: 10px;
+  padding: 4px 12px 0;
+  margin: 0 0 14px;
+  min-width: 0;
+
+  legend {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+
+    app-icon {
+      width: 14px;
+      height: 14px;
+    }
+  }
+  .check-field {
+    margin: 6px 0 12px;
+  }
+  .inline-error {
+    margin-top: -6px;
   }
 }

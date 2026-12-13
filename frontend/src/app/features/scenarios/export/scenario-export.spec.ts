@@ -65,7 +65,7 @@ function twentyDayTrip(): { trip: Trip; scenario: Scenario } {
     }
   }
   items.push({ id: 'ins', type: 'other', title: 'Travel insurance', cost: { amount: 60, currency: 'EUR' }, quantity: 1 });
-  const scenario: Scenario = { id: 'sc20', name: 'Slow travel', description: '', destinations, stays, items, alternativeGroups: [], createdAt: '2026-12-01T00:00:00.000Z' };
+  const scenario: Scenario = { id: 'sc20', name: 'Slow travel', description: '', destinations, stays, rentals: [], items, alternativeGroups: [], createdAt: '2026-12-01T00:00:00.000Z' };
   const trip: Trip = {
     id: 'trp20',
     name: 'Iberian rail loop',

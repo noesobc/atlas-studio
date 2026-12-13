@@ -241,6 +241,7 @@ function amalfiScenario(variant: Variant): { scenario: Scenario; refs: Record<st
       description: descriptions[variant],
       destinations: [napoles, praiano, capri, ravello],
       stays: [sPraiano, sCapri, sRavello],
+      rentals: [],
       items,
       alternativeGroups: [flightGroup, returnGroup, capriGroup, tourGroup],
       createdAt: now(),
@@ -319,7 +320,7 @@ function simpleTrip(opts: {
   const destinations = opts.destinations;
   const stays = opts.stays(destinations);
   const items = opts.items(destinations);
-  const scenario: Scenario = { id: uid('sc'), name: 'Main plan', description: '', destinations, stays, items, alternativeGroups: [], createdAt: now() };
+  const scenario: Scenario = { id: uid('sc'), name: 'Main plan', description: '', destinations, stays, rentals: [], items, alternativeGroups: [], createdAt: now() };
   const reservations: Reservation[] = [];
   const payments: Payment[] = [];
   if (opts.reserveAll) {
@@ -374,6 +375,7 @@ const M = {
   purcari: { name: 'Purcari Winery', lat: 46.5214, lng: 29.8603 },
   valea: { name: 'Valea Morilor Park', lat: 47.0306, lng: 28.8156 },
   dinner: { name: 'Restaurant in the center', lat: 47.0228, lng: 28.8355 },
+  rental: { name: 'Car rental office, Ștefan cel Mare', lat: 47.0236, lng: 28.8348 },
 };
 
 function moldovaScenario(variant: 'base' | 'north'): { scenario: Scenario; refs: Record<string, string> } {
@@ -442,6 +444,7 @@ function moldovaScenario(variant: 'base' | 'north'): { scenario: Scenario; refs:
         description: 'One place to stay and day trips by public transport.',
         destinations: [chisinau, orhei, soroca],
         stays: [apartment],
+        rentals: [],
         items,
         alternativeGroups: [flightGroup, stayGroup],
         createdAt: now(),
@@ -459,7 +462,6 @@ function moldovaScenario(variant: 'base' | 'north'): { scenario: Scenario; refs:
   ];
   const items = [
     ...common,
-    item({ type: 'transport', mode: 'car', title: 'Car rental', subtitle: 'Compact · 5 days', date: '2027-05-16', start: '15:00', end: '15:30', dest: chisinau.id, place: M.center, cost: 35, qty: 5 }),
     mdl({ type: 'transport', mode: 'other', title: 'Fuel', subtitle: '≈ 600 km', cost: 1400 }),
     mdl({ type: 'activity', title: 'Walking route at Orheiul Vechi', subtitle: 'Cave monastery and viewpoints', date: '2027-05-17', start: '09:30', end: '13:00', dest: orhei.id, place: M.orhei, cost: 0, qty: 2 }),
     mdl({ type: 'food', title: 'Home-cooked dinner in Butuceni', subtitle: 'Included with the guesthouse', date: '2027-05-17', start: '19:30', end: '21:00', dest: orhei.id, place: M.orhei, cost: 350, qty: 2 }),
@@ -475,6 +477,22 @@ function moldovaScenario(variant: 'base' | 'north'): { scenario: Scenario; refs:
       description: 'Rental car and nights in Orheiul Vechi and Soroca.',
       destinations: [chisinau, orhei, saharna, soroca],
       stays,
+      rentals: [
+        {
+          id: uid('rnt'),
+          destinationId: chisinau.id,
+          name: 'Compact car',
+          provider: 'Rent a Car Moldova',
+          pickup: M.rental,
+          pickupDate: '2027-05-16',
+          pickupTime: '10:00',
+          dropoffDate: '2027-05-20',
+          dropoffTime: '18:00',
+          priceMode: 'day',
+          price: { amount: 35, currency: 'EUR' },
+          notes: 'Full to full · green card for Romania not needed',
+        },
+      ],
       items,
       alternativeGroups: [],
       createdAt: now(),

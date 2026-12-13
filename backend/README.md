@@ -98,7 +98,7 @@ With `NODE_ENV=production` (or `WEB_APP_DIR` set) the API also serves the built 
 
 ## Currencies
 
-- **Any ISO 4217 currency.** Trips, plans, stays, options, bookings and payments take any ISO 4217 code. The app ships with eight: EUR, USD, GBP, JPY, CHF, DKK, MXN and MDL. Users can add any other, with its rate.
+- **Any ISO 4217 currency.** Trips, plans, stays, car rentals, options, bookings and payments take any ISO 4217 code. The app ships with eight: EUR, USD, GBP, JPY, CHF, DKK, MXN and MDL. Users can add any other, with its rate.
 - **Rates.** `preferences.rates` maps codes to units per 1 EUR, e.g. `{ "EUR": 1, "RON": 4.97 }`. They are stored in `ExchangeRate`, one row per user and currency.
   - `null`, or no rows, means "use the defaults".
   - A built-in currency left out uses its default.
@@ -108,7 +108,8 @@ With `NODE_ENV=production` (or `WEB_APP_DIR` set) the API also serves the built 
 - **Journeys with stops.** A plan's optional `segments` are its legs, in order: 2 to 8 (`SegmentDto`: `from`/`to` places, `departDate`/`departTime` and `arriveDate`/`arriveTime` (`YYYY-MM-DD`, `HH:mm`), optional `departZone`/`arriveZone` (IANA zones), `carrier`, `number`, and `leaveAirport` on the leg that lands at a stop the traveller leaves). Stored as one JSONB column (migration `*_flight_segments`); left out for a direct journey. The plan's own times and places are still sent and kept: the app derives them from the first and last legs.
 - **Transport modes** are `TRANSPORT_MODES` of @atlas/domain: flight, train, bus, car, ferry and other. The old "transfer" was retired: migration `*_transfer_to_car` turned saved ones into cars, and the API refuses it (`400 validation`). Local (demo) data reads it as a car (`withCurrentMode`).
 - **Stay prices.** A stay's `nightlyRate` is per room: per night (`priceMode: "night"`, the default) or for the whole stay (`"total"`), times `rooms` (1 by default, up to 999). Older clients that send neither get a price per night for one room. CHECK constraints keep both values valid.
-- **Prices entered in another currency.** A plan's `cost` and a stay's `nightlyRate` are in the trip's currency (the app converts them when saving). `costOriginal` / `nightlyRateOriginal` keep the price as entered and the rate used (`{ "amount": 25, "currency": "EUR", "rate": 1.08 }`, trip-currency units per unit), or are left out. In the database they are three nullable columns each, all set or all null (CHECK), with a positive rate. Their currency also counts as in use.
+- **Car rentals.** A scenario's `rentals` (`RentalDto`, migration `*_rentals`) travel in `PUT …/scenarios/:id` and come back in `GET …/scenarios`, like stays: `name` (the car), optional `provider` and `destinationId` (the stop it is picked up at), `pickup`/`dropoff` places (no drop-off place means the same as the pick-up), `pickupDate`/`pickupTime`/`pickupZone` and `dropoffDate`/`dropoffTime`/`dropoffZone` (the drop-off never before the pick-up, else `400 validation`), and `price` per day (`priceMode: "day"`, the default) or for the whole rental (`"total"`), with `priceOriginal`. The app charges 24-hour blocks from the pick-up, rounded up (`rentalDays` in @atlas/domain). Bookings take `targetType: "rental"` and comparisons `kind: "rental"`; a removed stop only unlinks its rentals.
+- **Prices entered in another currency.** A plan's `cost`, a stay's `nightlyRate` and a rental's `price` are in the trip's currency (the app converts them when saving). `costOriginal` / `nightlyRateOriginal` / `priceOriginal` keep the price as entered and the rate used (`{ "amount": 25, "currency": "EUR", "rate": 1.08 }`, trip-currency units per unit), or are left out. In the database they are three nullable columns each, all set or all null (CHECK), with a positive rate. Their currency also counts as in use.
 
 ## Errors
 
@@ -116,11 +117,11 @@ Every error has the same shape: `{ statusCode, code, message, errors? }`. `code`
 
 | Status | `code` |
 | --- | --- |
-| 400 | `nameRequired`, `invalidEmail`, `weakPassword`, `validation`, `referenceNotFound` (a plan, stay, destination, scenario, option or booking the body points at is not in the trip) |
+| 400 | `nameRequired`, `invalidEmail`, `weakPassword`, `validation`, `referenceNotFound` (a plan, stay, rental, destination, scenario, option or booking the body points at is not in the trip) |
 | 401 | `invalidCredentials` (sign-in), `notSignedIn` (missing, invalid or expired token; account deleted or deactivated; password changed since) |
 | 403 | `wrongPassword` (the current password asked again is wrong) |
 | 404 | `tripNotFound` (also for another user's trip), `scenarioNotFound` |
-| 409 | `emailTaken`, `idConflict` (the id is used by another record), `bookingExists` (needs `removeBookings=true`), `optionLocked`, `lastScenario`, `currencyInUse` (a currency you added is still used by a trip, plan, stay, option, booking or payment) |
+| 409 | `emailTaken`, `idConflict` (the id is used by another record), `bookingExists` (needs `removeBookings=true`), `optionLocked`, `lastScenario`, `currencyInUse` (a currency you added is still used by a trip, plan, stay, rental, option, booking or payment) |
 | 429 | `tooManyAttempts` (sign-in or registration past the rate limit; see `Retry-After`) |
 
 ## Endpoints
@@ -151,8 +152,8 @@ Every route except register, login and health needs a token.
 | DELETE | `/api/trips/:tripId` | Deletes a trip with everything in it (removeBookings=true if it has bookings) |
 | GET | `/api/trips/:tripId/scenarios` | Scenarios of a trip in display order (without plans) |
 | PUT | `/api/trips/:tripId/scenarios/:scenarioId` | Creates (appended) or replaces a scenario; its plans are kept |
-| DELETE | `/api/trips/:tripId/scenarios/:scenarioId` | Deletes a scenario with its route, stays, plans and comparisons (removeBookings=true if it has bookings) |
-| POST | `/api/trips/:tripId/scenarios/:scenarioId/duplicate` | Copies a scenario with new ids: route, stays, plans and comparisons, never bookings or payments |
+| DELETE | `/api/trips/:tripId/scenarios/:scenarioId` | Deletes a scenario with its route, stays, rentals, plans and comparisons (removeBookings=true if it has bookings) |
+| POST | `/api/trips/:tripId/scenarios/:scenarioId/duplicate` | Copies a scenario with new ids: route, stays, rentals, plans and comparisons, never bookings or payments |
 | GET | `/api/trips/:tripId/scenarios/:scenarioId/plans` | Plans of a scenario, in order |
 | PUT | `/api/trips/:tripId/scenarios/:scenarioId/plans/order` | Sets the order of the plans (every plan id, once) |
 | PUT | `/api/trips/:tripId/scenarios/:scenarioId/plans/:planId` | Creates (appended) or replaces a plan |
@@ -172,40 +173,40 @@ Every route except register, login and health needs a token.
   - Ids are unique across the database: an id already used by someone else's record answers `409 idConflict`.
 - **Idempotent deletes.** Deleting a scenario, plan or expense that is already gone answers `204`.
 - **Transactions.** Every write runs in one transaction.
-  - References are `NO ACTION` foreign keys, so what depends on something is deleted first: payments, then bookings, then options, comparisons, stays, plans and destinations, then the scenario or trip.
-  - Plans of a removed destination lose their destination, as the app does (`removeDestination` in `@atlas/domain`).
+  - References are `NO ACTION` foreign keys, so what depends on something is deleted first: payments, then bookings, then options, comparisons, stays, rentals, plans and destinations, then the scenario or trip.
+  - Plans and rentals of a removed destination lose their destination, as the app does (`removeDestination` in `@atlas/domain`).
 
 ### Booking rules
 
 These are the rules of the app (`AtlasStore` and `@atlas/domain`), applied on the server:
 
-- **Bookings are only deleted with explicit confirmation.** Deleting a booked plan, removing a booked stay or a booked option from a scenario, or deleting a scenario or trip with bookings answers `409 bookingExists`. Repeating it with `?removeBookings=true` deletes those booking records with their payments, the equivalent of the app's "… and booking record".
+- **Bookings are only deleted with explicit confirmation.** Deleting a booked plan, removing a booked stay, rental or option from a scenario, or deleting a scenario or trip with bookings answers `409 bookingExists`. Repeating it with `?removeBookings=true` deletes those booking records with their payments, the equivalent of the app's "… and booking record".
 - **A booking left out of `PUT /api/trips/:tripId`** is deleted with its payments. Removing the booking record is itself the explicit action, as in the app.
-- **A booked option cannot change.** Changing the chosen option of a comparison whose plan or stay is booked answers `409 optionLocked`.
-- **Duplicating a scenario never copies bookings or payments.** `POST …/duplicate` uses `duplicateScenario` from `@atlas/domain`: new ids, with comparisons pointing at the copied plans and stays.
-- **Bookings point inside their trip.** Each booking points at a scenario of the trip, a plan or stay of that scenario and, if any, an option compared for it. There is at most one booking per plan or stay, and payments belong to a booking of the same trip.
+- **A booked option cannot change.** Changing the chosen option of a comparison whose plan, stay or rental is booked answers `409 optionLocked`.
+- **Duplicating a scenario never copies bookings or payments.** `POST …/duplicate` uses `duplicateScenario` from `@atlas/domain`: new ids, with comparisons pointing at the copied plans, stays and rentals.
+- **Bookings point inside their trip.** Each booking points at a scenario of the trip, a plan, stay or rental of that scenario and, if any, an option compared for it. There is at most one booking per plan, stay or rental, and payments belong to a booking of the same trip.
 - **A trip keeps at least one scenario** (`409 lastScenario`). Deleting the active or main scenario moves the trip to the first remaining one.
 
 ### Write order for clients
 
-A record can only point at what is already saved: bookings at their scenario, plan or stay and option; comparisons at their plan; expenses at their booking. The frontend's `TripSync` (`frontend/src/app/state/trip-sync.ts`) orders its writes for that:
+A record can only point at what is already saved: bookings at their scenario, plan, stay or rental and option; comparisons at their plan; expenses at their booking. The frontend's `TripSync` (`frontend/src/app/state/trip-sync.ts`) orders its writes for that:
 
-- The trip goes first without the bookings of new plans, stays or options, and again at the end with them.
+- The trip goes first without the bookings of new plans, stays, rentals or options, and again at the end with them. Stays and rentals travel inside the scenario, so their comparisons go with them.
 - A scenario goes before its plans without the comparisons of new plans, and again after them.
 - Duplicating a scenario uses `POST …/duplicate`.
-- A booking that moves to a new target (a plan converted into a stay) keeps its old target, without its option, in the first trip save, so it is never deleted with its payments. It moves in the last trip save, and only then is the old plan deleted, with no `removeBookings` needed.
+- A booking that moves to a new target (a plan converted into a stay, or a car journey into a rental) keeps its old target, without its option, in the first trip save, so it is never deleted with its payments. It moves in the last trip save, and only then is the old plan deleted, with no `removeBookings` needed.
 
 `activeScenarioId` and `primaryScenarioId` have no foreign key, so a new trip can be saved before its first scenario.
 
 ## Database
 
-Thirteen tables mapped from `@atlas/domain`: User, Preferences, ExchangeRate, Trip, Scenario, Destination, Stay, ItineraryItem, AlternativeGroup, Alternative, Reservation, Payment and Task. Diagram and design decisions: [docs/diagrams/er.md](../docs/diagrams/er.md).
+Fourteen tables mapped from `@atlas/domain`: User, Preferences, ExchangeRate, Trip, Scenario, Destination, Stay, Rental, ItineraryItem, AlternativeGroup, Alternative, Reservation, Payment and Task. Diagram and design decisions: [docs/diagrams/er.md](../docs/diagrams/er.md).
 
 - Composition deletes in cascade. Other references are `NO ACTION` foreign keys, so a booking is never deleted as a side effect: the API removes referencing rows first, in one transaction.
 - Reservation and Payment belong to the trip.
 - Value objects (Money, GeoPoint, Budget…) are columns.
 - Expense is derived and not stored.
-- One migration, `prisma/migrations/*_init/migration.sql`. It ends with two CHECK constraints added by hand: a comparison or a booking targets exactly one plan or stay.
+- The first migration, `prisma/migrations/*_init/migration.sql`, ends with two CHECK constraints added by hand: a comparison or a booking targets exactly one plan or stay. Migration `*_rentals` recreated them for three targets (plan, stay or rental), tied a comparison's `kind` to its target column, and added the CHECKs of `Rental`.
 - `User.passwordChangedAt` makes tokens issued before a password change invalid.
 - `Trip.activeScenarioId` and `primaryScenarioId` are required columns without a foreign key.
 - Timestamps are `timestamp(3)` holding UTC, dates are `date`, money is `numeric(14, 2)`, texts are `varchar(n)` and photos are `text`. Emails are stored in lower case, so the unique index works even though PostgreSQL compares case-sensitively.
@@ -232,6 +233,7 @@ Thirteen tables mapped from `@atlas/domain`: User, Preferences, ExchangeRate, Tr
 | `test/currencies.e2e-spec.ts` | Any ISO 4217 currency with its rate, invalid codes and rates, trips and plans in added currencies, prices entered in another currency with their rate (kept, validated, counted as in use), removal refused while in use (only among your own trips) |
 | `test/trips.e2e-spec.ts` | Trips, scenarios, plans and expenses: create, read, replace, reorder, delete, validation and references |
 | `test/bookings.e2e-spec.ts` | The booking rules: confirmation to delete, locked option, duplicate without bookings, bookings inside the trip |
+| `test/rentals.e2e-spec.ts` | Car rentals: save and read, validation, unlinked by a removed stop, bookings (with and without `removeBookings`), comparisons and locked option, duplicate, currency in use, and the database CHECKs |
 | `test/isolation.e2e-spec.ts` | Another user gets 404 on every trip route and cannot reuse ids or point bookings at someone else's records |
 | `test/security.e2e-spec.ts` | Rate limit (429 after 5 attempts, per route and per address, other routes unlimited), Helmet headers, CORS, Swagger in development and not in production |
 

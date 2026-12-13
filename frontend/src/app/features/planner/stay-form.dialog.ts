@@ -12,6 +12,9 @@ import { IconComponent } from '../../shared/icon.component';
 import { PlaceSearchComponent } from '../../shared/place-search.component';
 import { AtlasStore } from '../../state/atlas.store';
 import { TimePipe } from '../../shared/pipes';
+import { DialogService } from '../../shared/dialog/dialog.service';
+import { BookingEditor, BookingSectionComponent, confirmRemoveBooking } from './booking-section';
+import { formContext } from './form-context';
 
 export interface StayFormData {
   stay?: Stay;
@@ -20,6 +23,8 @@ export interface StayFormData {
   checkIn?: ISODate;
   /** A plan to convert into this stay: it fills the form, and saving replaces it. */
   fromItem?: ItineraryItem;
+  /** "Booking and payments": the form opens with its booking section open and in view. */
+  booking?: boolean;
 }
 
 /** The stay a plan describes: its dates and times, place, and total price (as entered) for the whole stay. */
@@ -50,11 +55,11 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-stay-form-dialog',
-  imports: [TimePipe, TranslocoPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent],
+  imports: [TimePipe, TranslocoPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent, BookingSectionComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './planner-forms.scss',
   template: `
-    <app-modal [eyebrow]="(data.fromItem ? 'shared.convertToStay.eyebrow' : data.stay ? 'shared.stayForm.eyebrow.edit' : 'shared.stayForm.eyebrow.new') | transloco" [heading]="data.stay ? data.stay.name : data.fromItem ? data.fromItem.title : ('shared.stayForm.heading' | transloco)">
+    <app-modal [eyebrow]="data.fromItem ? ('shared.convertToStay.eyebrow' | transloco) : data.stay ? ('shared.stayForm.eyebrow.edit' | transloco) : context()" [heading]="data.stay ? data.stay.name : data.fromItem ? data.fromItem.title : ('shared.stayForm.heading' | transloco)">
       <form [id]="formId" [formGroup]="form" (ngSubmit)="save()">
         @if (data.fromItem; as item) {
           <p class="notice"><app-icon name="hotel" /> {{ (itemBooked ? 'shared.convertToStay.noteBooked' : 'shared.convertToStay.note') | transloco: { name: item.title } }}</p>
@@ -126,12 +131,13 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
           }
         </div>
         <label class="field">{{ 'shared.fields.notes' | transloco }}<textarea formControlName="notes" name="notes" autocomplete="off" rows="2"></textarea></label>
-        @if (bookingNote) {
-          <p class="notice"><app-icon name="ticket" /> {{ bookingNote }}</p>
-        }
         <div class="drawer-total">
           <span>{{ quantity() }}</span><strong>{{ total() }}</strong>
         </div>
+        <!-- A converted plan's booking moves to the stay (the note above says so). -->
+        @if (!data.fromItem) {
+          <app-booking-section [editor]="booking" [submitted]="submitted()" amountHint="shared.stayForm.bookingAmountHint" />
+        }
       </form>
       <div class="form-actions" modal-actions>
         <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
@@ -143,24 +149,16 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
 export class StayFormDialog implements DirtyAware {
   /** Lets the actions, outside the form in the dialog's footer, submit it. */
   protected readonly formId = dialogFormId('stay');
-  /** Booked elements: price edits only change the estimate, never the confirmed amount. */
-  protected get bookingNote(): string {
-    const id = this.data.stay?.id;
-    const booking = id ? this.store.reservationFor(id) : undefined;
-    return booking
-      ? t('shared.itemForm.bookingNote', { provider: booking.provider, amount: formatMoney(booking.amount.amount, booking.amount.currency) })
-      : '';
-  }
-
   /** Used by DialogService to confirm before discarding unsaved input. */
   isDirty(): boolean {
-    return this.form.dirty || this.location() !== (this.data.stay?.location ?? null);
+    return this.form.dirty || this.booking.dirty() || this.location() !== (this.data.stay?.location ?? null);
   }
 
   protected readonly store = inject(AtlasStore);
   protected readonly ref = inject(DialogRef);
   protected readonly data = inject<StayFormData>(DIALOG_DATA);
   private readonly fb = inject(FormBuilder);
+  private readonly dialogs = inject(DialogService);
   protected readonly scenario = this.store.activeScenario;
   protected readonly trip = this.store.currentTrip()!;
   /** Built-in currencies, the ones the user added and any already in use. */
@@ -201,13 +199,24 @@ export class StayFormDialog implements DirtyAware {
   protected readonly checkOutMax = addDays(this.trip.endDate, 1);
 
   private readonly values = signal(this.form.getRawValue());
+  /** Above the heading of a new stay: its destination. */
+  protected readonly context = computed(() => formContext(this.trip, this.scenario(), this.values().destinationId));
   protected readonly nights = computed(() => Math.max(0, diffDays(this.values().checkIn, this.values().checkOut)));
   /** The stay as the form describes it, to count its price like the budget does. */
   private readonly draft = computed(() => {
     const v = this.values();
     return { checkIn: v.checkIn, checkOut: v.checkOut, priceMode: v.priceMode, rooms: Number(v.rooms) || 1 };
   });
-  protected readonly total = computed(() => formatMoney(stayUnits(this.draft()) * (Number(this.values().rate) || 0), this.values().currency, { decimals: true }));
+  private readonly totalAmount = computed(() => Math.round(stayUnits(this.draft()) * (Number(this.values().rate) || 0) * 100) / 100);
+  protected readonly total = computed(() => formatMoney(this.totalAmount(), this.values().currency, { decimals: true }));
+
+  /** "Already booked?": the stay's booking and its payments. */
+  protected readonly booking = new BookingEditor(this.fb, this.store, {
+    targetId: this.data.stay?.id,
+    currency: computed(() => this.values().currency),
+    amount: this.totalAmount,
+    open: this.data.booking,
+  });
   /** "3 nights × 2 rooms", "whole stay". */
   protected readonly quantity = computed(() => {
     const d = this.draft();
@@ -227,10 +236,11 @@ export class StayFormDialog implements DirtyAware {
   });
 
   /** The user tried to save: every error shows, not only those of fields already left. */
-  private readonly submitted = signal(false);
+  protected readonly submitted = signal(false);
 
   constructor() {
     this.form.valueChanges.subscribe(() => this.values.set(this.form.getRawValue()));
+    this.form.valueChanges.subscribe(() => this.booking.followAmount());
   }
 
   /**
@@ -257,10 +267,13 @@ export class StayFormDialog implements DirtyAware {
     if (!this.form.controls.name.value) this.form.controls.name.setValue(r.name);
   }
 
-  protected save(): void {
+  protected async save(): Promise<void> {
     this.submitted.set(true);
     this.form.markAllAsTouched();
-    if (this.form.invalid) return;
+    const bookingValid = this.data.fromItem || this.booking.valid();
+    if (this.form.invalid || !bookingValid) return;
+    const change = this.data.fromItem ? ({ kind: 'none' } as const) : this.booking.change();
+    if (change.kind === 'remove' && !(await confirmRemoveBooking(this.dialogs, change.provider))) return;
     const v = this.form.getRawValue();
     const stay = {
       destinationId: v.destinationId,
@@ -280,7 +293,11 @@ export class StayFormDialog implements DirtyAware {
     };
     // A conversion replaces its plan (and moves its booking); otherwise the stay is saved as usual.
     if (this.data.fromItem) this.store.convertItemToStay(this.data.fromItem.id, stay);
-    else this.store.saveStay({ id: this.data.stay?.id, ...stay });
+    else {
+      // The stay first, then its booking: a new stay is stored before what points at it.
+      const id = this.store.saveStay({ id: this.data.stay?.id, ...stay });
+      if (change.kind !== 'none') this.store.saveBooking('stay', id, change.kind === 'set' ? change.booking : null);
+    }
     this.ref.close(true);
   }
 }

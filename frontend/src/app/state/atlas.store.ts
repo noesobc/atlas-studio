@@ -6,7 +6,7 @@ import { AuthService, normalizeEmail } from '../core/auth/auth.service';
 import { DEMO } from '../core/demo';
 import { AppSettings } from '../data/repositories';
 import { TripSync } from './trip-sync';
-import { addDays, Alternative, AlternativeGroup, applyAlternative, budgetLines, BudgetSummary, buildDays, convert, CURRENCIES, currenciesInUse, CurrencyCode, currencyName, currencySymbol, DEFAULT_RATES, Destination, diffDays, emptyScenario, ExchangeRates, findConflicts, ID, isBuiltInCurrency, isCurrencyCode, ISODate, ItineraryItem, itemInTripCurrency, migrateTripZones, Money, moveItem, Payment, pendingPayments, removeDestination, repriceScenario, Reservation, sentenceDayLabel, ReservationTargetType, resolveConflicts, Scenario, shiftScenario, Stay, stayInTripCurrency, stayNightPrice, summarize, today, Trip, TripStatus, uid, withDestinationZone, withInferredArrival, withSegments, withZones } from '@atlas/domain';
+import { addDays, Alternative, AlternativeGroup, applyAlternative, budgetLines, BudgetSummary, buildDays, convert, CURRENCIES, currenciesInUse, CurrencyCode, currencyName, currencySymbol, DEFAULT_RATES, Destination, diffDays, emptyScenario, ExchangeRates, findConflicts, ID, isBuiltInCurrency, isCurrencyCode, ISODate, ItineraryItem, itemInTripCurrency, migrateTripZones, Money, moveItem, Payment, pendingPayments, removeDestination, Rental, rentalDayPrice, rentalInTripCurrency, repriceScenario, Reservation, sentenceDayLabel, ReservationTargetType, resolveConflicts, Scenario, shiftScenario, Stay, stayInTripCurrency, stayNightPrice, summarize, today, Trip, TripStatus, uid, withDestinationZone, withRentalZones, withInferredArrival, withSegments, withZones } from '@atlas/domain';
 import { ToastService } from '../core/toast.service';
 
 export interface NewTripDraft {
@@ -50,6 +50,11 @@ export interface BookingInput {
   /** The compared option booked; defaults to the chosen one. */
   alternativeId?: ID;
   payments: { concept: string; amount: Money; dueDate?: ISODate; dueLabel?: string; paid: boolean }[];
+}
+
+/** A booking as its element's form edits it: its payments keep their ids. */
+export interface BookingEdit extends BookingInput {
+  payments: (BookingInput['payments'][number] & { id?: ID })[];
 }
 
 /**
@@ -553,14 +558,16 @@ export class AtlasStore {
    * to the trip's with today's rates; the price as entered and the rate are kept
    * (see itemInTripCurrency in @atlas/domain).
    */
-  saveStay(stay: Omit<Stay, 'id'> & { id?: ID }): void {
+  saveStay(stay: Omit<Stay, 'id'> & { id?: ID }): ID {
     const currency = this.currentTrip()?.currency;
     const rates = this._rates();
     const priced = (next: Stay, previous?: Stay) => (currency ? stayInTripCurrency(next, previous, currency, rates) : next);
+    const id = stay.id ?? uid('sty');
     this.mutateScenario((s) => {
       if (stay.id) return { ...s, stays: s.stays.map((x) => (x.id === stay.id ? priced({ ...x, ...stay } as Stay, x) : x)) };
-      return { ...s, stays: [...s.stays, priced({ ...stay, id: uid('sty') })].sort((a, b) => a.checkIn.localeCompare(b.checkIn)) };
+      return { ...s, stays: [...s.stays, priced({ ...stay, id })].sort((a, b) => a.checkIn.localeCompare(b.checkIn)) };
     });
+    return id;
   }
 
   /**
@@ -597,6 +604,66 @@ export class AtlasStore {
     return this.removeTarget(id, 'stay', !!opts.removeReservation);
   }
 
+  // ------------------------------------------------------------------ rentals
+
+  /**
+   * Creates or edits a car rental. Its zones follow its places (else its
+   * destination's), and a price in another currency is converted like a stay's.
+   * Returns its id.
+   */
+  saveRental(rental: Omit<Rental, 'id'> & { id?: ID }): ID {
+    const id = rental.id ?? uid('rnt');
+    const rates = this._rates();
+    this.mutateCurrent((trip) => {
+      const priced = (next: Rental, previous: Rental | undefined, s: Scenario) => withRentalZones(rentalInTripCurrency(next, previous, trip.currency, rates), s.destinations);
+      const scenarios = trip.scenarios.map((s) => {
+        if (s.id !== trip.activeScenarioId) return s;
+        const rentals = s.rentals ?? [];
+        const next = rental.id
+          ? rentals.map((x) => (x.id === rental.id ? priced({ ...rental, id } as Rental, x, s) : x))
+          : [...rentals, priced({ ...rental, id } as Rental, undefined, s)];
+        return { ...s, rentals: next.sort((a, b) => a.pickupDate.localeCompare(b.pickupDate)) };
+      });
+      return { ...trip, scenarios };
+    });
+    return id;
+  }
+
+  /**
+   * Replaces a car journey with a rental, in one change (like convertItemToStay):
+   * the rental is added, the plan and its comparison removed, and its booking
+   * (with its payments) moves to the rental.
+   */
+  convertItemToRental(itemId: ID, draft: Omit<Rental, 'id'>): ID {
+    const id = uid('rnt');
+    const rates = this._rates();
+    this.mutateCurrent((trip) => {
+      const scenarios = trip.scenarios.map((s) =>
+        s.id !== trip.activeScenarioId
+          ? s
+          : {
+              ...s,
+              items: s.items.filter((i) => i.id !== itemId),
+              alternativeGroups: s.alternativeGroups.filter((g) => g.targetId !== itemId),
+              rentals: [...(s.rentals ?? []), withRentalZones(rentalInTripCurrency({ ...draft, id } as Rental, undefined, trip.currency, rates), s.destinations)].sort((a, b) =>
+                a.pickupDate.localeCompare(b.pickupDate),
+              ),
+            },
+      );
+      const reservations = trip.reservations.map((r) =>
+        r.scenarioId === trip.activeScenarioId && r.targetType === 'item' && r.targetId === itemId ? { ...r, targetType: 'rental' as const, targetId: id, alternativeId: undefined } : r,
+      );
+      return { ...trip, scenarios, reservations };
+    });
+    this.toast.show(t('shared.store.convertedToRental', { name: draft.name }));
+    return id;
+  }
+
+  /** Refuses to delete a booked rental unless the user explicitly chose to delete its booking record. */
+  removeRental(id: ID, opts: { removeReservation?: boolean } = {}): boolean {
+    return this.removeTarget(id, 'rental', !!opts.removeReservation);
+  }
+
   // ------------------------------------------------------------------ itinerary
 
   /**
@@ -631,13 +698,13 @@ export class AtlasStore {
     return this.removeTarget(id, 'item', !!opts.removeReservation);
   }
 
-  /** Booking of an item or stay in the active scenario, if any. */
+  /** Booking of an item, stay or rental in the active scenario, if any. */
   reservationFor(targetId: ID): Reservation | undefined {
     const trip = this.currentTrip();
     return trip?.reservations.find((r) => r.targetId === targetId && r.scenarioId === trip.activeScenarioId);
   }
 
-  private removeTarget(id: ID, kind: 'item' | 'stay', removeReservation: boolean): boolean {
+  private removeTarget(id: ID, kind: 'item' | 'stay' | 'rental', removeReservation: boolean): boolean {
     if (this.reservationFor(id) && !removeReservation) return false;
     // One mutation, so the plan and its booking can never get out of step.
     this.mutateCurrent((trip) => {
@@ -651,6 +718,7 @@ export class AtlasStore {
                 ...s,
                 items: kind === 'item' ? s.items.filter((x) => x.id !== id) : s.items,
                 stays: kind === 'stay' ? s.stays.filter((x) => x.id !== id) : s.stays,
+                rentals: kind === 'rental' ? (s.rentals ?? []).filter((x) => x.id !== id) : s.rentals,
                 alternativeGroups: s.alternativeGroups.filter((g) => g.targetId !== id),
               },
         ),
@@ -727,6 +795,10 @@ export class AtlasStore {
           startTime: item.startTime,
           endTime: item.endTime,
         };
+      } else if (kind === 'rental') {
+        const rental = (s.rentals ?? []).find((x) => x.id === targetId);
+        if (!rental) return s;
+        current = { id: uid('alt'), title: rental.name, provider: rental.provider ?? '', details: t('shared.store.currentOption'), price: rentalDayPrice(rental), location: rental.pickup };
       } else {
         const stay = s.stays.find((x) => x.id === targetId);
         if (!stay) return s;
@@ -853,6 +925,46 @@ export class AtlasStore {
     }));
     const clean = this.withoutTarget(trip, input.targetId);
     return { ...clean, reservations: [...clean.reservations, reservation], payments: [...clean.payments, ...payments] };
+  }
+
+  /**
+   * Saves the booking of a plan, stay or rental of the active scenario, as its
+   * form left it: a new booking (with its payments), the same booking edited
+   * (it keeps its id, option and date; payments keep their ids and when they
+   * were paid), or none (`null` deletes the record and its payments: the form
+   * asked first).
+   */
+  saveBooking(targetType: ReservationTargetType, targetId: ID, booking: BookingEdit | null): void {
+    const existing = this.reservationFor(targetId);
+    if (!booking) {
+      if (existing) this.removeReservation(existing.id);
+      return;
+    }
+    if (!existing) {
+      this.reserve({ ...booking, targetType, targetId });
+      return;
+    }
+    const now = new Date().toISOString();
+    this.mutateCurrent((trip) => {
+      const before = new Map(trip.payments.filter((p) => p.reservationId === existing.id).map((p) => [p.id, p]));
+      const payments: Payment[] = booking.payments.map((p) => {
+        const old = p.id ? before.get(p.id) : undefined;
+        return {
+          id: old?.id ?? uid('pay'),
+          reservationId: existing.id,
+          concept: p.concept,
+          amount: p.amount,
+          dueDate: p.dueDate,
+          dueLabel: p.dueLabel,
+          paidAt: p.paid ? (old?.paidAt ?? now) : undefined,
+        };
+      });
+      return {
+        ...trip,
+        reservations: trip.reservations.map((r) => (r.id === existing.id ? { ...r, provider: booking.provider, confirmationCode: booking.confirmationCode, amount: booking.amount } : r)),
+        payments: [...trip.payments.filter((p) => p.reservationId !== existing.id), ...payments],
+      };
+    });
   }
 
   removeReservation(reservationId: ID): void {

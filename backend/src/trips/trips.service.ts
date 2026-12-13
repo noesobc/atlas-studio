@@ -83,7 +83,7 @@ export class TripsService {
     const bookings = await this.prisma.reservation.count({ where: { tripId: { in: tripIds } } });
     confirmBookingRemoval(bookings, removeBookings, what);
     await inTransaction(this.prisma, async (tx) => {
-      // Payments and bookings first: they reference plans, stays, options and scenarios with NO ACTION keys.
+      // Payments and bookings first: they reference plans, stays, rentals, options and scenarios with NO ACTION keys.
       await tx.payment.deleteMany({ where: { tripId: { in: tripIds } } });
       await tx.reservation.deleteMany({ where: { tripId: { in: tripIds } } });
       // The rest of the trip is composition and goes in cascade.
@@ -91,17 +91,20 @@ export class TripsService {
     });
   }
 
-  /** A booking must point at a scenario of the trip, a plan or stay of that scenario and, if any, an option compared for it. */
+  /** A booking must point at a scenario of the trip, a plan, stay or rental of that scenario and, if any, an option compared for it. */
   private async checkReservation(tx: Prisma.TransactionClient, tripId: string, r: ReservationDto): Promise<void> {
     const scenario = await tx.scenario.findFirst({ where: { id: r.scenarioId, tripId }, select: { id: true } });
     if (!scenario) throw missingReference(`Booking ${r.id}: scenario ${r.scenarioId} is not in this trip (save the scenario first).`);
+    const where = { id: r.targetId, scenarioId: r.scenarioId };
     const target =
       r.targetType === 'item'
-        ? await tx.itineraryItem.findFirst({ where: { id: r.targetId, scenarioId: r.scenarioId }, select: { id: true } })
-        : await tx.stay.findFirst({ where: { id: r.targetId, scenarioId: r.scenarioId }, select: { id: true } });
-    if (!target) throw missingReference(`Booking ${r.id}: ${r.targetType === 'item' ? 'plan' : 'stay'} ${r.targetId} is not in scenario ${r.scenarioId}.`);
+        ? await tx.itineraryItem.findFirst({ where, select: { id: true } })
+        : r.targetType === 'rental'
+          ? await tx.rental.findFirst({ where, select: { id: true } })
+          : await tx.stay.findFirst({ where, select: { id: true } });
+    if (!target) throw missingReference(`Booking ${r.id}: ${r.targetType === 'item' ? 'plan' : r.targetType} ${r.targetId} is not in scenario ${r.scenarioId}.`);
     if (r.alternativeId) {
-      const targetColumn = r.targetType === 'item' ? { itineraryItemId: r.targetId } : { stayId: r.targetId };
+      const targetColumn = r.targetType === 'item' ? { itineraryItemId: r.targetId } : r.targetType === 'rental' ? { rentalId: r.targetId } : { stayId: r.targetId };
       const option = await tx.alternative.findFirst({ where: { id: r.alternativeId, group: { scenarioId: r.scenarioId, ...targetColumn } }, select: { id: true } });
       if (!option) throw missingReference(`Booking ${r.id}: option ${r.alternativeId} is not compared for ${r.targetId}.`);
     }

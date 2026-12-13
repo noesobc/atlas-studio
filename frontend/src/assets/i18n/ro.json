@@ -26,7 +26,7 @@
       "flight": "Zbor",
       "train": "Tren",
       "bus": "Autobuz",
-      "car": "Mașină",
+      "car": "Transfer",
       "ferry": "Feribot",
       "other": "Altul"
     },
@@ -165,11 +165,6 @@
         "one": "+{{count}} în plus",
         "few": "+{{count}} în plus",
         "other": "+{{count}} în plus"
-      },
-      "pendingPayment": {
-        "one": "{{count}} plată de făcut",
-        "few": "{{count}} plăți de făcut",
-        "other": "{{count}} de plăți de făcut"
       }
     },
     "actions": {
@@ -271,9 +266,7 @@
     "itemForm": {
       "eyebrow": {
         "edit": "EDITEAZĂ PLANUL",
-        "editExpense": "EDITEAZĂ CHELTUIALA",
-        "newExpense": "CHELTUIALĂ NOUĂ",
-        "newPlan": "PLAN NOU"
+        "editExpense": "EDITEAZĂ CHELTUIALA"
       },
       "type": "Tip",
       "titleRequired": "Titlul este obligatoriu",
@@ -297,7 +290,6 @@
       "quantity": "Cantitate / persoane",
       "quantityOnly": "Cantitate",
       "total": "Total",
-      "bookingNote": "Rezervat la {{provider}} pentru {{amount}}. Dacă schimbi prețul, bugetul va număra în continuare suma confirmată până când modifici rezervarea.",
       "realDuration": "Durată reală {{duration}}",
       "examples": {
         "activity": {
@@ -315,27 +307,27 @@
         "transport": {
           "flight": {
             "title": "Ex. Zbor Lisabona → Zürich",
-            "detail": "Ex. Numărul zborului, terminalul"
+            "detail": "Ex. Terminalul 2, check-in cu 2 h înainte"
           },
           "train": {
             "title": "Ex. Tren Zürich → Strasbourg",
-            "detail": "Ex. Numărul trenului, peronul"
+            "detail": "Ex. Vagonul 7, locurile 41–42"
           },
           "bus": {
             "title": "Ex. Autobuz Napoli → Amalfi",
-            "detail": "Ex. Linia, stația"
+            "detail": "Ex. Pleacă din stația Piazza Garibaldi"
           },
           "car": {
-            "title": "Ex. Mașină închiriată în Lisabona",
-            "detail": "Ex. Firma de închirieri, locul de preluare"
+            "title": "Ex. Taxi la hotel",
+            "detail": "Ex. Uber, transferul hotelului"
           },
           "ferry": {
             "title": "Ex. Feribot Positano → Capri",
-            "detail": "Ex. Debarcaderul, ora îmbarcării"
+            "detail": "Ex. Cheiul 3, îmbarcare cu 30 min înainte"
           },
           "other": {
-            "title": "Ex. Taxi la aeroport",
-            "detail": "Ex. Locul de preluare"
+            "title": "Ex. Telecabina spre castel",
+            "detail": "Ex. Bilet dus-întors"
           }
         }
       },
@@ -349,11 +341,8 @@
         "providerRequired": "Introdu furnizorul",
         "paymentInvalid": "Fiecare plată are nevoie de o descriere și o sumă mai mare de 0.",
         "paymentsExceed": "Plățile însumează {{paid}}, mai mult decât suma rezervată ({{amount}}).",
-        "notBooked": "Încă nerezervat",
-        "bookedWith": "Rezervat la {{provider}} · {{amount}}",
-        "allPaid": "Toate plățile sunt făcute",
-        "noPaymentsRecorded": "Nicio plată înregistrată",
-        "priceNote": "Dacă schimbi prețul, bugetul va număra în continuare suma confirmată până când modifici rezervarea."
+        "priceNote": "Dacă schimbi prețul, bugetul va număra în continuare suma confirmată până când modifici rezervarea.",
+        "willRemove": "La salvare se șterge înregistrarea acestei rezervări la {{provider}} și plățile ei. Atlas nu anulează nimic la furnizor."
       },
       "conversion": "{{from}} ≈ {{to}} la salvare",
       "category": "Categorie",
@@ -398,8 +387,7 @@
     },
     "stayForm": {
       "eyebrow": {
-        "edit": "EDITEAZĂ ȘEDEREA",
-        "new": "ȘEDERE NOUĂ"
+        "edit": "EDITEAZĂ ȘEDEREA"
       },
       "heading": "Adaugă o cazare",
       "name": "Numele cazării",
@@ -421,7 +409,8 @@
       },
       "pricePerNight": "Preț pe noapte și cameră",
       "priceTotal": "Preț total pe cameră",
-      "rooms": "Camere"
+      "rooms": "Camere",
+      "bookingAmountHint": "Preț × nopți × camere. Schimbă-l dacă suma confirmată e alta."
     },
     "stayOverlap": {
       "title": "Cazări care se suprapun",
@@ -430,11 +419,8 @@
     },
     "destinationForm": {
       "eyebrow": {
-        "edit": "EDITEAZĂ DESTINAȚIA",
-        "new": "DESTINAȚIE NOUĂ"
+        "edit": "EDITEAZĂ DESTINAȚIA"
       },
-      "heading": "Adaugă în traseu",
-      "subtitle": "Caută un oraș sau un loc ca să-l plasezi pe hartă.",
       "place": "Loc",
       "placeLabel": "Locul destinației",
       "placePlaceholder": "Ex. Sorrento",
@@ -444,13 +430,11 @@
     },
     "scenarioForm": {
       "eyebrow": {
-        "rename": "REDENUMEȘTE",
-        "new": "SCENARIU NOU"
+        "rename": "REDENUMEȘTE"
       },
       "heading": "Creează o altă versiune a călătoriei",
       "subtitle": "Fiecare scenariu are propriul traseu, itinerar și buget.",
       "blank": "Gol",
-      "blankHint": "Începe de la zero",
       "duplicateNamed": "Duplică {{name}}",
       "duplicateNotice": "Rezervările și plățile confirmate nu se duplică: noul scenariu începe cu totul „estimat”.",
       "name": "Nume",
@@ -462,15 +446,8 @@
       "copyName": "{{name}} (copie)"
     },
     "booking": {
-      "eyebrow": {
-        "confirmed": "REZERVARE CONFIRMATĂ",
-        "confirm": "CONFIRMĂ REZERVAREA"
-      },
-      "status": "Stare: {{status}}",
       "due": "Scadent pe {{date}}",
-      "markPending": "Marchează ca neplătit",
       "deletePayment": "Șterge plata",
-      "noPayments": "Nicio plată înregistrată.",
       "addPayment": "Adaugă o plată",
       "concept": "Descriere",
       "amount": "Sumă",
@@ -479,13 +456,7 @@
       "providerPlaceholder": "Ex. Booking, Vueling",
       "code": "Cod de confirmare",
       "confirmedAmount": "Sumă confirmată",
-      "paidNow": "Plătit acum",
-      "restDue": "Restul e scadent",
-      "orCondition": "sau condiție",
-      "conditionPlaceholder": "La destinație",
       "payment": "Plată",
-      "initialPayment": "Avans",
-      "balance": "Rest de plată",
       "deleteRecordTitle": "Ștergi înregistrarea acestei rezervări?",
       "deleteRecordMessage": "Atlas șterge doar înregistrarea și plățile ei din planul tău; nu anulează rezervarea la furnizor. Dacă vrei s-o anulezi cu adevărat, fă-o direct la {{provider}}. Cheltuiala va apărea din nou ca estimată."
     },
@@ -523,8 +494,12 @@
         "message": "Rezervat la {{provider}} {{summary}}. Dacă îl ștergi, se șterge și înregistrarea rezervării și nu mai contează în buget, inclusiv ce s-a plătit deja. Atlas nu anulează rezervări: dacă e nevoie, anuleaz-o direct la {{provider}}.",
         "confirm": {
           "plan": "Șterge planul și înregistrarea rezervării",
-          "stay": "Șterge șederea și înregistrarea rezervării"
+          "stay": "Șterge șederea și înregistrarea rezervării",
+          "rental": "Șterge închirierea și înregistrarea rezervării"
         }
+      },
+      "rental": {
+        "message": "Închirierea și costul ei vor fi scoase din buget."
       }
     },
     "store": {
@@ -548,7 +523,8 @@
       "demoRestored": "Datele de exemplu au fost restabilite",
       "resolvedNoRoom": "Orele au fost ajustate, cu excepția {{plans}}: pe {{date}} nu mai există niciun interval liber.",
       "noRoom": "Pe {{date}} nu există niciun interval liber: niciun plan nu a fost mutat.",
-      "convertedToStay": "„{{name}}” este acum o cazare"
+      "convertedToStay": "„{{name}}” este acum o cazare",
+      "convertedToRental": "„{{name}}” este acum o închiriere auto"
     },
     "resize": {
       "valueText": "{{px}} pixeli lățime"
@@ -591,6 +567,48 @@
         "station": "ieși din gară",
         "port": "ieși din port"
       }
+    },
+    "rental": {
+      "pickup": "Preluare",
+      "dropoff": "Predare"
+    },
+    "rentalForm": {
+      "eyebrow": {
+        "edit": "EDITEAZĂ ÎNCHIRIEREA AUTO"
+      },
+      "heading": "Adaugă o închiriere auto",
+      "destination": "Preluată la oprirea",
+      "name": "Mașină",
+      "namePlaceholder": "Ex. Mașină compactă, Dacia Logan",
+      "nameRequired": "Spune ce mașină",
+      "provider": "Firma de închiriere",
+      "providerPlaceholder": "Ex. Europcar",
+      "place": "Loc",
+      "pickupPlaceLabel": "Locul preluării",
+      "dropoffPlaceLabel": "Locul predării",
+      "placePlaceholder": "Aeroport, birou, adresă…",
+      "day": "Zi",
+      "time": "Ora",
+      "samePlace": "O predau unde o preiau",
+      "dateOrder": "Predarea trebuie să fie după preluare.",
+      "priceMode": "Preț",
+      "priceModes": {
+        "day": "Pe zi",
+        "total": "Toată închirierea"
+      },
+      "pricePerDay": "Preț pe zi",
+      "priceTotal": "Preț total",
+      "notesPlaceholder": "Asigurare, garanție, politica de carburant…",
+      "bookingAmountHint": "Preț × zile. Schimbă-l dacă suma confirmată e alta."
+    },
+    "convertToRental": {
+      "action": "Transformă în închiriere auto",
+      "eyebrow": "Transformă în închiriere auto",
+      "note": "Această închiriere va înlocui călătoria „{{name}}”.",
+      "noteBooked": "Această închiriere va înlocui călătoria „{{name}}”. Rezervarea și plățile ei trec la închiriere.",
+      "confirmTitle": "Transformi „{{name}}” în închiriere auto?",
+      "confirmMessage": "Comparația de opțiuni se șterge: opțiunile unei călătorii nu pot deveni opțiunile unei închirieri. Poți compara închirieri din nou după aceea.",
+      "confirm": "Continuă"
     }
   },
   "home": {
@@ -676,8 +694,7 @@
     "form": {
       "eyebrow": {
         "edit": "EDITEAZĂ CĂLĂTORIA",
-        "info": "INFORMAȚII GENERALE",
-        "route": "TRASEUL INIȚIAL"
+        "new": "CĂLĂTORIE NOUĂ"
       },
       "heading": {
         "info": "Să începem cu esențialul",
@@ -755,7 +772,8 @@
       "kind": {
         "transport": "Transport",
         "stay": "Cazare",
-        "activity": "Activitate"
+        "activity": "Activitate",
+        "rental": "Închiriere auto"
       },
       "status": {
         "pending": "De decis",
@@ -782,25 +800,29 @@
         "title": {
           "transport": "Identificator",
           "stay": "Cazare",
-          "activity": "Activitate"
+          "activity": "Activitate",
+          "rental": "Mașină"
         },
         "titlePlaceholder": {
           "transport": "Ex. VY 6500",
           "stay": "Ex. Hotel Villa Sarah",
-          "activity": "Ex. Tur privat cu barca"
+          "activity": "Ex. Tur privat cu barca",
+          "rental": "Ex. SUV, Dacia Duster"
         },
         "provider": "Furnizor",
         "providerPlaceholder": {
           "transport": "Vueling, Trenitalia…",
           "stay": "Booking, Airbnb…",
-          "activity": "GetYourGuide, operator local…"
+          "activity": "GetYourGuide, operator local…",
+          "rental": "Europcar, Sixt…"
         },
         "details": "Detalii",
         "detailsPlaceholder": "Direct · Doar bagaj de mână",
         "rating": "Evaluare (0–5)",
         "pricePerNight": "Preț pe noapte",
         "pricePerPerson": "Preț de persoană",
-        "link": "Link"
+        "link": "Link",
+        "pricePerDay": "Preț pe zi"
       }
     },
     "editTrip": "Editează călătoria",
@@ -822,7 +844,9 @@
       "accommodation": "Cazare",
       "departure": "Plecare",
       "departureAt": "Plecare {{time}}",
-      "layover": "Escală · {{start}}–{{end}}"
+      "layover": "Escală · {{start}}–{{end}}",
+      "pickupAt": "Preluarea mașinii {{time}}",
+      "dropoffAt": "Predarea mașinii {{time}}"
     },
     "agenda": {
       "modeLabel": "Mod de planificare",
@@ -880,7 +904,13 @@
       "addTransport": "Adaugă transport",
       "addLocal": "Adaugă o deplasare",
       "local": "Deplasări",
-      "return": "Întoarcere"
+      "return": "Întoarcere",
+      "addRental": "Adaugă închiriere auto",
+      "rentalIn": "Închiriere auto în {{place}}",
+      "rentalPickupAt": "Preluare: {{place}}",
+      "rentalDropoffAt": "Predare: {{place}}",
+      "rentalSamePlace": "predată în același loc",
+      "carriedRental": "Mașină închiriată din {{place}}"
     },
     "details": {
       "detail": "Detaliu"
@@ -961,7 +991,6 @@
     "activate": "Activează",
     "openInStudio": "Deschide în Trip Studio",
     "compare": {
-      "kicker": "Comparație detaliată",
       "title": "Scenarii unul lângă altul",
       "metric": "Indicator",
       "route": "Traseu",
@@ -1078,7 +1107,6 @@
       "toPay": "total estimat încă de cheltuit"
     },
     "distribution": {
-      "kicker": "Distribuție",
       "title": "Pe ce se duce bugetul?",
       "limits": "Limite",
       "estimated": "Cost estimat",
@@ -1095,10 +1123,9 @@
       "allClear": "Totul e la zi",
       "allClearMessage": "Nu există plăți în așteptare în acest scenariu.",
       "noneYet": "Încă nu există plăți",
-      "emptyHint": "Plățile se adaugă când marchezi o cheltuială ca rezervată: folosește „Confirmă rezervarea” la o cheltuială sau activează „E deja rezervat?” când o adaugi."
+      "emptyHint": "Plățile se adaugă când marchezi o cheltuială ca rezervată: alege „Rezervare și plăți” din meniul ⋯ al unei cheltuieli sau activează „E deja rezervat?” în formularul ei."
     },
     "expenses": {
-      "kicker": "Detalii",
       "title": "Cheltuieli",
       "search": "Caută cheltuieli",
       "category": "Categorie",
@@ -1120,7 +1147,6 @@
       "enteredAs": "Introdus ca {{amount}}, convertit în moneda călătoriei la salvare"
     },
     "currency": {
-      "eyebrow": "MONEDA CĂLĂTORIEI",
       "heading": "În ce monedă vezi bugetul?",
       "subtitle": "Totalurile, ținta și limitele se afișează în această monedă. Fiecare cheltuială își păstrează moneda în care ai înregistrat-o.",
       "label": "Moneda călătoriei",
@@ -1186,7 +1212,6 @@
     }
   },
   "account": {
-    "eyebrow": "CONT",
     "logout": "Deconectare",
     "settings": {
       "title": "Setări",
@@ -1208,7 +1233,6 @@
       "passwordChanged": "Parola a fost schimbată"
     },
     "danger": {
-      "eyebrow": "CONT",
       "title": "Starea contului",
       "password": "Parolă",
       "reactivated": "Bine ai revenit: contul tău este din nou activ.",

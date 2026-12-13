@@ -20,6 +20,10 @@ import {
   ItineraryItem,
   plural,
   rangeLabel,
+  Rental,
+  rentalEventAsItem,
+  rentalEvents,
+  rentalEventTitle,
   Scenario,
   stayNights,
   summarize,
@@ -80,7 +84,7 @@ export interface ReportDay {
   plans: ReportPlan[];
   /** "+3 more" when plans had to be left out, otherwise ''. */
   more: string;
-  /** What the day costs (its plans and that night's stay), with prices only. */
+  /** What the day costs (its plans, that night's stay and its share of a car rental), with prices only. */
   cost?: string;
 }
 
@@ -187,6 +191,15 @@ export const MORE_GAP = '  ';
 /** Kerning and rounding are not measured: keep a little room. */
 const SAFETY = 0.97;
 
+/** Days a rental's cost is spread over in the day table: from pick-up to the day before drop-off (the pick-up day alone for a same-day rental). */
+function rentalSpan(r: Rental): number {
+  return Math.max(1, diffDays(r.pickupDate, r.dropoffDate));
+}
+
+function rentalHeldOn(r: Rental, date: ISODate): boolean {
+  return r.pickupDate === r.dropoffDate ? date === r.pickupDate : date >= r.pickupDate && date < r.dropoffDate;
+}
+
 /** Plan types that make the day's line: transport, activities and meals. */
 const MAIN_TYPES: ReadonlySet<ItineraryItem['type']> = new Set(['transport', 'activity', 'food']);
 
@@ -244,17 +257,24 @@ export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: Excha
     // Journeys over several days also show on the days they are under way and on their arrival day.
     const travelling = scenario.items.filter((i) => i.type === 'transport' && endsOnLaterDay(i) && i.date! < date && i.endDate! >= date);
     const at = (i: ItineraryItem) => (i.date === date ? i.startTime : i.endDate === date ? i.endTime : '') ?? '';
-    const main = [...travelling, ...items.filter((i) => MAIN_TYPES.has(i.type))].sort((a, b) => at(a).localeCompare(at(b)));
-    // A stay costs its share per night, so the days add up to the total.
+    // Picking up or dropping off a car is part of the day's line, at its time.
+    const carEvents = rentalEvents(scenario, date);
+    const main = [...travelling, ...items.filter((i) => MAIN_TYPES.has(i.type)), ...carEvents.map(rentalEventAsItem)].sort((a, b) => at(a).localeCompare(at(b)));
+    const textOf = (item: ItineraryItem): ReportPlan => {
+      const e = carEvents.find((x) => x.id === item.id);
+      return e ? { text: `${formatTime(e.time)} ${rentalEventTitle(e)}`, booked: booked(e.rental.id) } : planOf(item, date);
+    };
+    // A stay costs its share per night, and a rental its share per day it is held, so the days add up to the total.
     const night = scenario.stays
       .filter((s) => date >= s.checkIn && date < s.checkOut)
       .reduce((sum, s) => sum + cost(s.id) / Math.max(1, stayNights(s)), 0);
-    const dayCost = items.reduce((sum, i) => sum + cost(i.id), night);
+    const car = (scenario.rentals ?? []).filter((r) => rentalHeldOn(r, date)).reduce((sum, r) => sum + cost(r.id) / rentalSpan(r), 0);
+    const dayCost = items.reduce((sum, i) => sum + cost(i.id), night + car);
     return {
       number: String(index + 1),
       date: formatDate(date, { weekday: 'short', day: 'numeric', month: 'short' }),
       place: day?.destinationName ?? placeOf(items.find((i) => i.destinationId)?.destinationId),
-      ...fit(main, date),
+      ...fit(main, date, textOf),
       cost: includePrices && dayCost > 0 ? money(dayCost) : undefined,
     };
   });

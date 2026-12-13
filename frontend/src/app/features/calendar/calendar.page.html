@@ -53,10 +53,10 @@
           <ul class="agenda-list">
             @for (row of agendaRows(); track row.item.id) {
               <li>
-                <button type="button" class="agenda-row" [class]="row.stay ? 'ev-stay' : eventClass(row.item)" [class.conflict]="row.conflict" (click)="openRow(row)">
+                <button type="button" class="agenda-row" [class]="row.stay ? 'ev-stay' : row.rental ? 'ev-transport' : eventClass(row.item)" [class.conflict]="row.conflict" (click)="openRow(row)">
                   <span class="agenda-time">{{ row.time ? (row.time | time) : '—' }}</span>
                   <span class="agenda-copy">
-                    <strong><app-icon [name]="row.stay ? 'hotel' : icon(row.item)" />{{ row.item.title }}</strong>
+                    <strong><app-icon [name]="row.stay ? 'hotel' : row.rental ? 'car' : icon(row.item)" />{{ row.item.title }}</strong>
                     <span>
                       @switch (row.part) {
                         @case ('departure') { {{ 'calendar.segment.departure' | transloco: { time: (row.item.startTime | time), date: (row.item.endDate | day: 'short') } }} }
@@ -65,7 +65,7 @@
                         @default { {{ timeLabel(row.item) }}{{ row.item.location && !row.stay ? ' · ' + row.item.location.name : '' }} }
                       }
                     </span>
-                    @if (!row.stay && routeLabel(row.item); as stops) {
+                    @if (!row.stay && !row.rental && routeLabel(row.item); as stops) {
                       <span class="agenda-stops">{{ stops }}</span>
                     }
                     @if (row.conflict) {
@@ -269,18 +269,19 @@
               (dblclick)="createAt(col.date, $event)"
               (click)="selectedDate.set(col.date)"
             >
-              @for (m of col.markers; track m.event.id) {
-                <!-- Check-in / check-out: a marker at its time over the plans, never a block (no lane, no conflict). -->
+              @for (m of col.markers; track m.id) {
+                <!-- Check-in / check-out, pick-up / drop-off: a marker at its time over the plans, never a block (no lane, no conflict). -->
                 <button
                   type="button"
                   class="stay-marker"
-                  [class.usual]="!m.event.explicit"
+                  [class.rental]="!!m.rental"
+                  [class.usual]="!m.explicit"
                   [style.top.px]="m.top"
-                  [title]="m.label + ' · ' + (m.event.time | time) + (m.event.explicit ? '' : ' · ' + ('studio.agenda.usualTime' | transloco))"
-                  (click)="openStay(m.event.stay, $event)"
+                  [title]="m.label + ' · ' + (m.time | time) + (m.explicit ? '' : ' · ' + ('studio.agenda.usualTime' | transloco))"
+                  (click)="openMarker(m, $event)"
                   (dblclick)="$event.stopPropagation()"
                 >
-                  <app-icon name="hotel" /><span>{{ m.event.time | time }} · {{ m.label }}</span>
+                  <app-icon [name]="m.rental ? 'car' : 'hotel'" /><span>{{ m.time | time }} · {{ m.label }}</span>
                 </button>
               }
               @if (dragPreview(); as drop) {

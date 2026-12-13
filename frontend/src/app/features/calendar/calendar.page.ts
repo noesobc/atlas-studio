@@ -3,7 +3,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { CdkScrollable } from '@angular/cdk/scrolling';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
-import { addDays, addMonths, budgetLines, conflictMessage, diffDays, endsOnLaterDay, formatDate, formatHour, formatTime, hasStops, ID, isBetween, ISODate, itemTimeLabel, itemZoneLabel, ItineraryItem, layovers, leaveStopLabel, legItems, LINE_STATUS_LABELS, minutesToTime, routeLabel, monthLabel, rangeLabel, sentenceDayLabel, shortDayLabel, startOfMonth, startOfWeek, Stay, StayEvent, stayEventAsItem, stayEvents, timeToMinutes, today, tripCountries } from '@atlas/domain';
+import { addDays, addMonths, budgetLines, conflictMessage, diffDays, endsOnLaterDay, formatDate, formatHour, formatTime, hasStops, ID, isBetween, ISODate, itemTimeLabel, itemZoneLabel, ItineraryItem, layovers, leaveStopLabel, legItems, LINE_STATUS_LABELS, minutesToTime, routeLabel, Rental, RentalEvent, rentalEventAsItem, rentalEvents, monthLabel, rangeLabel, sentenceDayLabel, shortDayLabel, startOfMonth, startOfWeek, Stay, StayEvent, stayEventAsItem, stayEvents, timeToMinutes, today, tripCountries } from '@atlas/domain';
 import { ToastService } from '../../core/toast.service';
 import { MapMarker, TripMapComponent } from '../../map/trip-map.component';
 import { IconComponent } from '../../shared/icon.component';
@@ -29,7 +29,20 @@ export interface AgendaRow {
   time: string;
   part: DaySegment['part'] | null;
   stay?: StayEvent;
+  /** A car rental's pick-up or drop-off (a marker like a check-in). */
+  rental?: RentalEvent;
   conflict: boolean;
+}
+
+/** A check-in/out or a car's pick-up/drop-off in the time grid. */
+interface GridMarker {
+  id: string;
+  time: string;
+  explicit: boolean;
+  top: number;
+  label: string;
+  stay?: Stay;
+  rental?: Rental;
 }
 
 const HOUR_PX = 52;
@@ -213,7 +226,7 @@ export class CalendarPage {
   /** Hours shown in the time grid: at least 07–22, widened to fit every plan. */
   protected readonly hourRange = computed(() => {
     const scenario = this.store.activeScenario();
-    const items = [...(scenario?.items ?? []), ...(scenario ? stayEvents(scenario).map(stayEventAsItem) : [])].filter((i) => i.startTime);
+    const items = [...(scenario?.items ?? []), ...(scenario ? stayEvents(scenario).map(stayEventAsItem) : []), ...(scenario ? rentalEvents(scenario).map(rentalEventAsItem) : [])].filter((i) => i.startTime);
     let min = 7;
     let max = 22;
     for (const i of items) {
@@ -317,12 +330,25 @@ export class CalendarPage {
           return piece ? { ...ev, ...piece, conflict: !piece.layover && conflictIds.has(piece.source.id) } : ev;
         }),
         bands: this.bands(date, min, max),
-        // Check-in and check-out: a marker at their time, over the plans, never a block of the grid.
-        markers: stayEvents(scenario, date).map((event) => ({
-          event,
-          top: ((timeToMinutes(event.time) - min * 60) / 60) * HOUR_PX,
-          label: stayEventAsItem(event).title,
-        })),
+        // Check-in and check-out, and a car's pick-up and drop-off: a marker at their time, over the plans, never a block of the grid.
+        markers: [
+          ...stayEvents(scenario, date).map((event): GridMarker => ({
+            id: event.id,
+            time: event.time,
+            explicit: event.explicit,
+            top: ((timeToMinutes(event.time) - min * 60) / 60) * HOUR_PX,
+            label: stayEventAsItem(event).title,
+            stay: event.stay,
+          })),
+          ...rentalEvents(scenario, date).map((event): GridMarker => ({
+            id: event.id,
+            time: event.time,
+            explicit: event.explicit,
+            top: ((timeToMinutes(event.time) - min * 60) / 60) * HOUR_PX,
+            label: rentalEventAsItem(event).title,
+            rental: event.rental,
+          })),
+        ],
         untimed: items.filter((i) => !i.startTime && i.date === date),
       };
     });
@@ -406,6 +432,7 @@ export class CalendarPage {
       const item = stayEventAsItem(e);
       rows.push({ item, time: e.time, part: null, stay: e, conflict: conflicts.has(item.id) });
     }
+    for (const e of rentalEvents(scenario, date)) rows.push({ item: rentalEventAsItem(e), time: e.time, part: null, rental: e, conflict: false });
     const key = (r: AgendaRow) => (r.part === 'through' ? '' : r.time || '99');
     return rows.sort((a, b) => key(a).localeCompare(key(b)));
   });
@@ -448,9 +475,10 @@ export class CalendarPage {
     this.view.set('agenda');
   }
 
-  /** Phones: a plan opens for editing; a check-in/out opens its stay. */
+  /** Phones: a plan opens for editing; a check-in/out opens its stay, a pick-up/drop-off its rental. */
   protected openRow(row: AgendaRow): void {
     if (row.stay) void this.planner.editStay({ stay: row.stay.stay });
+    else if (row.rental) this.planner.editRental({ rental: row.rental.rental });
     else void this.planner.editItem({ item: row.item });
   }
 
@@ -596,10 +624,11 @@ export class CalendarPage {
     this.selectItem(item, event);
   }
 
-  /** A check-in or check-out marker opens its stay. */
-  protected openStay(stay: Stay, event: Event): void {
+  /** A check-in or check-out marker opens its stay; a pick-up or drop-off, its rental. */
+  protected openMarker(marker: GridMarker, event: Event): void {
     event.stopPropagation();
-    void this.planner.editStay({ stay });
+    if (marker.stay) this.planner.editStay({ stay: marker.stay });
+    else if (marker.rental) this.planner.editRental({ rental: marker.rental });
   }
 
   protected edit(item: ItineraryItem, event?: Event): void {

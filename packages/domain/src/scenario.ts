@@ -12,6 +12,7 @@ export function emptyScenario(name: string, description = ''): Scenario {
     description,
     destinations: [],
     stays: [],
+    rentals: [],
     items: [],
     alternativeGroups: [],
     createdAt: new Date().toISOString(),
@@ -37,6 +38,11 @@ export function duplicateScenario(source: Scenario, name: string): Scenario {
     id: remap(s.id, 'sty'),
     destinationId: ref(s.destinationId)!,
   }));
+  const rentals = (source.rentals ?? []).map((r) => ({
+    ...structuredClone(r),
+    id: remap(r.id, 'rnt'),
+    destinationId: ref(r.destinationId),
+  }));
   const items = source.items.map((i) => ({
     ...structuredClone(i),
     id: remap(i.id, 'itm'),
@@ -60,6 +66,7 @@ export function duplicateScenario(source: Scenario, name: string): Scenario {
     sourceScenarioId: source.id,
     destinations,
     stays,
+    rentals,
     items,
     alternativeGroups,
     createdAt: new Date().toISOString(),
@@ -371,7 +378,7 @@ export function moveItem(item: ItineraryItem, date: ISODate, startTime?: string)
 }
 
 /**
- * Applies the chosen alternative to its target item or stay so that the
+ * Applies the chosen alternative to its target item, stay or rental so that the
  * itinerary, calendar, map and budget all reflect the selection.
  */
 export function applyAlternative(scenario: Scenario, groupId: ID, alternativeId: ID): Scenario {
@@ -417,6 +424,13 @@ export function applyAlternative(scenario: Scenario, groupId: ID, alternativeId:
           }
         : item,
     );
+  } else if (group.kind === 'rental') {
+    // A rental option is another car or company: its name, provider and price per day.
+    next.rentals = (scenario.rentals ?? []).map((rental) =>
+      rental.id === group.targetId
+        ? { ...rental, name: alt.title || rental.name, provider: alt.provider || rental.provider, price: { ...alt.price }, priceOriginal: undefined, priceMode: 'day' }
+        : rental,
+    );
   } else {
     next.stays = scenario.stays.map((stay) =>
       stay.id === group.targetId
@@ -427,7 +441,7 @@ export function applyAlternative(scenario: Scenario, groupId: ID, alternativeId:
   return next;
 }
 
-/** Removes a destination together with its stays; items keep existing but lose the link. */
+/** Removes a destination together with its stays; items and rentals keep existing but lose the link. */
 export function removeDestination(scenario: Scenario, destinationId: ID): Scenario {
   const removedStays = new Set(scenario.stays.filter((s) => s.destinationId === destinationId).map((s) => s.id));
   return {
@@ -435,6 +449,7 @@ export function removeDestination(scenario: Scenario, destinationId: ID): Scenar
     destinations: scenario.destinations.filter((d) => d.id !== destinationId),
     stays: scenario.stays.filter((s) => !removedStays.has(s.id)),
     items: scenario.items.map((i) => (i.destinationId === destinationId ? { ...i, destinationId: undefined } : i)),
+    rentals: (scenario.rentals ?? []).map((r) => (r.destinationId === destinationId ? { ...r, destinationId: undefined } : r)),
     alternativeGroups: scenario.alternativeGroups.filter((g) => !removedStays.has(g.targetId)),
   };
 }
@@ -482,6 +497,7 @@ export function shiftScenario(scenario: Scenario, days: number): Scenario {
   return {
     ...scenario,
     stays: scenario.stays.map((s) => ({ ...s, checkIn: addDays(s.checkIn, days), checkOut: addDays(s.checkOut, days) })),
+    rentals: (scenario.rentals ?? []).map((r) => ({ ...r, pickupDate: addDays(r.pickupDate, days), dropoffDate: addDays(r.dropoffDate, days) })),
     // The arrival day and every leg of a journey move with it.
     items: scenario.items.map((i) =>
       i.date

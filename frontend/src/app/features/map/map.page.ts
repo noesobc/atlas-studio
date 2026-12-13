@@ -1,7 +1,7 @@
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CurrencyCode, ID, itemTimeLabel, LINE_STATUS_LABELS, LineStatus, stayNights, stayTotal } from '@atlas/domain';
+import { CurrencyCode, ID, itemTimeLabel, LINE_STATUS_LABELS, LineStatus, rentalQuantityLabel, rentalTotal, stayNights, stayTotal } from '@atlas/domain';
 import { t } from '../../core/i18n/locale';
 import { plural } from '../../core/i18n/plural';
 import { TripMapComponent } from '../../map/trip-map.component';
@@ -135,11 +135,11 @@ export class MapPage {
   });
 
   protected onMarker(markerId: string): void {
-    const [kind, id] = markerId.split(':') as ['item' | 'stay' | 'destination', ID];
+    const [kind, id] = markerId.split(':') as ['item' | 'stay' | 'rental' | 'destination', ID];
     this.state.select({ kind, id });
   }
 
-  /** The tapped marker's plan, stay or stop: time, title and place. */
+  /** The tapped marker's plan, stay, rental or stop: time, title and place. */
   protected readonly selected = computed<MapCard | null>(() => {
     const trip = this.store.currentTrip();
     if (!trip) return null;
@@ -168,6 +168,18 @@ export class MapPage {
         status: status(stay.id),
       };
     }
+    const rental = this.state.selectedRental();
+    if (rental) {
+      return {
+        title: rental.name,
+        detail: [rental.provider, rentalQuantityLabel(rental)].filter(Boolean).join(' · '),
+        icon: 'car',
+        tile: 'transport',
+        price: rentalTotal(rental).amount,
+        currency: rental.price.currency,
+        status: status(rental.id),
+      };
+    }
     const destination = this.state.selectedDestination();
     if (destination) {
       return { title: destination.name, detail: destination.country ?? '', icon: 'pin', tile: 'activity', price: null, currency: trip.currency };
@@ -178,9 +190,11 @@ export class MapPage {
   protected editSelected(): void {
     const item = this.state.selectedItem();
     const stay = this.state.selectedStay();
+    const rental = this.state.selectedRental();
     const destination = this.state.selectedDestination();
     if (item) void this.planner.editItem({ item });
     else if (stay) void this.planner.editStay({ stay });
+    else if (rental) this.planner.editRental({ rental });
     else if (destination) void this.planner.editDestination(destination);
   }
 }

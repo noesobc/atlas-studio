@@ -11,6 +11,7 @@ import type {
   OriginalPrice,
   Payment,
   Place,
+  Rental,
   Reservation,
   Scenario,
   Stay,
@@ -97,6 +98,28 @@ function stayBody(s: Stay) {
   return { id, destinationId, name, checkIn, checkOut, checkInTime, checkOutTime, nightlyRate: money(s.nightlyRate), nightlyRateOriginal: original(s.nightlyRateOriginal), priceMode: s.priceMode ?? 'night', rooms: s.rooms ?? 1, address, location: point(s.location), notes };
 }
 
+function rentalBody(r: Rental) {
+  const { id, destinationId, name, provider, pickupDate, pickupTime, pickupZone, dropoffDate, dropoffTime, dropoffZone, notes } = r;
+  return {
+    id,
+    destinationId,
+    name,
+    provider,
+    pickup: place(r.pickup),
+    pickupDate,
+    pickupTime,
+    pickupZone,
+    dropoff: place(r.dropoff),
+    dropoffDate,
+    dropoffTime,
+    dropoffZone,
+    priceMode: r.priceMode ?? 'day',
+    price: money(r.price),
+    priceOriginal: original(r.priceOriginal),
+    notes,
+  };
+}
+
 function alternativeBody(a: Alternative) {
   const { id, title, provider, details, startTime, endTime, duration, rating, url } = a;
   return { id, title, provider, details, price: money(a.price), startTime, endTime, duration, rating, url, location: point(a.location) };
@@ -116,6 +139,7 @@ function scenarioBody(s: ScenarioRecord) {
     sourceScenarioId,
     destinations: s.destinations.map(destinationBody),
     stays: s.stays.map(stayBody),
+    rentals: (s.rentals ?? []).map(rentalBody),
     alternativeGroups: s.alternativeGroups.map(groupBody),
     createdAt,
   };
