@@ -54,7 +54,7 @@ export interface AlternativeFormData {
       </form>
       <div class="form-actions" modal-actions>
         <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
-        <button type="submit" [attr.form]="formId" class="primary-button">{{ 'shared.actions.save' | transloco }}</button>
+        <button type="submit" [attr.form]="formId" class="primary-button">{{ (data.alternative ? 'shared.actions.saveChanges' : 'studio.alternatives.addOption') | transloco }}</button>
       </div>
     </app-modal>
   `,

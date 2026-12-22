@@ -81,7 +81,7 @@ export class PlannerActions {
   }
 
   /**
-   * "Booking and payments" (or "Confirm booking"): the element's own form, with
+   * "Booking and payments": the element's own form, with
    * its booking section open and in view. There is no separate booking dialog.
    */
   booking(targetType: ReservationTargetType, targetId: ID): void {

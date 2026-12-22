@@ -2,7 +2,7 @@ import { t } from '../../core/i18n/locale';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { diffDays, formatDate, ID, STATUS_LABELS, Task, today, Trip, tripCountries } from '@atlas/domain';
+import { diffDays, formatDate, ID, Task, today, Trip, tripCountries } from '@atlas/domain';
 import { ToastService } from '../../core/toast.service';
 import { IconComponent } from '../../shared/icon.component';
 import { MoneyPipe, RangePipe, PluralPipe } from '../../shared/pipes';
@@ -27,7 +27,6 @@ export class DashboardPage {
   protected readonly store = inject(AtlasStore);
   private readonly toast = inject(ToastService);
   protected readonly actions = inject(TripActions);
-  protected readonly statusLabels = STATUS_LABELS;
   protected readonly newTask = signal('');
   /** Phones: Home is where a trip is used from (today's card, links to its sections). */
   protected readonly mobile = inject(Viewport).mobile;

@@ -6,7 +6,7 @@ import { AuthService, normalizeEmail } from '../core/auth/auth.service';
 import { DEMO } from '../core/demo';
 import { AppSettings } from '../data/repositories';
 import { TripSync } from './trip-sync';
-import { addDays, Alternative, AlternativeGroup, applyAlternative, budgetLines, BudgetSummary, buildDays, convert, CURRENCIES, currenciesInUse, CurrencyCode, currencyName, currencySymbol, DEFAULT_RATES, Destination, diffDays, emptyScenario, ExchangeRates, findConflicts, ID, isBuiltInCurrency, isCurrencyCode, ISODate, ItineraryItem, itemInTripCurrency, migrateTripZones, Money, moveItem, Payment, pendingPayments, removeDestination, Rental, rentalDayPrice, rentalInTripCurrency, repriceScenario, Reservation, sentenceDayLabel, ReservationTargetType, resolveConflicts, Scenario, shiftScenario, Stay, stayInTripCurrency, stayNightPrice, summarize, today, Trip, TripStatus, uid, withDestinationZone, withRentalZones, withInferredArrival, withSegments, withZones } from '@atlas/domain';
+import { addDays, Alternative, AlternativeGroup, applyAlternative, budgetLines, BudgetSummary, buildDays, convert, CURRENCIES, currenciesInUse, CurrencyCode, currencyName, currencySymbol, DEFAULT_RATES, Destination, diffDays, emptyScenario, ExchangeRates, findConflicts, ID, isBuiltInCurrency, isCurrencyCode, ISODate, ItineraryItem, itemInTripCurrency, migrateTripZones, Money, moveItem, Payment, pendingPayments, removeDestination, Rental, rentalDayPrice, rentalInTripCurrency, repriceScenario, Reservation, sentenceDayLabel, ReservationTargetType, resolveConflicts, Scenario, shiftScenario, Stay, STATUS_LABELS, stayInTripCurrency, stayNightPrice, summarize, today, Trip, TripStatus, uid, withDestinationZone, withRentalZones, withInferredArrival, withSegments, withZones } from '@atlas/domain';
 import { ToastService } from '../core/toast.service';
 
 export interface NewTripDraft {
@@ -261,6 +261,12 @@ export class AtlasStore {
 
   statusOf(trip: Trip): TripStatus {
     return trip.endDate < today() ? 'finished' : trip.status;
+  }
+
+  /** The status as shown: "Under way" from the first day to the last, else the trip's own. */
+  statusLabel(trip: Trip): string {
+    const status = this.statusOf(trip);
+    return status !== 'finished' && trip.startDate <= today() ? t('shared.tripStatus.ongoing') : STATUS_LABELS[status];
   }
 
   tripById(id: ID): Trip | undefined {

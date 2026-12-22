@@ -31,7 +31,7 @@ Only the demo account can restore the samples (Settings → Session).
 
 ## Accounts
 
-- **Screens.** Sign in (`/login`), create an account (`/register`) and settings (`/settings`: profile with name, photo and email, password, language, session and account status; `/profile` redirects there). The ⋯ menu next to the profile in the sidebar only has Settings and Log out; on mobile, settings is in the bottom bar.
+- **Screens.** Sign in (`/login`), create an account (`/register`) and settings (`/settings`: profile with name, photo and email, password, language, session and account status; `/profile` redirects there). The ⋯ menu next to the profile in the sidebar only has Settings and Sign out; on mobile, settings is in the bottom bar.
 - **Deactivate or delete the account** (Settings → Account status, both ask for the password).
   - Deactivating signs you out and keeps your trips; signing in again reactivates the account.
   - Deleting removes the account and all its trips, bookings and payments: the API does it on the server, and for the local demo account the app deletes them from this browser.
@@ -94,9 +94,9 @@ Data access goes through **asynchronous repository interfaces** in `data/reposit
 
 ## Loading, error and empty states
 
-- While the trips load, each screen shows a **skeleton** shaped like itself (Home, My trips, Trip Studio, Scenarios, Calendar, Budgets; `shared/states/skeleton.component.ts`). Screen readers hear "Loading…" once, and animations stop with reduced motion.
+- While the trips load, each screen shows a **skeleton** shaped like itself (Home, My trips, Trip Studio, Scenarios, Calendar, Budget; `shared/states/skeleton.component.ts`). Screen readers hear "Loading…" once, and animations stop with reduced motion.
 - If loading fails, the screen shows an **error with Retry** (`shared/states/load-error.component.ts`), which loads the data again.
-- **Empty states**: no trips yet (Home and My trips), no trips matching the filters (with "Clear filters"), nothing with a date in the calendar, an empty route or day in Trip Studio, no pending payments and no expenses in Budgets. An unknown trip shows "We couldn't find this trip".
+- **Empty states**: no trips yet (Home and My trips), no trips matching the filters (with "Clear filters"), nothing with a date in the calendar, an empty route or day in Trip Studio, no pending payments and no expenses in Budget. An unknown trip shows "We couldn't find this trip".
 - Until the app has started (restoring the session) `index.html` shows a small splash instead of a blank page.
 
 ## Modules
@@ -109,7 +109,7 @@ Data access goes through **asynchronous repository interfaces** in `data/reposit
 | `/trips/:id/studio` | **Trip Studio**: route and logistics, daily agenda and map; the "Budget" button in its heading opens the budget page. Each flight, stay or activity can have alternative options, compared in a side panel (optional) |
 | `/trips/:id/scenarios` | **Scenarios** (optional): complete versions of the trip compared side by side, each one exportable as a PDF |
 | `/trips/:id/calendar` | **Calendar**: day / 3-day / week / month views with drag & drop (see "Calendar: dragging and conflicts") and conflict detection. Every view opens on today if it falls within the trip, else on the trip's first day; a date in the URL is kept only inside the trip |
-| `/trips/:id/budget` | **Budgets**: categories, limits, bookings, pending payments and currencies |
+| `/trips/:id/budget` | **Budget**: categories, limits, bookings, pending payments and currencies |
 
 ## Calendar: dragging and conflicts
 
@@ -129,11 +129,11 @@ A journey can stop on the way (a flight with a layover), or join several cities 
 
 - **The journey's own fields** (origin, arrival place, dates, times and zones) always come from its first and last legs (`withSegments`, called by `AtlasStore.saveItem` after `withZones`), so the budget, the PDF and everything else that reads a plan keeps working.
 - **Form** (`ItemFormDialog` with `JourneyLegsComponent`; logic in `features/planner/journey-legs.ts`): a journey is edited by legs, not stops. On top only the title, the mode and the detail; then the list of legs, each with from, to, departure and arrival (day and time) and its real duration through the zones. A single leg looks like a plain journey; with several, each leg has its carrier and number, labelled by mode (airline and flight number, operator and train number, company and line for a bus, a generic "Number / reference" otherwise).
-  - "Add leg" (flight, train, bus and ferry only; a car (or taxi) is one leg, and switching to one joins the legs: `mergedLeg`) starts where the previous leg arrives, on its arrival day. Between two legs, a line "Stop in {place} · {duration}" with "I leave the airport" (station for a train or a bus, port for a ferry).
+  - "Add leg" (flight, train, bus and ferry only; a car (or taxi) is one leg, and switching to one joins the legs: `mergedLeg`) starts where the previous leg arrives, on its arrival day. Between two legs, a line "Layover in {place} · {duration}" ("Escala", "Escală") with "I leave the airport" (station for a train or a bus, port for a ferry).
   - The plan's day, times, origin and arrival place are no longer fields: they come from the first and last legs (`journeyFields`). Arrival days are inferred from the times and zones until the user picks one; each arrival must follow its departure, and each leg leave after the previous one lands (`legsCheck`). At most 8 legs (`MAX_SEGMENTS`).
   - The arrival destination is deduced from the last leg's place (`arrivalDestination`): the nearest destination within 50 km, otherwise the destination of the arrival day. "Arrives in: Lisbon · Change" under the legs lets the user pick another one, or none.
 - **"I leave the airport"** is saved as `leaveAirport` on the leg that lands at the stop. That stop is free time (`layovers(item)[i].free`): `busyIntervals` leaves it out, so `findConflicts` and "Adjust times" ignore it, and a plan there (a visit to Zurich during a 12-hour stop) is fine. A stop spent at the airport keeps the traveller busy, like the rest of the journey.
-- **Daily agenda:** each stop is a context row ("Stop in Zurich · 08:00–20:00 · you leave the airport"; the station or the port by mode, `leaveStopLabel`); a free one has a "+" that opens the plan form on that day, at the landing time, at the stop's place (and in the destination nearby, if the scenario has one). The journey's row, in the agenda and in Route & logistics, lists its stops (`layoverSummary`).
+- **Daily agenda:** each stop is a context row ("Layover in Zurich · 08:00–20:00 · you leave the airport"; the station or the port by mode, `leaveStopLabel`); a free one has a "+" that opens the plan form on that day, at the landing time, at the stop's place (and in the destination nearby, if the scenario has one). The journey's row, in the agenda and in Route & logistics, lists its stops (`layoverSummary`).
 - **Calendar:** one block per leg; a free stop is a faint band behind the plans that takes no lane (double click on it still creates a plan); a stop at the airport is a faint dashed block that takes its lane. Dragging any leg moves the whole journey by the same time (`moveItem` moves every leg). The month view's tooltip, the phone agenda and the inspector show the whole way (`routeLabel`: "Madrid → Frankfurt → Tokyo · 2h layover in Frankfurt").
 - **Map:** one arc per leg and a pin at each stop. **PDF and Home's Today card:** "via Frankfurt" after the journey (`viaLabel`).
 - **Comparisons:** choosing an option for a journey with stops changes its price and provider, never its times (`applyAlternative`). Moving the trip's dates moves every leg (`shiftScenario`).
@@ -150,6 +150,7 @@ A journey can stop on the way (a flight with a layover), or join several cities 
   - **Header:** the title, plus `modal-top` above it and `modal-tabs` below it (e.g. the plan type).
   - **Body:** everything else.
   - **Footer:** the element marked `modal-actions`. A form's buttons live there, outside the `<form>`, and submit it with `[attr.form]="formId"` (`dialogFormId()`). Inside `@if`, the footer must be the only root element of its block so it reaches the slot.
+- **Words used everywhere.** The accommodation of a trip is a "stay" in English ("Accommodation" only as the budget category), "alojamiento" in Spanish and "cazare" in Romanian. A journey's stop on the way is a "layover" ("escala", "escală"); the route's stops are "destinations". The active scenario is "ACTIVE" on every screen. Forms submit with "Add …" when they create and "Save changes" when they edit. The trip shows "Under way" from its first day to its last (`AtlasStore.statusLabel`).
 - **Small labels** (the eyebrow above a dialog or page title, a card's kicker) only say what the title doesn't:
   - a new element's form shows where it goes: its destination, else the trip (with the scenario when there are several; `formContext` in `features/planner/form-context.ts`);
   - an edit form shows the action above the element's name ("Edit plan"); a page shows its trip, a count or a status;

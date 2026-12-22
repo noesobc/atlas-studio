@@ -17,7 +17,7 @@ export function itemIcon(item: Pick<ItineraryItem, 'type' | 'transportMode'>): I
       case 'ferry':
         return 'ferry';
       default:
-        return 'route';
+        return 'transit';
     }
   }
   if (item.type === 'food') return 'food';

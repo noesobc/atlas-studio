@@ -3,7 +3,6 @@ import { plural } from '../../core/i18n/plural';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, viewChild } from '@angular/core';
 import { LAYOUT_DEFAULTS, LayoutPrefsService } from '../../core/layout-prefs.service';
-import { STATUS_LABELS } from '@atlas/domain';
 import { RouterLink } from '@angular/router';
 import { Viewport } from '../../core/viewport';
 import { PlannerActions } from '../planner/planner-actions.service';
@@ -30,7 +29,6 @@ export class StudioPage {
   protected readonly store = inject(AtlasStore);
   protected readonly state = inject(StudioState);
   protected readonly trips = inject(TripActions);
-  protected readonly statusLabels = STATUS_LABELS;
   protected readonly layout = inject(LayoutPrefsService);
 
   protected readonly planner = inject(PlannerActions);

@@ -2,7 +2,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { TripStatus } from '@atlas/domain';
 import { IconComponent } from '../../shared/icon.component';
-import { PluralPipe } from '../../shared/pipes';
 import { initialQueryParams, syncQueryParams } from '../../shared/query-state';
 import { LoadErrorComponent } from '../../shared/states/load-error.component';
 import { SkeletonComponent } from '../../shared/states/skeleton.component';
@@ -15,7 +14,7 @@ type Filter = 'all' | TripStatus;
 
 @Component({
   selector: 'app-trips-page',
-  imports: [TranslocoPipe, PluralPipe, IconComponent, ScrollEdgesDirective, TripCardComponent, SkeletonComponent, LoadErrorComponent],
+  imports: [TranslocoPipe, IconComponent, ScrollEdgesDirective, TripCardComponent, SkeletonComponent, LoadErrorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -68,7 +67,6 @@ type Filter = 'all' | TripStatus;
     <section class="page">
       <div class="page-head">
         <div>
-          <span class="eyebrow">{{ store.trips().length | plural: 'trip' }}</span>
           <h1 class="page-title">{{ 'trips.title' | transloco }}</h1>
         </div>
         <button class="primary-button collapse-mobile" (click)="actions.create()"><app-icon name="plus" /> {{ 'trips.create' | transloco }}</button>

@@ -350,6 +350,13 @@
 .legend-activity {
   background: #b9dbdd;
 }
+.legend-other {
+  background: #dcdcd2;
+}
+// A car's pick-up and drop-off are lines in the grid, in the colour of their marker.
+.legend-rental {
+  background: #a27f96;
+}
 
 .conflict-actions {
   display: flex;

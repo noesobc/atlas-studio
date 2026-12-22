@@ -5,7 +5,8 @@
   <div class="page-head">
     <div>
       <span class="eyebrow">{{ trip.name }}</span>
-      <h1 class="page-title">{{ heading() }}</h1>
+      <h1 class="page-title">{{ 'shared.nav.calendar' | transloco }}</h1>
+      <p class="page-subtitle">{{ trip.startDate | range: trip.endDate }}</p>
     </div>
   </div>
 
@@ -62,7 +63,7 @@
                         @case ('departure') { {{ 'calendar.segment.departure' | transloco: { time: (row.item.startTime | time), date: (row.item.endDate | day: 'short') } }} }
                         @case ('arrival') { {{ 'calendar.segment.arrival' | transloco: { time: (row.item.endTime | time), date: (row.item.date | day: 'short') } }} }
                         @case ('through') { {{ 'calendar.segment.through' | transloco }} }
-                        @default { {{ timeLabel(row.item) }}{{ row.item.location && !row.stay ? ' · ' + row.item.location.name : '' }} }
+                        @default { {{ row.stay || row.rental ? (row.item.location?.name ?? '') : timeLabel(row.item) + (row.item.location ? ' · ' + row.item.location.name : '') }} }
                       }
                     </span>
                     @if (!row.stay && !row.rental && routeLabel(row.item); as stops) {
@@ -127,14 +128,14 @@
     </div>
   }
 
-  <button class="primary-button collapse-mobile" (click)="addActivity()"><app-icon name="plus" /> {{ 'calendar.addToDay' | transloco }}</button>
+  <button class="primary-button collapse-mobile" (click)="addActivity()"><app-icon name="plus" /> {{ 'studio.agenda.addToItinerary' | transloco }}</button>
 </section>
 } @else {
 <section class="calendar-page page">
   <div class="page-head">
     <div>
       <span class="eyebrow">{{ trip.name }}</span>
-      <h1 class="page-title">{{ heading() }}</h1>
+      <h1 class="page-title">{{ 'shared.nav.calendar' | transloco }}</h1>
       <p class="page-subtitle">{{ trip.startDate | range: trip.endDate }} · {{ countries() }} · {{ trip.travelers | plural: 'traveler' }}</p>
     </div>
     <div class="heading-actions calendar-heading-actions">
@@ -148,7 +149,7 @@
         </select>
       </label>
       }
-      <button class="primary-button collapse-mobile" (click)="addActivity()"><app-icon name="plus" /> {{ 'calendar.addActivity' | transloco }}</button>
+      <button class="primary-button collapse-mobile" (click)="addActivity()"><app-icon name="plus" /> {{ 'studio.agenda.addToItinerary' | transloco }}</button>
     </div>
   </div>
 
@@ -178,7 +179,7 @@
         <strong>{{ 'calendar.empty.title' | transloco }}</strong>
         <span>{{ 'calendar.empty.message' | transloco }}</span>
       </div>
-      <button type="button" class="secondary-button" (click)="addActivity()"><app-icon name="plus" /> {{ 'calendar.addActivity' | transloco }}</button>
+      <button type="button" class="secondary-button" (click)="addActivity()"><app-icon name="plus" /> {{ 'studio.agenda.addToItinerary' | transloco }}</button>
     </div>
   }
 
@@ -247,8 +248,10 @@
         <div class="calendar-legend">
           <span><i class="legend-transport"></i>{{ 'shared.categories.transport' | transloco }}</span>
           <span><i class="legend-stay"></i>{{ 'shared.categories.stay' | transloco }}</span>
-          <span><i class="legend-food"></i>{{ 'calendar.legend.food' | transloco }}</span>
+          <span><i class="legend-food"></i>{{ 'shared.categories.food' | transloco }}</span>
           <span><i class="legend-activity"></i>{{ 'shared.categories.activity' | transloco }}</span>
+          <span><i class="legend-other"></i>{{ 'shared.categories.other' | transloco }}</span>
+          <span><i class="legend-rental"></i>{{ 'studio.alternatives.kind.rental' | transloco }}</span>
           <small>{{ 'calendar.legend.hint' | transloco }}</small>
         </div>
 

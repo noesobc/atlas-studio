@@ -201,24 +201,9 @@ export class CalendarPage {
     return Array.from({ length: count }, (_, i) => addDays(this.anchor(), i));
   });
 
-  protected readonly heading = computed(() => {
-    switch (this.shownView()) {
-      case 'agenda':
-        return t('calendar.heading.agenda');
-      case 'day':
-        return t('calendar.heading.day');
-      case 'three':
-        return t('calendar.heading.three');
-      case 'month':
-        return monthLabel(this.anchor());
-      default:
-        return t('calendar.heading.week');
-    }
-  });
-
   protected readonly navLabel = computed(() => {
     const dates = this.visibleDates();
-    if (this.view() === 'month') return this.heading();
+    if (this.view() === 'month') return monthLabel(this.anchor());
     if (dates.length === 1) return formatDate(dates[0], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
     return rangeLabel(dates[0], dates.at(-1)!);
   });

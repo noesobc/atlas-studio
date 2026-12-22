@@ -202,7 +202,7 @@ function rentalOrder(group: AbstractControl): ValidationErrors | null {
       </form>
       <div class="form-actions" modal-actions>
         <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
-        <button type="submit" [attr.form]="formId" class="primary-button" [disabled]="!(scenario()?.destinations?.length)">{{ 'shared.actions.save' | transloco }}</button>
+        <button type="submit" [attr.form]="formId" class="primary-button" [disabled]="!(scenario()?.destinations?.length)">{{ (data.rental ? 'shared.actions.saveChanges' : data.fromItem ? 'shared.convertToRental.action' : 'studio.route.addRental') | transloco }}</button>
       </div>
     </app-modal>
   `,

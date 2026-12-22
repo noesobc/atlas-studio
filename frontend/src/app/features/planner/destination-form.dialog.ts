@@ -44,7 +44,7 @@ export interface DestinationFormData {
       </form>
       <div class="form-actions" modal-actions>
         <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
-        <button type="submit" [attr.form]="formId" class="primary-button">{{ (data.destination ? 'shared.actions.save' : 'studio.route.addDestination') | transloco }}</button>
+        <button type="submit" [attr.form]="formId" class="primary-button">{{ (data.destination ? 'shared.actions.saveChanges' : 'studio.route.addDestination') | transloco }}</button>
       </div>
     </app-modal>
   `,

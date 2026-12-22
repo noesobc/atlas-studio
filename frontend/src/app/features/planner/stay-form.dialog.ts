@@ -145,7 +145,7 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
       </form>
       <div class="form-actions" modal-actions>
         <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
-        <button type="submit" [attr.form]="formId" class="primary-button" [disabled]="!(scenario()?.destinations?.length)">{{ 'shared.actions.save' | transloco }}</button>
+        <button type="submit" [attr.form]="formId" class="primary-button" [disabled]="!(scenario()?.destinations?.length)">{{ (data.stay ? 'shared.actions.saveChanges' : data.fromItem ? 'shared.convertToStay.action' : 'studio.route.addStay') | transloco }}</button>
       </div>
     </app-modal>
   `,

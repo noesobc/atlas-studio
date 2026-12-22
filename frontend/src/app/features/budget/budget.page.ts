@@ -137,6 +137,11 @@ export class BudgetPage {
     return item?.type === 'transport' && line.category === 'transport' ? itemIcon(item) : this.categoryIcons[line.category];
   }
 
+  /** A pending payment shows the icon of what it pays for, like its line (a bus, a plane, the stay). */
+  protected paymentIcon(p: { reservation: { targetType: BudgetLine['targetType']; targetId: string }; category: BudgetLine['category'] }): IconName {
+    return this.lineIcon({ targetType: p.reservation.targetType, targetId: p.reservation.targetId, category: p.category } as BudgetLine);
+  }
+
   /** Booked line whose plan estimate drifted from the confirmed amount. */
   protected differs(line: BudgetLine): boolean {
     return Math.abs(line.estimateBase - line.totalBase) >= 1;

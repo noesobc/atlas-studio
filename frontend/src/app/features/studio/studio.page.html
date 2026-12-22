@@ -5,7 +5,7 @@
 <section class="studio-mobile page">
   <div class="page-head">
     <div>
-      <div class="eyebrow"><span class="status-dot"></span>{{ statusLabels[store.statusOf(trip)] }}</div>
+      <div class="eyebrow"><span class="status-dot"></span>{{ store.statusLabel(trip) }}</div>
       <h1 class="page-title">{{ trip.name }}</h1>
     </div>
     <div class="heading-actions">
@@ -31,7 +31,7 @@
 <section class="studio page">
   <div class="page-head trip-heading">
     <div>
-      <div class="eyebrow"><span class="status-dot"></span>{{ statusLabels[store.statusOf(trip)] }}</div>
+      <div class="eyebrow"><span class="status-dot"></span>{{ store.statusLabel(trip) }}</div>
       <h1 class="page-title">{{ trip.name }}</h1>
       <p class="page-subtitle">{{ trip.startDate | range: trip.endDate }} · {{ state.days().length | plural: 'day' }} · {{ trip.travelers | plural: 'traveler' }}</p>
     </div>

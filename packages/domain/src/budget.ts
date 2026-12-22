@@ -238,7 +238,7 @@ export function budgetLines(trip: Trip, scenario: Scenario, rates: ExchangeRates
         title: item.title,
         category: itemCategory(item),
         date: item.date,
-        dateLabel: !item.date ? t('shared.noDate') : item.endDate && item.endDate > item.date ? compactRange(item.date, item.endDate) : formatDate(item.date, { day: 'numeric', month: 'short', year: 'numeric' }),
+        dateLabel: !item.date ? t('shared.noDate') : item.endDate && item.endDate > item.date ? compactRange(item.date, item.endDate) : formatDate(item.date, { day: 'numeric', month: 'short' }),
         unit: item.cost,
         quantity: item.quantity || 1,
         quantityLabel: `${item.quantity || 1}`,

@@ -1,7 +1,7 @@
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { STATUS_LABELS, Trip } from '@atlas/domain';
+import { Trip } from '@atlas/domain';
 import { ClickOutsideDirective } from '../../shared/click-outside.directive';
 import { IconComponent } from '../../shared/icon.component';
 import { MenuDirective } from '../../shared/menu.directive';
@@ -84,7 +84,7 @@ export class TripCardComponent {
   }
 
   protected readonly status = computed(() => this.store.statusOf(this.trip()));
-  protected readonly statusLabel = computed(() => STATUS_LABELS[this.status()]);
+  protected readonly statusLabel = computed(() => this.store.statusLabel(this.trip()));
   protected readonly progress = computed(() => this.store.progressOf(this.trip()));
   protected readonly cover = EMPTY_COVER;
   private readonly primary = computed(() => {

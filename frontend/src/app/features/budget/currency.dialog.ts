@@ -167,7 +167,7 @@ let nextId = 0;
 
       <div class="form-actions" modal-actions>
         <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
-        <button type="button" class="primary-button" (click)="save()">{{ 'shared.actions.save' | transloco }}</button>
+        <button type="button" class="primary-button" (click)="save()">{{ 'shared.actions.saveChanges' | transloco }}</button>
       </div>
     </app-modal>
   `,

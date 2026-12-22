@@ -56,7 +56,7 @@ export interface ScenarioFormData {
       </form>
       <div class="form-actions" modal-actions>
         <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
-        <button type="submit" [attr.form]="formId" class="primary-button">{{ (data.scenario ? 'shared.actions.save' : source() ? 'scenarios.menu.duplicate' : 'shared.scenarioForm.create') | transloco }}</button>
+        <button type="submit" [attr.form]="formId" class="primary-button">{{ (data.scenario ? 'shared.actions.saveChanges' : source() ? 'scenarios.menu.duplicate' : 'shared.scenarioForm.create') | transloco }}</button>
       </div>
     </app-modal>
   `,
