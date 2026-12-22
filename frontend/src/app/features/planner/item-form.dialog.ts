@@ -318,7 +318,8 @@ export class ItemFormDialog implements DirtyAware {
       startTime: [this.general ? '' : (this.data.item?.startTime ?? this.data.startTime ?? '')],
       endTime: [this.general ? '' : (this.data.item?.endTime ?? '')],
       endDate: [this.data.item?.endDate ?? ''],
-      destinationId: [this.data.item?.destinationId ?? this.data.destinationId ?? ''],
+      // A new plan starts in the destination of its day, as the label above the heading says.
+      destinationId: [this.data.item ? (this.data.item.destinationId ?? '') : (this.data.destinationId ?? this.dayDestination(this.data.date) ?? '')],
       // A journey: its legs (one for a plain journey).
       legs: this.fb.array<LegGroup>(
         initialLegs(this.data.item ?? { date: this.data.date, startTime: this.data.startTime, origin: this.data.origin, location: this.data.location }).map((l) => legGroup(this.fb, l)),
@@ -374,6 +375,11 @@ export class ItemFormDialog implements DirtyAware {
 
   /** Where the last leg lands when it has no place: in its destination's zone. */
   protected readonly arrivalZone: Signal<string | undefined> = computed((): string | undefined => this.scenario()?.destinations.find((d) => d.id === this.destinationId())?.timeZone);
+
+  /** The destination of a day of the trip (of a city visited twice, that day's visit). */
+  private dayDestination(date: string | undefined): string | undefined {
+    return date ? this.store.days().find((d) => d.date === date)?.destinationId : undefined;
+  }
 
   protected destinationName(id: string | undefined): string {
     return (id && this.destinationLabels().get(id)) || t('shared.itemForm.noDestination');
@@ -461,6 +467,9 @@ export class ItemFormDialog implements DirtyAware {
     this.form.controls.date.valueChanges.subscribe((date) => {
       const end = this.form.controls.endDate.value;
       if (end && (!date || end <= date)) this.form.controls.endDate.setValue('');
+      // A new plan's destination follows its day until the user picks one.
+      const destination = this.form.controls.destinationId;
+      if (!this.data.item && !destination.dirty) destination.setValue(this.dayDestination(date) ?? '');
     });
     // Becoming a journey, or no longer one, keeps the day, times and places.
     let type = this.form.controls.type.value;

@@ -17,6 +17,7 @@ import { TripSync } from '../../state/trip-sync';
 import { ItemFormData, ItemFormDialog } from '../planner/item-form.dialog';
 import { PlannerActions } from '../planner/planner-actions.service';
 import { RentalFormData, RentalFormDialog } from '../planner/rental-form.dialog';
+import { StayFormData, StayFormDialog } from '../planner/stay-form.dialog';
 import { ItineraryPanelComponent } from './itinerary-panel.component';
 import { StudioState } from './studio-state';
 
@@ -27,7 +28,7 @@ vi.setConfig({ testTimeout: 60_000 });
 describe('Route & logistics and the daily agenda', () => {
   let store: AtlasStore;
   let state: StudioState;
-  let dialogData: ItemFormData | RentalFormData = {};
+  let dialogData: ItemFormData | RentalFormData | StayFormData = {};
 
   beforeEach(async () => {
     await db.closeDb();
@@ -212,6 +213,40 @@ describe('Route & logistics and the daily agenda', () => {
     expect(after.stays.some((x) => x.destinationId === visit.id) || after.items.some((i) => i.destinationId === visit.id)).toBe(false);
     fixture.destroy();
     await TestBed.inject(TripSync).whenIdle();
+  });
+
+  it('starts a new plan in the destination of its day, and follows the day until one is picked', () => {
+    const [chisinau] = store.activeScenario()!.destinations;
+    dialogData = { date: '2027-05-14', types: ['activity', 'food', 'other'] };
+    const form = TestBed.createComponent(ItemFormDialog);
+    form.detectChanges();
+    const select = (form.nativeElement as HTMLElement).querySelector<HTMLSelectElement>('select[name="destinationId"]')!;
+    expect(select.value).toBe(chisinau.id);
+    expect(text((form.nativeElement as HTMLElement).querySelector('.eyebrow')!)).toBe('Chișinău');
+    form.destroy();
+  });
+
+  it('opens "Booking and payments" on an unbooked stay with the provider empty but no error yet', () => {
+    const stay = store.activeScenario()!.stays.find((x) => !store.reservationFor(x.id))!;
+    dialogData = { stay, booking: true };
+    const form = TestBed.createComponent(StayFormDialog);
+    form.detectChanges();
+    const el = form.nativeElement as HTMLElement;
+    const provider = el.querySelector<HTMLInputElement>('app-booking-section input[name="provider"]')!;
+    expect(provider.hasAttribute('cdk-focus-initial')).toBe(true);
+    provider.dispatchEvent(new Event('blur'));
+    form.detectChanges();
+    expect(el.querySelector('app-booking-section .field-error')).toBeNull();
+    form.destroy();
+  });
+
+  it('has nothing to discard when a plan being converted into a stay is closed untouched', () => {
+    const plan = store.activeScenario()!.items.find((i) => i.type !== 'transport' && i.location)!;
+    dialogData = { fromItem: plan };
+    const form = TestBed.createComponent(StayFormDialog);
+    form.detectChanges();
+    expect((form.componentInstance as StayFormDialog).isDirty()).toBe(false);
+    form.destroy();
   });
 
   it('shows the usual check-in and check-out times, as approximate, when a stay has none set', async () => {

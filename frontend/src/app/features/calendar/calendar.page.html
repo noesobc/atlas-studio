@@ -270,7 +270,7 @@
               (click)="selectedDate.set(col.date)"
             >
               @for (m of col.markers; track m.id) {
-                <!-- Check-in / check-out, pick-up / drop-off: a marker at its time over the plans, never a block (no lane, no conflict). -->
+                <!-- Check-in / check-out, pick-up / drop-off: a line at its time over the plans, its label under them; never a block (no lane, no conflict). -->
                 <button
                   type="button"
                   class="stay-marker"
@@ -281,7 +281,7 @@
                   (click)="openMarker(m, $event)"
                   (dblclick)="$event.stopPropagation()"
                 >
-                  <app-icon [name]="m.rental ? 'car' : 'hotel'" /><span>{{ m.time | time }} · {{ m.label }}</span>
+                  <span><app-icon [name]="m.rental ? 'car' : 'hotel'" />{{ m.time | time }} · {{ m.label }}</span>
                 </button>
               }
               @if (dragPreview(); as drop) {

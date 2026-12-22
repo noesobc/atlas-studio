@@ -155,7 +155,8 @@ export class StayFormDialog implements DirtyAware {
   protected readonly formId = dialogFormId('stay');
   /** Used by DialogService to confirm before discarding unsaved input. */
   isDirty(): boolean {
-    return this.form.dirty || this.booking.dirty() || this.location() !== (this.data.stay?.location ?? null);
+    // Compared with where the form started: the stay, or the plan being converted.
+    return this.form.dirty || this.booking.dirty() || this.location() !== this.initialLocation;
   }
 
   protected readonly store = inject(AtlasStore);
@@ -171,7 +172,9 @@ export class StayFormDialog implements DirtyAware {
   protected readonly currencies = this.store.currencyOptions;
   protected readonly defaultIn = DEFAULT_CHECK_IN;
   protected readonly defaultOut = DEFAULT_CHECK_OUT;
-  protected readonly location = signal<GeoPoint | null>(this.data.stay?.location ?? (this.data.fromItem?.location ? { lat: this.data.fromItem.location.lat, lng: this.data.fromItem.location.lng } : null));
+  /** Where the form starts: the stay's location, or the place of the plan being converted. */
+  private readonly initialLocation: GeoPoint | null = this.data.stay?.location ?? (this.data.fromItem?.location ? { lat: this.data.fromItem.location.lat, lng: this.data.fromItem.location.lng } : null);
+  protected readonly location = signal<GeoPoint | null>(this.initialLocation);
 
   private readonly lastCheckout = this.scenario()?.stays.at(-1)?.checkOut ?? this.trip.startDate;
   /** What the form starts from: the stay being edited, or the plan being converted. */

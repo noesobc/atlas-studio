@@ -86,8 +86,9 @@
     display: block;
     height: auto;
   }
+  // The panel never gets narrower than 360 px (dates and times stay on one line).
   .workspace {
-    grid-template-columns: 300px 1fr;
+    grid-template-columns: 360px minmax(0, 1fr);
     min-height: 0;
   }
   .itinerary-panel {
@@ -102,25 +103,36 @@
   }
 }
 
-@media (max-width: 900px) {
+// Below 1100 px there is no room for both side by side: the map goes on top,
+// at a fixed height, and the panel takes the whole width below it.
+@media (max-width: 1100px) {
   .workspace {
-    grid-template-columns: 280px 1fr;
+    display: flex;
+    flex-direction: column;
+  }
+  // Relative, not static: the map's canvas is absolutely placed inside it.
+  .map-panel {
+    position: relative;
+    top: auto;
+    align-self: stretch;
+    height: 360px;
+    order: -1;
+  }
+  .itinerary-panel {
+    height: auto;
+    border-right: 0;
+    border-top: 1px solid var(--line);
   }
 }
 
 @media (max-width: 767.98px) {
   .workspace {
-    display: flex;
-    flex-direction: column;
     border-radius: 0 0 12px 12px;
   }
   .map-panel {
-    position: static;
     height: 320px;
-    order: -1;
   }
   .itinerary-panel {
-    height: auto;
     border: 0;
   }
   .heading-actions .secondary-button:not(.primary-flag),
