@@ -117,22 +117,25 @@ describe('scenario PDF export', () => {
     expect(report.facts[0].value).toMatch(/^Sep 12\s–\s19, 2029\n8\sdays$/);
     expect(report.route.map((s) => s.name)).toEqual(scenario.destinations.map((d) => d.name));
 
-    // Days with only plans not booked yet (3, 5, 7) are left out; the rest keep their number.
-    expect(report.days.map((d) => d.number)).toEqual(['1', '2', '4', '6', '8']);
+    // Every day of this trip has something dated.
+    expect(report.days.map((d) => d.number)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
     const first = report.days[0];
     expect(first.date).toBe('Wed, Sep 12');
     expect(first.place).toBe('Praiano');
-    // Journeys and the check-in always; the walk around Positano is not booked, so it is not there.
+    // Everything dated, booked or not; booked lines end with " *" (it shows printed in black and white too).
     expect(first.plans).toEqual([
-      { text: '09:40 Flight Barcelona → Naples', booked: true },
-      { text: '12:00 Private transfer to Praiano', booked: true },
-      { text: '15:00 Check-in · Casa Angelina', booked: true },
+      { text: '09:40 Flight Barcelona → Naples *', booked: true },
+      { text: '12:00 Private transfer to Praiano *', booked: true },
+      { text: '15:00 Check-in · Casa Angelina *', booked: true },
+      { text: 'Walk around Positano', booked: false },
     ]);
-    expect(report.days[1].plans).toEqual([{ text: 'Capri by boat', booked: true }]);
-    // A day of moving: check-out, the ferry and the next check-in, each on its own line.
-    expect(report.days[2].plans.map((p) => p.text)).toEqual(['11:00 Check-out · Casa Angelina', '15:00 Ferry Positano → Capri', '15:00 Check-in · Hotel La Floridiana']);
-    // The travel insurance is not booked: no general expenses row.
-    expect(report.undated).toBeUndefined();
+    expect(report.days[1].plans).toEqual([{ text: 'Capri by boat *', booked: true }]);
+    // A day of moving, in time order: the morning walk, check-out, the ferry, the next check-in and dinner, each on its own line.
+    expect(report.days[3].plans.map((p) => p.text)).toEqual(['Path of the Gods', '11:00 Check-out · Casa Angelina *', '15:00 Ferry Positano → Capri', '15:00 Check-in · Hotel La Floridiana', 'Dinner in Capri']);
+    // General expenses too, booked or not.
+    expect(report.undated?.date).toBe('General expenses');
+    expect(report.undated?.plans).toEqual([{ text: 'Travel insurance', booked: false }]);
+    expect(report.labels.bookedNote).toBe('* Booked');
 
     expect(report.stays.map((s) => [s.name, s.place, s.nights, s.booked])).toEqual([
       ['Casa Angelina', 'Praiano', '3 nights', true],
@@ -143,21 +146,16 @@ describe('scenario PDF export', () => {
     expect(report.costs!.total).toBe(report.facts[2].value);
   });
 
-  it('adds the plans not booked yet only when asked, after the timed ones of their day', () => {
+  it('marks every booked line with an asterisk, and only those', () => {
     const { trip, scenario } = sample();
-    const all = buildScenarioReport(trip, scenario, DEFAULT_RATES, { includePrices: false, includeUnbooked: true });
-    expect(all.days.map((d) => d.number)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
-    expect(all.days[0].plans.map((p) => p.text)).toEqual(['09:40 Flight Barcelona → Naples', '12:00 Private transfer to Praiano', '15:00 Check-in · Casa Angelina', 'Walk around Positano']);
-    expect(all.days[0].plans.at(-1)!.booked).toBe(false);
-    expect(all.undated?.date).toBe('General expenses');
-    expect(all.undated?.plans).toEqual([{ text: 'Travel insurance', booked: false }]);
-    // Without the switch, every activity, meal or other plan left is a booked one.
-    const booked = buildScenarioReport(trip, scenario, DEFAULT_RATES, { includePrices: false });
-    const titles = new Map(scenario.items.map((i) => [i.title, i]));
-    for (const day of booked.days) for (const p of day.plans) {
-      const item = titles.get(p.text.replace(/^\d\d:\d\d /, ''));
-      if (item && item.type !== 'transport') expect(p.booked, p.text).toBe(true);
-    }
+    const report = buildScenarioReport(trip, scenario, DEFAULT_RATES, { includePrices: false });
+    const lines = [...report.days.flatMap((d) => d.plans), ...(report.undated?.plans ?? [])];
+    expect(lines.some((p) => p.booked)).toBe(true);
+    expect(lines.some((p) => !p.booked)).toBe(true);
+    for (const p of lines) expect(p.text.endsWith(' *'), p.text).toBe(p.booked);
+    // A plan booked later gets the mark; the same plan without a booking has none.
+    const unbooked = buildScenarioReport({ ...trip, reservations: [] }, scenario, DEFAULT_RATES, { includePrices: false });
+    expect(unbooked.days.flatMap((d) => d.plans).every((p) => !p.text.endsWith(' *'))).toBe(true);
   });
 
   it('names every general expense by its concept, with its category unless it is Other', () => {
@@ -173,7 +171,7 @@ describe('scenario PDF export', () => {
         general('esim', 'Data eSIM'),
       ],
     };
-    const report = buildScenarioReport(trip, withGeneral, DEFAULT_RATES, { includePrices: false, includeUnbooked: true });
+    const report = buildScenarioReport(trip, withGeneral, DEFAULT_RATES, { includePrices: false });
     expect(report.undated?.date).toBe('General expenses');
     expect(report.undated?.plans.map((p) => p.text)).toEqual(['Travel insurance', 'City tax (Accommodation)', 'Metro pass (Transport)', 'Data eSIM']);
     // A general expense counts in its own category.
@@ -190,7 +188,10 @@ describe('scenario PDF export', () => {
     const leg = (id: string, transportMode: ItineraryItem['transportMode'], title: string, startTime: string): ItineraryItem => ({ id, type: 'transport', transportMode, title, date, startTime, cost: { amount: 10, currency: 'EUR' }, quantity: 1 });
     const busy = { ...scenario, items: [...scenario.items, leg('t1', 'train', 'Train Lisbon → Lagos', '07:05'), leg('b1', 'bus', 'Bus Lagos → Sagres', '11:20'), leg('f1', 'ferry', 'Ferry Sagres → Berlengas', '14:00'), leg('t2', 'train', 'Train Lagos → Faro', '18:45')] };
     const day = buildScenarioReport(trip, busy, DEFAULT_RATES, { includePrices: true }).days.find((d) => d.number === '3')!;
-    expect(day.plans.map((p) => p.text)).toEqual(['07:05 Train Lisbon → Lagos', '11:20 Bus Lagos → Sagres', '14:00 Ferry Sagres → Berlengas', '18:45 Train Lagos → Faro']);
+    const journeys = day.plans.map((p) => p.text).filter((text) => /Train|Bus|Ferry/.test(text));
+    expect(journeys).toEqual(['07:05 Train Lisbon → Lagos', '11:20 Bus Lagos → Sagres', '14:00 Ferry Sagres → Berlengas', '18:45 Train Lagos → Faro']);
+    // With the day's plans, each on its own line, none counted as "+N more".
+    expect(day.plans.length).toBe(4 + scenario.items.filter((i) => i.date === date).length);
     expect('more' in day).toBe(false);
     // Each of these fits one line of the plans column, measured in the PDF font.
     for (const p of day.plans) expect(wrappedLines(p.text, p.booked)).toBe(1);
@@ -198,10 +199,15 @@ describe('scenario PDF export', () => {
 
   it('leaves out days with nothing to show, and keeps a check-out the morning after the trip', () => {
     const { trip, scenario } = twentyDayTrip();
-    const report = buildScenarioReport(trip, scenario, DEFAULT_RATES, { includePrices: true });
-    // Moving days (check-out, train, check-in) and the last check-out, the day after the trip ends.
-    expect(report.days.map((d) => d.number)).toEqual(['1', '6', '11', '16', '']);
-    expect(report.days[1].plans.map((p) => p.text)).toEqual(['08:15 Train Lisbon → Porto', '11:00 Check-out · Guesthouse in Lisbon', '15:00 Check-in · Guesthouse in Porto']);
+    // Days 3 and 4 with nothing planned (no plans, no journeys, no check-in or check-out).
+    const quiet = { ...scenario, items: scenario.items.filter((i) => i.date !== addDays(trip.startDate, 2) && i.date !== addDays(trip.startDate, 3)) };
+    const report = buildScenarioReport(trip, quiet, DEFAULT_RATES, { includePrices: true });
+    const numbers = report.days.map((d) => d.number);
+    expect(numbers).not.toContain('3');
+    expect(numbers).not.toContain('4');
+    expect(numbers.slice(0, 3)).toEqual(['1', '2', '5']);
+    // The last check-out, the morning after the trip ends, has its row (no day number).
+    expect(numbers.at(-1)).toBe('');
     expect(report.days.at(-1)!.plans.map((p) => p.text)).toEqual(['11:00 Check-out · Guesthouse in San Sebastián']);
     expect(JSON.stringify(scenarioDocument(report))).not.toMatch(/Free day/);
   });
@@ -213,7 +219,7 @@ describe('scenario PDF export', () => {
     const { trip, scenario } = twentyDayTrip();
     const long = 'A remarkably long and detailed guided tour of every single cathedral, museum, palace and garden in the old town and its harbour';
     const items = scenario.items.map((i) => (i.id === 'itm0-0' ? { ...i, title: long } : i));
-    const day = buildScenarioReport(trip, { ...scenario, items }, DEFAULT_RATES, { includePrices: true, includeUnbooked: true }).days[0];
+    const day = buildScenarioReport(trip, { ...scenario, items }, DEFAULT_RATES, { includePrices: true }).days[0];
     const line = day.plans.find((p) => p.text.includes('remarkably'))!;
     // Whole, on as many lines as it needs.
     expect(line.text.endsWith(long)).toBe(true);
@@ -221,10 +227,10 @@ describe('scenario PDF export', () => {
     expect(textWidth(line.text)).toBeGreaterThan(plansColumnWidth());
     expect(wrappedLines(line.text)).toBe(2);
     expect(wrappedLines('09:00 Short walk')).toBe(1);
-    const doc = JSON.stringify(scenarioDocument(buildScenarioReport(trip, { ...scenario, items }, DEFAULT_RATES, { includePrices: true, includeUnbooked: true })));
+    const doc = JSON.stringify(scenarioDocument(buildScenarioReport(trip, { ...scenario, items }, DEFAULT_RATES, { includePrices: true })));
     expect(doc).toContain(long);
     expect(doc).not.toMatch(/remarkably[^"]*","noWrap":true/);
-    expect(JSON.stringify(scenarioDocument(buildScenarioReport(trip, scenario, DEFAULT_RATES, { includePrices: false, includeUnbooked: true })))).not.toContain(SECRET);
+    expect(JSON.stringify(scenarioDocument(buildScenarioReport(trip, scenario, DEFAULT_RATES, { includePrices: false })))).not.toContain(SECRET);
   });
 
   it('shows each stay with its total only when prices are included, by the stay price rule', () => {
@@ -325,7 +331,7 @@ describe('scenario PDF export', () => {
     expect(report.facts.map((f) => f.label)).toEqual(['Dates', 'Travelers']);
     expect(report.stays.every((s) => s.price === undefined)).toBe(true);
     expect(text).not.toMatch(/€|EUR|Cost summary|Per person|COST/);
-    expect(text).toContain('Plans in bold green are booked.');
+    expect(text).toContain('* Booked');
     expect(text).toContain('BOOKED');
   });
 
@@ -337,7 +343,8 @@ describe('scenario PDF export', () => {
     expect(report.labels.days).toBe('Día a día');
     expect(report.days[0].date).toBe('mié, 12 sept');
     expect(report.facts[0].value).toMatch(/\n8.días$/);
-    expect(report.days[0].plans.map((p) => p.text)).toContain('15:00 Check-in · Casa Angelina');
+    expect(report.days[0].plans.map((p) => p.text)).toContain('15:00 Check-in · Casa Angelina *');
+    expect(report.labels.bookedNote).toBe('* Reservado');
     expect(report.route.map((s) => s.detail)).toEqual(['', '3 noches', '2 noches', '2 noches']);
     expect(report.labels.notBooked).toBe('Sin reservar');
     expect(report.costs!.total).toMatch(/^[\d.]+ €$/);
@@ -348,6 +355,7 @@ describe('scenario PDF export', () => {
     expect(report.days[0].date).toBe('mie., 12 sept.');
     expect(report.facts[0].value).toMatch(/\n8.zile$/);
     expect(report.labels.notBooked).toBe('Nerezervat');
+    expect(report.labels.bookedNote).toBe('* Rezervat');
     expect(report.costs!.total).toMatch(/EUR$/);
     // The app's fonts have no thin or narrow no-break space.
     expect(JSON.stringify(report)).not.toMatch(/[  ]/);
@@ -388,8 +396,8 @@ describe('scenario PDF export', () => {
   it('keeps the booked note with the last row of the day table, so it never opens a page alone', () => {
     type Block = { text?: string; stack?: Block[]; unbreakable?: boolean; table?: { body: { text?: string }[][] } };
     const { trip, scenario } = sample();
-    const content = scenarioDocument(buildScenarioReport(trip, scenario, DEFAULT_RATES, { includePrices: true, includeUnbooked: true })).content as Block[];
-    const block = content.find((b) => b.stack?.some((s) => s.text === 'Plans in bold green are booked.'))!;
+    const content = scenarioDocument(buildScenarioReport(trip, scenario, DEFAULT_RATES, { includePrices: true })).content as Block[];
+    const block = content.find((b) => b.stack?.some((s) => s.text === '* Booked'))!;
     expect(block.unbreakable).toBe(true);
     // The general expenses row is the table's last one here.
     expect(block.stack![0].table!.body.map((row) => row[1].text)).toEqual(['General expenses']);
@@ -399,8 +407,8 @@ describe('scenario PDF export', () => {
 
     // Nothing booked, no note, and the table stays in one piece.
     const unbooked = { ...trip, reservations: [] };
-    const plain = scenarioDocument(buildScenarioReport(unbooked, scenario, DEFAULT_RATES, { includePrices: false, includeUnbooked: true })).content as Block[];
-    expect(JSON.stringify(plain)).not.toContain('Plans in bold green are booked.');
+    const plain = scenarioDocument(buildScenarioReport(unbooked, scenario, DEFAULT_RATES, { includePrices: false })).content as Block[];
+    expect(JSON.stringify(plain)).not.toContain('* Booked');
     expect(plain.find((b) => b.table?.body.some((row) => row[1].text === 'Wed, Sep 12'))!.table!.body.length).toBe(1 + 8 + 1);
   });
 

@@ -229,27 +229,25 @@ Planning only: the map and the budget have their own pages in the bottom bar. Th
 
 ## PDF export
 
-Each scenario's menu on the Scenarios page has **Export PDF**. A dialog asks whether to include prices (on by default) and whether to include the plans not booked yet (off by default), then the PDF is made in the browser; nothing goes through the server.
+Each scenario's menu on the Scenarios page has **Export PDF**. A dialog asks whether to include prices (on by default), then the PDF is made in the browser; nothing goes through the server.
 
 The PDF is a **summary**: a 20-day trip fits in two A4 pages.
 
 - **Header**: the trip and scenario names, the dates (with the number of days on the line below) and the travelers; with prices, the total and the price per person.
 - **Route**: each visit on its own, in date order, with its nights ("Bucharest (1 night) → Brașov (4 nights) → Bucharest (2 nights)"); a destination whose stays are split by another stop's counts once per run of stays (`routeStops`). A stop is marked as a day trip when it is flagged as one, or when it has no nights but has something planned other than transport.
-- **Day by day**: the trip's logistics and what is booked, one row per day with something to show (empty days are left out, and each keeps its day number), plus a last row, **General expenses**, for booked plans without a date. Each row has the date, the place and one line per element, in time order:
-  - always: journeys with their time (and their stops, "via Basel"), check-ins and check-outs ("15:00 Check-in · Central Apartment"), and a car's pick-up and drop-off;
-  - activities, meals and other plans only when booked (confirmed or paid), unless the export includes the plans not booked yet; those without a time go last.
+- **Day by day**: everything dated, one row per day with something to show (empty days are left out, and each keeps its day number), plus a last row, **General expenses**, for plans without a date. Each row has the date, the place and one line per element, in time order: journeys with their time (and their stops, "via Basel"), check-ins and check-outs ("15:00 Check-in · Central Apartment"), a car's pick-up and drop-off, and every activity, meal and other plan, booked or not (those without a time go last).
 
   A check-out or drop-off the morning after the trip still gets its row. There is no cost per day: the costs are in the cost summary.
 
   The general expenses row names each expense by its concept, always, with its category in brackets unless it is "Other" ("City tax (Accommodation)"; `generalExpenseLabel`).
 
-  Each line is measured in points with the font's real glyph widths (`font-metrics.ts`, generated from `public/fonts` by `scripts/font-metrics.mjs`); a line longer than the column wraps onto as many lines as it needs (`wrappedLines`), never cut: a PDF has no other way to show it whole. Booked plans are written in bold green, and a note under the table says so. The note and the table's last row form one unbreakable block, so the note never starts a page on its own.
+  Each line is measured in points with the font's real glyph widths (`font-metrics.ts`, generated from `public/fonts` by `scripts/font-metrics.mjs`); a line longer than the column wraps onto as many lines as it needs (`wrappedLines`), never cut: a PDF has no other way to show it whole. Booked lines (confirmed or paid) are written in bold green and end with " *" (`BOOKED_MARK`), so they show printed in black and white too; the note under the table reads "* Booked". The note and the table's last row form one unbreakable block, so the note never starts a page on its own.
 - **Stays**: a compact list with the name, place, dates and nights, **Booked** when it is booked, and with prices its total as the budget counts it (per night × nights × rooms, or the whole-stay price; the confirmed amount once booked).
 - **Costs**: with prices, a summary by category (booked, not booked, total) plus the price per person. The footnote explains that the total is what is booked plus what is still to book.
 - **Never included**: notes, the options a comparison didn't choose, the scenario description, and booking details (provider, confirmation code, payments).
 - **Language and look**: texts, dates and amounts follow the active language (`scenarios.export.*`). The PDF uses the app's palette and fonts, DM Sans and Manrope, as static TTFs under `public/fonts/` with their OFL licences. They also cover Romanian.
 - **Code** (`features/scenarios/export/`):
-  - `scenario-report.ts` builds the summary as plain translated data, and owns the day table's column widths. It is unit-tested: with and without the plans not booked yet and prices, empty days, busy days, layover names, repeated visits, and what must be left out.
+  - `scenario-report.ts` builds the summary as plain translated data, and owns the day table's column widths. It is unit-tested: the booked mark, with and without prices, empty days, busy days, layover names, repeated visits, and what must be left out.
   - `scenario-pdf.ts` lays it out with [pdfmake](https://pdfmake.github.io/docs/). pdfmake and the fonts load only on the first export (a lazy chunk of about 250 kB gzipped), so they stay out of the initial bundle.
 - **Delivery**: `core/file-export.service.ts` (`FileExport`) downloads the file, or shares it with the system share sheet where the browser can share files. For a Capacitor app, provide a replacement that writes the file with `@capacitor/filesystem` and opens it with `@capacitor/share`:
 

@@ -59,7 +59,7 @@
     - the native app's key comes from `STADIA_API_KEY` at build time (`frontend/scripts/ng.mjs`, `--define`), never written in the repo;
     - CSP: `img-src` tiles.stadiamaps.com, `connect-src` api.stadiamaps.com and tiles.stadiamaps.com.
   - Scenario PDF export, a summary (`features/scenarios/export/`, frontend/README.md "PDF export"):
-    - day by day is logistics and what is booked: journeys, check-ins/outs and car pick-ups/drop-offs always, other plans only when booked unless "Include plans not booked yet" (off by default); empty days left out, one line per element, no cost per day; stays with their total when prices are included; the route lists each visit;
+    - day by day shows everything dated: journeys, check-ins/outs, car pick-ups/drop-offs and every plan, booked or not, booked lines in bold green ending with " *" (note "* Booked"); empty days left out, one line per element, no cost per day; stays with their total when prices are included; the route lists each visit;
     - made in the browser with pdfmake, loaded on demand, using the fonts in `public/fonts/`;
     - never includes notes, discarded options or booking details;
     - each line is measured with the font metrics in `font-metrics.ts` and wraps onto more lines when longer than the column (never cut) (regenerate with `node scripts/font-metrics.mjs` if the fonts change);

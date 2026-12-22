@@ -963,9 +963,6 @@
       "subtitle": "Un resumen de este escenario para compartir con quienes viajan contigo: ruta, itinerario día a día y alojamientos.",
       "includePrices": "Incluir precios",
       "includePricesHint": "El total de cada alojamiento y un resumen por categoría con el total y el precio por persona.",
-      "includeUnbooked": "Incluir planes sin reservar",
-      "includeUnbookedHint": "El día a día muestra transportes, alojamientos, alquileres de coche y lo reservado; esto añade las actividades, comidas y otros planes aún sin reservar.",
-      "privacyNote": "Nunca se incluyen notas internas, opciones descartadas ni datos de reservas como los códigos de confirmación.",
       "download": "Descargar PDF",
       "share": "Compartir",
       "creating": "Creando el PDF…",
@@ -985,7 +982,7 @@
           "place": "Lugar",
           "plans": "Planes"
         },
-        "bookedNote": "Los planes en verde y negrita están reservados.",
+        "bookedNote": "* Reservado",
         "generalExpenses": "Gastos generales",
         "stays": "Alojamientos",
         "noStays": "No hay alojamientos.",
