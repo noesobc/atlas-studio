@@ -4,6 +4,7 @@ import { provideRouter, TitleStrategy, withComponentInputBinding, withInMemorySc
 
 import { environment } from '../environments/environment';
 import { routes } from './app.routes';
+import './core/stop-names';
 import { apiInterceptor } from './core/api/api';
 import { AccountAuthService } from './core/auth/account-auth.service';
 import { AuthService } from './core/auth/auth.service';

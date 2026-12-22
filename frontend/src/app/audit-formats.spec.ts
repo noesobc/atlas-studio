@@ -1,11 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslocoService, TranslocoTestingModule } from '@jsverse/transloco';
-import { budgetLines, DEFAULT_RATES, longDayLabel } from '@atlas/domain';
+import { budgetLines, DEFAULT_RATES, ItineraryItem, layoverSummary, longDayLabel, routeLabel } from '@atlas/domain';
 import en from '../assets/i18n/en.json';
 import es from '../assets/i18n/es.json';
 import { setActiveLanguage } from './core/i18n/locale';
 import { buildSeedTrips } from './data/seed';
 import { itemIcon } from './shared/ui-helpers';
+import './core/stop-names';
 
 beforeEach(() => {
   TestBed.resetTestingModule();
@@ -34,5 +35,19 @@ describe('formats and icons across screens', () => {
   it('gives the "other" means of transport an icon of its own, not the route one', () => {
     expect(itemIcon({ type: 'transport', transportMode: 'other' })).toBe('transit');
     expect(itemIcon({ type: 'transport', transportMode: 'bus' })).toBe('bus');
+  });
+
+  it('names a layover by its city or station in the agenda and Route & logistics, never by a street', () => {
+    const via = { name: 'Centralbahnstrasse 22', lat: 47.547, lng: 7.589 };
+    const item: Pick<ItineraryItem, 'segments' | 'transportMode'> = {
+      transportMode: 'train',
+      segments: [
+        { from: { name: 'Zürich HB', lat: 47.378, lng: 8.54 }, to: via, departDate: '2027-07-20', departTime: '07:00', arriveDate: '2027-07-20', arriveTime: '08:00' },
+        { from: via, to: { name: 'Paris Gare de Lyon', lat: 48.844, lng: 2.374 }, departDate: '2027-07-20', departTime: '08:30', arriveDate: '2027-07-20', arriveTime: '12:00' },
+      ],
+    };
+    expect(layoverSummary(item)).toContain('Basel');
+    expect(layoverSummary(item)).not.toContain('Centralbahnstrasse');
+    expect(routeLabel(item)).toMatch(/^Zürich HB → Basel → Paris Gare de Lyon · /);
   });
 });

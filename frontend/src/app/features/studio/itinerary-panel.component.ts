@@ -4,7 +4,7 @@ import { StayOverlapNoticeComponent } from '../../shared/stay-overlap-notice.com
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { NgTemplateOutlet } from '@angular/common';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, signal } from '@angular/core';
-import { CATEGORY_LABELS, ITEM_TYPE_LABELS, arrivalDayIssue, formatMinutes, budgetLines, compactRange, Destination, formatDate, ID, ItemType, ItineraryItem, itemTimeLabel, itemZoneLabel, Layover, layoverSummary, leaveStopLabel, stopKind, LINE_STATUS_LABELS, LineStatus, Place, plural, Rental, rentalQuantityLabel, rentalTotal, dropoffPlace, DEFAULT_PICKUP, DEFAULT_DROPOFF, shortDayLabel, Stay, stayRooms, stayTotal, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, formatTime, totalNights } from '@atlas/domain';
+import { CATEGORY_LABELS, ITEM_TYPE_LABELS, arrivalDayIssue, formatMinutes, budgetLines, compactRange, Destination, formatDate, ID, ItemType, ItineraryItem, itemTimeLabel, itemZoneLabel, Layover, layoverSummary, leaveStopLabel, stopKind, LINE_STATUS_LABELS, LineStatus, Place, plural, Rental, rentalQuantityLabel, rentalTotal, dropoffPlace, DEFAULT_PICKUP, DEFAULT_DROPOFF, shortDayLabel, Stay, stopName, stayRooms, stayTotal, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, formatTime, totalNights } from '@atlas/domain';
 import { ClickOutsideDirective } from '../../shared/click-outside.directive';
 import { MenuDirective } from '../../shared/menu.directive';
 import { IconComponent } from '../../shared/icon.component';
@@ -100,6 +100,7 @@ export class ItineraryPanelComponent {
 
   /** "12h layover in Zurich Airport · you leave the airport" under a journey with stops. */
   protected layoverSummary = layoverSummary;
+  protected stopName = stopName;
 
   /** Journeys, their stops, stays and rentals: context in the agenda, edited in Route & logistics. */
   protected isContext(entry: AgendaEntry): boolean {

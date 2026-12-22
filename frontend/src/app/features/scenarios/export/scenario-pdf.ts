@@ -1,6 +1,6 @@
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
 import type { ExpenseCategory } from '@atlas/domain';
-import { DAY_TABLE, MORE_GAP, PAGE, PAGES, SEPARATOR, type ReportDay, type ScenarioReport } from './scenario-report';
+import { DAY_TABLE, PAGE, PAGES, type ReportDay, type ScenarioReport } from './scenario-report';
 
 /**
  * A pdfmake node. Built loosely and checked as a whole: pdfmake accepts more
@@ -114,33 +114,24 @@ const COMPACT_LAYOUT = {
   paddingBottom: () => 4,
 };
 
-/** The day's plans on one line, booked ones in the app's green. */
-function plansText(report: ScenarioReport, day: ReportDay): Node {
-  if (!day.plans.length) return { text: day.number ? report.labels.freeDay : '', style: 'empty' };
-  const parts: Node[] = day.plans.flatMap((plan, i) => [
-    ...(i ? [{ text: SEPARATOR, color: COLOR.muted }] : []),
-    plan.booked ? { text: plan.text, bold: true, color: COLOR.tealDark } : { text: plan.text },
-  ]);
-  if (day.more) parts.push({ text: `${MORE_GAP}${day.more}`, color: COLOR.muted });
-  return { text: parts, style: 'plans' };
+/** The day's lines, one per journey, check-in or plan; booked ones in the app's green. */
+function plansText(day: ReportDay): Node {
+  return { stack: day.plans.map((plan): Node => (plan.booked ? { text: plan.text, bold: true, color: COLOR.tealDark, noWrap: true } : { text: plan.text, noWrap: true })), style: 'plans' };
 }
 
 function daysSection(report: ScenarioReport): Node[] {
-  const withPrices = !!report.costs;
   const l = report.labels;
   const c = DAY_TABLE.columns;
-  const titles = [l.day, l.date, l.place, l.plans, ...(withPrices ? [l.cost] : [])];
-  const head: Node[] = titles.map((text, i) => ({ text: text.toUpperCase(), style: 'columnHead', alignment: withPrices && i === titles.length - 1 ? 'right' : 'left' }));
+  const head: Node[] = [l.day, l.date, l.place, l.plans].map((text) => ({ text: text.toUpperCase(), style: 'columnHead' }));
   const row = (day: ReportDay): Node[] => [
     { text: day.number, style: 'dayNumber' },
     // The undated row has no number or place: its label takes both columns.
     day.number ? { text: day.date, style: 'dayDate' } : { text: day.date, style: 'dayDate', colSpan: 2 },
     day.number ? { text: day.place, style: 'dayPlace' } : {},
-    plansText(report, day),
-    ...(withPrices ? [{ text: day.cost ?? '', style: 'amount' }] : []),
+    plansText(day),
   ];
   const rows = [...report.days, ...(report.undated ? [report.undated] : [])];
-  const widths = [c.number, c.date, c.place, '*', ...(withPrices ? [c.cost] : [])];
+  const widths = [c.number, c.date, c.place, '*'];
   const table = (body: Node[][], headerRows = 1, layout: object = COMPACT_LAYOUT): Node => ({ table: { headerRows, dontBreakRows: true, widths, body }, layout });
   const anyBooked = rows.some((d) => d.plans.some((p) => p.booked));
   if (!anyBooked) return [sectionTitle(l.days), table([head, ...rows.map(row)])];
@@ -166,8 +157,11 @@ function staysSection(report: ScenarioReport): Node[] {
     { text: s.place, style: 'dayPlace' },
     { text: s.dates, style: 'cell', noWrap: true },
     { text: s.nights, style: 'dayPlace', alignment: 'right', noWrap: true },
+    // Its total, only when the export includes prices.
+    ...(s.price !== undefined ? [{ text: s.price, style: 'amount' }] : []),
   ]);
-  return [sectionTitle(report.labels.stays), { table: { dontBreakRows: true, widths: ['*', 'auto', 'auto', 'auto'], body }, layout: COMPACT_LAYOUT }];
+  const widths = ['*', 'auto', 'auto', 'auto', ...(report.stays.some((s) => s.price !== undefined) ? ['auto'] : [])];
+  return [sectionTitle(report.labels.stays), { table: { dontBreakRows: true, widths, body }, layout: COMPACT_LAYOUT }];
 }
 
 function costsSection(report: ScenarioReport): Node[] {

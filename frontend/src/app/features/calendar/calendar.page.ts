@@ -3,7 +3,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { CdkScrollable } from '@angular/cdk/scrolling';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
-import { addDays, addMonths, budgetLines, conflictMessage, diffDays, endsOnLaterDay, formatDate, formatHour, formatTime, hasStops, ID, isBetween, ISODate, itemTimeLabel, itemZoneLabel, ItineraryItem, layovers, leaveStopLabel, legItems, LINE_STATUS_LABELS, minutesToTime, routeLabel, Rental, RentalEvent, rentalEventAsItem, rentalEvents, monthLabel, rangeLabel, sentenceDayLabel, shortDayLabel, startOfMonth, startOfWeek, Stay, StayEvent, stayEventAsItem, stayEvents, timeToMinutes, today, tripCountries } from '@atlas/domain';
+import { addDays, addMonths, budgetLines, conflictMessage, diffDays, endsOnLaterDay, formatDate, formatHour, formatTime, hasStops, ID, isBetween, ISODate, itemTimeLabel, itemZoneLabel, ItineraryItem, layovers, leaveStopLabel, legItems, LINE_STATUS_LABELS, minutesToTime, routeLabel, Rental, RentalEvent, rentalEventAsItem, rentalEvents, monthLabel, rangeLabel, sentenceDayLabel, shortDayLabel, startOfMonth, startOfWeek, Stay, stopName, StayEvent, stayEventAsItem, stayEvents, timeToMinutes, today, tripCountries } from '@atlas/domain';
 import { ToastService } from '../../core/toast.service';
 import { MapMarker, TripMapComponent } from '../../map/trip-map.component';
 import { IconComponent } from '../../shared/icon.component';
@@ -263,7 +263,7 @@ export class CalendarPage {
         .map((l): ItineraryItem => ({
           ...item,
           id: `${item.id}~stop${l.index}`,
-          title: t('studio.agenda.layover.title', { place: l.place.name }),
+          title: t('studio.agenda.layover.title', { place: stopName(l.place) }),
           date: l.startDate,
           startTime: l.start,
           endDate: l.endDate > l.startDate ? l.endDate : undefined,
@@ -292,7 +292,7 @@ export class CalendarPage {
             id: `${item.id}~stop${l.index}`,
             top: ((start - min * 60) / 60) * HOUR_PX,
             height: Math.max(0, ((end - start) / 60) * HOUR_PX),
-            label: `${t('studio.agenda.layover.title', { place: l.place.name })} · ${leaveStopLabel(item)}`,
+            label: `${t('studio.agenda.layover.title', { place: stopName(l.place) })} · ${leaveStopLabel(item)}`,
           };
         }),
     );

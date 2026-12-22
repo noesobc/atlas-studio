@@ -1,6 +1,6 @@
 import { t } from '../../core/i18n/locale';
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
-import { endsOnLaterDay, formatTime, GeoPoint, hasStops, ID, itemsForDate, ItineraryItem, Layover, layovers, Place, Rental, rentalDays, rentalEvents, Stay, stayEvents, stayNights, today } from '@atlas/domain';
+import { endsOnLaterDay, formatTime, GeoPoint, hasStops, ID, itemsForDate, ItineraryItem, Layover, layovers, Place, Rental, rentalDays, rentalEvents, Stay, stayEvents, stopName, stayNights, today } from '@atlas/domain';
 import { MapMarker } from '../../map/trip-map.component';
 import { StripDay } from '../../shared/day-strip.component';
 import { itemIcon } from '../../shared/ui-helpers';
@@ -172,7 +172,7 @@ export class StudioState {
             kind: 'poi',
             lat: l.place.lat,
             lng: l.place.lng,
-            label: l.place.name,
+            label: stopName(l.place),
             icon: itemIcon(entry.item),
             sublabel: t('studio.map.layover', { start: formatTime(l.start), end: formatTime(l.end) }),
             active: sel?.kind === 'item' && sel.id === entry.item.id,

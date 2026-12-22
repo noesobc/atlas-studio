@@ -945,7 +945,9 @@
       "eyebrow": "EXPORT PDF",
       "subtitle": "A summary of this scenario to share with the people you travel with: route, day-by-day itinerary and stays.",
       "includePrices": "Include prices",
-      "includePricesHint": "The cost of each day, and a summary by category with the total and the price per person.",
+      "includePricesHint": "The total of each stay, and a summary by category with the total and the price per person.",
+      "includeUnbooked": "Include plans not booked yet",
+      "includeUnbookedHint": "Day by day shows journeys, stays, car rentals and what is booked; this adds the activities, meals and other plans still to book.",
       "privacyNote": "Internal notes, discarded options and booking details such as confirmation codes are never included.",
       "download": "Download PDF",
       "share": "Share",
@@ -964,11 +966,8 @@
           "day": "#",
           "date": "Date",
           "place": "Place",
-          "plans": "Main plans",
-          "cost": "Cost"
+          "plans": "Plans"
         },
-        "freeDay": "Free day",
-        "more": "+{{count}} more",
         "bookedNote": "Plans in bold green are booked.",
         "generalExpenses": "General expenses",
         "stays": "Stays",

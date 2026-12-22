@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import type { GeoPoint } from '@atlas/domain';
+import { distanceKm, type GeoPoint } from '@atlas/domain';
 import { activeLocale } from './i18n/locale';
 import { autocompleteUrl, MapProblem, problemFromStatus } from '../map/map-provider';
 
@@ -119,6 +119,14 @@ function cityResult(city: City, lang: string): GeoResult {
   const name = cityName(city, lang);
   const country = countryName(city[3]);
   return { name, label: country ? `${name}, ${country}` : name, country, countryCode: city[3], lat: city[4], lng: city[5] };
+}
+
+/** The offline city within 30 km of a point, named in the active language (for an address on the way: "via Basel"). */
+export function nearestCity(point: GeoPoint, lang = activeLocale().split('-')[0]): string | undefined {
+  const near = CITIES.map((c) => ({ c, km: distanceKm(point, { lat: c[4], lng: c[5] }) }))
+    .filter((x) => x.km < 30)
+    .sort((a, b) => a.km - b.km)[0];
+  return near ? cityName(near.c, lang) : undefined;
 }
 
 /** Two results for the same place (the offline city and Stadia's), whatever their spelling. */

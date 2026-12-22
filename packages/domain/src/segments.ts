@@ -1,6 +1,6 @@
 import { addDays, formatDuration } from './dates';
 import { t } from './i18n';
-import { ISODate, ItineraryItem, Place, TimeOfDay, TransportMode, TransportSegment } from './models';
+import { GeoPoint, ISODate, ItineraryItem, Place, TimeOfDay, TransportMode, TransportSegment } from './models';
 import { toInstant, zoneAt } from './timezones';
 
 /**
@@ -141,6 +141,27 @@ export function stopKind(mode: TransportMode | undefined): StopKind {
   return mode === 'flight' ? 'airport' : mode === 'ferry' ? 'port' : 'station';
 }
 
+/** The city near a point, if the app knows one (set by configureStopPlaces). */
+let cityNear: (point: GeoPoint) => string | undefined = () => undefined;
+
+/** Lets the app name the city near a place (the frontend uses its offline list of cities). */
+export function configureStopPlaces(nearestCity: (point: GeoPoint) => string | undefined): void {
+  cityNear = nearestCity;
+}
+
+/**
+ * How a stop on the way reads: a station, an airport or a city as it is
+ * ("Basel SBB", "Zurich Airport"), but an address ("Centralbahnstrasse 22")
+ * as its city ("Basel"), else as the street without its number.
+ */
+export function stopName(place: Place): string {
+  if (!/\d/.test(place.name)) return place.name;
+  const city = cityNear(place);
+  if (city) return city;
+  const street = place.name.replace(/\s*\d[\w/-]*/g, '').replace(/[\s,]+$/, '').trim();
+  return street || place.name;
+}
+
 /** "you leave the airport" (or the station, or the port) for a free stop of this journey. */
 export function leaveStopLabel(item: Pick<ItineraryItem, 'transportMode'>): string {
   return t(`shared.layover.leave.${stopKind(item.transportMode)}`);
@@ -149,7 +170,7 @@ export function leaveStopLabel(item: Pick<ItineraryItem, 'transportMode'>): stri
 /** "Layover 2h in Frankfurt Airport · you leave the airport", one per stop. */
 export function layoverSummary(item: Pick<ItineraryItem, 'segments' | 'transportMode'>): string {
   return layovers(item)
-    .map((l) => `${t('shared.layover.summary', { duration: formatDuration(l.minutes), place: l.place.name })}${l.free ? ` · ${leaveStopLabel(item)}` : ''}`)
+    .map((l) => `${t('shared.layover.summary', { duration: formatDuration(l.minutes), place: stopName(l.place) })}${l.free ? ` · ${leaveStopLabel(item)}` : ''}`)
     .join(' · ');
 }
 
@@ -159,12 +180,12 @@ export function layoverSummary(item: Pick<ItineraryItem, 'segments' | 'transport
  */
 export function routeLabel(item: Pick<ItineraryItem, 'segments'>): string {
   if (!hasStops(item)) return '';
-  const places = [item.segments[0].from, ...item.segments.map((s) => s.to)].map((p) => p.name).join(' → ');
+  const places = [item.segments[0].from, ...item.segments.map((s) => s.to)].map(stopName).join(' → ');
   return `${places} · ${layoverSummary(item)}`;
 }
 
 /** "via Zurich Airport" (or several stops), for one-line summaries like the PDF. */
 export function viaLabel(item: Pick<ItineraryItem, 'segments'>): string {
-  const stops = layovers(item).map((l) => l.place.name);
+  const stops = layovers(item).map((l) => stopName(l.place));
   return stops.length ? t('shared.layover.via', { places: stops.join(', ') }) : '';
 }

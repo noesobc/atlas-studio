@@ -53,7 +53,7 @@
               <!-- A stop of a journey: when the traveller leaves the airport, its hours take plans. -->
               <div class="tile layover" [class.free]="entry.layover.free"><app-icon name="pin" /></div>
               <div class="event-copy">
-                <strong>{{ 'studio.agenda.layover.title' | transloco: { place: entry.layover.place.name } }}</strong>
+                <strong>{{ 'studio.agenda.layover.title' | transloco: { place: stopName(entry.layover.place) } }}</strong>
                 <span>{{ layoverLine(entry.layover, entry.item) }}</span>
                 <button type="button" class="link-button edit-in-route" (click)="$event.stopPropagation(); showInRoute(entry)" (keydown.enter)="$event.stopPropagation()">{{ 'studio.agenda.editInRoute' | transloco }}</button>
               </div>
@@ -63,8 +63,8 @@
                   class="icon-button plain add-during"
                   (click)="$event.stopPropagation(); addDuringLayover(entry)"
                   (keydown.enter)="$event.stopPropagation()"
-                  [attr.aria-label]="'studio.agenda.layover.add' | transloco: { place: entry.layover.place.name }"
-                  [title]="'studio.agenda.layover.add' | transloco: { place: entry.layover.place.name }"
+                  [attr.aria-label]="'studio.agenda.layover.add' | transloco: { place: stopName(entry.layover.place) }"
+                  [title]="'studio.agenda.layover.add' | transloco: { place: stopName(entry.layover.place) }"
                 >
                   <app-icon name="plus" />
                 </button>

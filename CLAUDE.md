@@ -35,6 +35,7 @@
     - Trip Studio: planning only (Route & logistics with compact destination cards, then Daily agenda: the same tab order as desktop; the agenda opens first), no map or budget tabs, day strip, compact scenario picker, no dragging or resizing;
     - calendar: Agenda (default) and Month only, no map, no dragging; sideways swipes change the day or month (`SwipeDirective`, passive listeners, not on the day strip).
   - Time zones show as GMT±N in every language (`zoneShortName`).
+  - A stop on the way reads as its city or station, never a street (`stopName` in @atlas/domain; the frontend plugs in its offline cities in `core/stop-names.ts`).
   - Conflicts (`findConflicts`): no minimum length or margin, touching plans are fine, zoned plans compare real instants (frontend/README.md "Calendar: dragging and conflicts").
   - A city can be visited twice: each visit is its own destination ("Add another visit" in the stop's ⋯, `AtlasStore.addVisit`); journeys and plans go to the visit that covers their date, lists name visits by their dates (`shared/destination-visits.ts`). Connected journeys (one leaves within 30 km of where the other arrived, the same day, not before it) travel together to the leg where the last one arrives.
   - Splitters (`ResizeHandleDirective`) sit beside the panel's scrollbar, never over it.
@@ -55,10 +56,11 @@
     - the website is authorized by domain (no key); a quota (429) or domain (401/403) refusal shows a notice instead of tiles;
     - the native app's key comes from `STADIA_API_KEY` at build time (`frontend/scripts/ng.mjs`, `--define`), never written in the repo;
     - CSP: `img-src` tiles.stadiamaps.com, `connect-src` api.stadiamaps.com and tiles.stadiamaps.com.
-  - Scenario PDF export, a summary of one row per day (`features/scenarios/export/`, frontend/README.md "PDF export"):
+  - Scenario PDF export, a summary (`features/scenarios/export/`, frontend/README.md "PDF export"):
+    - day by day is logistics and what is booked: journeys, check-ins/outs and car pick-ups/drop-offs always, other plans only when booked unless "Include plans not booked yet" (off by default); empty days left out, one line per element, no cost per day; stays with their total when prices are included; the route lists each visit;
     - made in the browser with pdfmake, loaded on demand, using the fonts in `public/fonts/`;
     - never includes notes, discarded options or booking details;
-    - a day's plans are fitted to one line with the font metrics in `font-metrics.ts` (regenerate with `node scripts/font-metrics.mjs` if the fonts change);
+    - each line is measured with the font metrics in `font-metrics.ts` and cut with "…" if longer than the column (regenerate with `node scripts/font-metrics.mjs` if the fonts change);
     - files are handed over through `FileExport`, which a Capacitor app replaces.
 - `backend/`: NestJS API (`npm run start:dev`).
   - Phase 1 done: structure, Prisma, Swagger at /api/docs and GET /api/health.

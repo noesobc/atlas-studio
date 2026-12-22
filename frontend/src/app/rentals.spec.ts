@@ -216,14 +216,16 @@ describe('rentals in a scenario', () => {
     expect(logistics.stops.map((s) => s.rentals.map((r) => r.id))).toEqual([['rnt1'], ['rnt2']]);
   });
 
-  it('show their pick-up and drop-off in the PDF, and share their cost over the days they are held', () => {
+  it('show their pick-up and drop-off in the PDF, and count in its transport costs', () => {
     const { trip: t, scenario } = trip();
     const report = buildScenarioReport(t, scenario, DEFAULT_RATES, { includePrices: true });
-    expect(report.days[1].plans.map((p) => p.text)).toContain('10:00 Pick-up · Compact car');
-    expect(report.days[4].plans.map((p) => p.text)).toContain('10:00 Drop-off · Compact car');
-    // Stays of €100 a night, and the car's €120 over 3 days: €140 on each of those days.
-    expect(report.days.slice(1, 4).map((d) => d.cost)).toEqual(['€140', '€140', '€140']);
-    expect(report.days[4].cost).toBe('€100');
+    const day = (n: string) => report.days.find((d) => d.number === n)!.plans.map((p) => p.text);
+    expect(day('2')).toEqual(['10:00 Pick-up · Compact car']);
+    expect(day('5')).toEqual(['10:00 Drop-off · Compact car']);
+    // Days with nothing to show (the car simply held) are left out.
+    expect(report.days.map((d) => d.number)).toEqual(['1', '2', '5', '6', '8']);
+    // The car's €120 (3 days at €40) is in the cost summary.
+    expect(report.costs!.rows.find((r) => r.category === 'transport')!.total).toBe('€120');
   });
 });
 
