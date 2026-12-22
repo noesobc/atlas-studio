@@ -6,21 +6,9 @@
       <h1 class="page-title">{{ 'budget.title' | transloco }}</h1>
       <p class="page-subtitle">{{ trip.startDate | range: trip.endDate }} · {{ days() | plural: 'day' }}</p>
     </div>
-    <!-- Desktop: the currency sits under the payments card and "Add expense" in the expenses heading.
-         Phones keep them here: the currency on the title line and "Add expense" as the floating button. -->
+    <!-- "Add expense" is in the expenses heading; phones also have it as the floating button. -->
     @if (mobile()) {
-      <div class="heading-actions">
-        <button
-          type="button"
-          class="secondary-button currency-button"
-          (click)="openCurrency()"
-          [attr.aria-label]="'budget.currencyButtonLabel' | transloco: { currency: trip.currency }"
-          [title]="'budget.currencyButtonTitle' | transloco"
-        >
-          <app-icon name="coin" /> {{ trip.currency }}
-        </button>
-        <button class="primary-button collapse-mobile" (click)="planner.addExpense()"><app-icon name="plus" /> {{ 'budget.addExpense' | transloco }}</button>
-      </div>
+      <button class="primary-button collapse-mobile" (click)="planner.addExpense()"><app-icon name="plus" /> {{ 'budget.addExpense' | transloco }}</button>
     }
   </div>
 
@@ -176,7 +164,7 @@
         </div>
       </article>
 
-      <!-- The payments card as tall as its content; on desktop, the trip's currency in the room below it. -->
+      <!-- Right column: the payments card takes the spare height, the trip's currency card sits below it. -->
       <div class="payments-column">
         <section class="card payments" [attr.aria-label]="'budget.payments.title' | transloco">
           <div class="section-card-head">
@@ -211,11 +199,13 @@
             </div>
           }
         </section>
-        @if (!mobile()) {
-          <button type="button" class="secondary-button currency-button" (click)="openCurrency()" [title]="'budget.currencyButtonTitle' | transloco">
-            <app-icon name="coin" /> {{ 'budget.currencyButton' | transloco: { currency: trip.currency } }}
-          </button>
-        }
+        <section class="card currency-card" aria-labelledby="trip-currency-label">
+          <div>
+            <span class="kicker" id="trip-currency-label">{{ 'budget.currency.label' | transloco }}</span>
+            <strong>{{ trip.currency }} · {{ currencyName() }}</strong>
+          </div>
+          <button type="button" class="ghost-button" (click)="openCurrency()" [attr.aria-label]="'budget.currency.changeLabel' | transloco"><app-icon name="edit" /> {{ 'budget.currency.change' | transloco }}</button>
+        </section>
       </div>
     </div>
 

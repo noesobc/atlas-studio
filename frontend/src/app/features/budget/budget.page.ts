@@ -1,7 +1,7 @@
 import { TranslocoPipe } from '@jsverse/transloco';
 import { StayOverlapNoticeComponent } from '../../shared/stay-overlap-notice.component';
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { BudgetLine, CATEGORY_LABELS, CATEGORY_ORDER, diffDays, ExpenseCategory, ItineraryItem, LINE_STATUS_LABELS, LineStatus } from '@atlas/domain';
+import { BudgetLine, currencyName, CATEGORY_LABELS, CATEGORY_ORDER, diffDays, ExpenseCategory, ItineraryItem, LINE_STATUS_LABELS, LineStatus } from '@atlas/domain';
 import { IconName } from '../../shared/icon.component';
 import { DialogService } from '../../shared/dialog/dialog.service';
 import { CurrencyDialog } from './currency.dialog';
@@ -33,6 +33,12 @@ export class BudgetPage {
   protected readonly store = inject(AtlasStore);
   protected readonly planner = inject(PlannerActions);
   protected readonly mobile = inject(Viewport).mobile;
+  /** "Euro", in the app's language and starting with a capital, for the currency card. */
+  protected readonly currencyName = computed(() => {
+    const code = this.store.currentTrip()?.currency;
+    const name = code ? currencyName(code) : '';
+    return name.charAt(0).toLocaleUpperCase() + name.slice(1);
+  });
   private readonly dialogs = inject(DialogService);
   protected readonly categories = CATEGORY_ORDER;
   protected readonly categoryLabels = CATEGORY_LABELS;

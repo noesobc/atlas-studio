@@ -1079,9 +1079,6 @@
   },
   "budget": {
     "title": "Budget",
-    "currencyButton": "Trip currency · {{currency}}",
-    "currencyButtonLabel": "Trip currency: {{currency}}. Change currency and exchange rates",
-    "currencyButtonTitle": "Trip currency and exchange rates",
     "addExpense": "Add expense",
     "scenario": "Scenario",
     "target": {
@@ -1149,6 +1146,8 @@
       "heading": "Which currency should the budget use?",
       "subtitle": "Totals, the target and limits are shown in this currency. Each expense keeps the currency you recorded it in.",
       "label": "Trip currency",
+      "change": "Change",
+      "changeLabel": "Change the currency and exchange rates",
       "current": "Current",
       "convertNotice": "The target and limits will be converted to {{currency}} with the exchange rates below.",
       "rates": "Exchange rates",

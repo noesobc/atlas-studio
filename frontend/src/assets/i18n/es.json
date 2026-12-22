@@ -1079,9 +1079,6 @@
   },
   "budget": {
     "title": "Presupuesto",
-    "currencyButton": "Moneda del viaje · {{currency}}",
-    "currencyButtonLabel": "Moneda del viaje: {{currency}}. Cambiar moneda y tipos de cambio",
-    "currencyButtonTitle": "Moneda del viaje y tipos de cambio",
     "addExpense": "Añadir gasto",
     "scenario": "Escenario",
     "target": {
@@ -1149,6 +1146,8 @@
       "heading": "¿En qué moneda ves el presupuesto?",
       "subtitle": "Los totales, el objetivo y los límites se muestran en esta moneda. Cada gasto conserva la moneda en que lo registraste.",
       "label": "Moneda del viaje",
+      "change": "Cambiar",
+      "changeLabel": "Cambiar la moneda y los tipos de cambio",
       "current": "Actual",
       "convertNotice": "El objetivo y los límites se convertirán a {{currency}} con los tipos de cambio de abajo.",
       "rates": "Tipos de cambio",

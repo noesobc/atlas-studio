@@ -1079,9 +1079,6 @@
   },
   "budget": {
     "title": "Buget",
-    "currencyButton": "Moneda călătoriei · {{currency}}",
-    "currencyButtonLabel": "Moneda călătoriei: {{currency}}. Schimbă moneda și cursurile de schimb",
-    "currencyButtonTitle": "Moneda călătoriei și cursurile de schimb",
     "addExpense": "Adaugă o cheltuială",
     "scenario": "Scenariu",
     "target": {
@@ -1149,6 +1146,8 @@
       "heading": "În ce monedă vezi bugetul?",
       "subtitle": "Totalurile, ținta și limitele se afișează în această monedă. Fiecare cheltuială își păstrează moneda în care ai înregistrat-o.",
       "label": "Moneda călătoriei",
+      "change": "Schimbă",
+      "changeLabel": "Schimbă moneda și cursurile de schimb",
       "current": "Actuală",
       "convertNotice": "Ținta și limitele vor fi convertite în {{currency}} cu cursurile de schimb de mai jos.",
       "rates": "Cursuri de schimb",
