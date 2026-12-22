@@ -69,7 +69,8 @@
     [style.--left-w.px]="layout.studioLeft()"
   >
     @if (layout.studioShowLeft()) {
-      <section class="itinerary-panel" [attr.aria-label]="'studio.panels.itinerary' | transloco">
+      <!-- cdkScrollable: dragging a stay or a journey near its top or bottom edge scrolls it. -->
+      <section class="itinerary-panel" cdkScrollable [attr.aria-label]="'studio.panels.itinerary' | transloco">
         <app-itinerary-panel />
       </section>
       <div class="handle-left" appResizeHandle [attr.aria-label]="'studio.panels.resizeLeft' | transloco" [valueNow]="layout.studioLeft()" [valueMin]="320" (resized)="resizeLeft($event)" (reset)="layout.studioLeft.set(defaults.studioLeft)"></div>

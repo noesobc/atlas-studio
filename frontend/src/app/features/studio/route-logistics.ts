@@ -55,10 +55,14 @@ const CONNECTION_KM = 30;
 /**
  * Whether `next` continues `prev`: it leaves, the day `prev` arrives and not
  * before it, from where `prev` arrives (a flight to Charleroi, then the bus
- * from Charleroi to Ghent).
+ * from Charleroi to Ghent). Never when `prev` arrives at a stop of the route
+ * (within 30 km of one): it belongs to that stop's leg, and the chain ends
+ * there (Ghent → Bruges by train, then Bruges → Breskens by bus are two legs).
  */
-function connects(prev: ItineraryItem, next: ItineraryItem): boolean {
+function connects(prev: ItineraryItem, next: ItineraryItem, destinations: Destination[]): boolean {
   if (!prev.location || !next.origin || next.date !== (prev.endDate ?? prev.date)) return false;
+  const location = prev.location;
+  if (destinations.some((d) => distanceKm(location, d) < CONNECTION_KM)) return false;
   if (prev.endTime && next.startTime && timeToMinutes(next.startTime) < timeToMinutes(prev.endTime)) return false;
   return distanceKm(prev.location, next.origin) < CONNECTION_KM;
 }
@@ -74,7 +78,8 @@ function connects(prev: ItineraryItem, next: ItineraryItem): boolean {
  * - to the leg of its destination, when it is on or before that destination's
  *   first day (the flight there and the taxi from the airport);
  * - to that destination's local journeys otherwise (a day trip, the bus back);
- * - without a destination, to the destination of its day, else the first one.
+ * - without a destination, to the destination of its day, else the first one;
+ * - placed in a leg by hand (`pinnedLeg`): to its destination's leg, always.
  */
 export function routeLogistics(scenario: Scenario, days: Day[], tripEnd: ISODate): RouteLogistics {
   const dated = scenario.items.filter((i) => !!i.date);
@@ -122,6 +127,12 @@ export function routeLogistics(scenario: Scenario, days: Day[], tripEnd: ISODate
   const journeys = dated.filter((i) => i.type === 'transport').sort(byTime);
   for (const item of journeys) {
     const date = item.date!;
+    // Placed in a leg by hand (dragged there, or its arrival changed in the form): it stays there.
+    const pinned = item.pinnedLeg && item.destinationId ? byId.get(item.destinationId) : undefined;
+    if (pinned) {
+      pinned.arrival.push(item);
+      continue;
+    }
     const destinationId = visitOf(item);
     const stop = destinationId ? byId.get(destinationId) : undefined;
     if (date >= tripEnd) home.push(item);
@@ -135,17 +146,19 @@ export function routeLogistics(scenario: Scenario, days: Day[], tripEnd: ISODate
   }
 
   // Connected journeys travel together: a flight and the bus that continues it
-  // go in the leg (or the way home) where the last of them arrives.
+  // go in the leg (or the way home) where the last of them arrives. A journey
+  // arriving at a stop of the route ends the chain: it is that stop's leg.
   const lists = [...stops.flatMap((s) => [s.arrival, s.local]), home];
   const listOf = (item: ItineraryItem) => lists.find((l) => l.includes(item))!;
   for (let i = 0; i < journeys.length; ) {
     let j = i;
-    while (j + 1 < journeys.length && connects(journeys[j], journeys[j + 1])) j++;
+    while (j + 1 < journeys.length && connects(journeys[j], journeys[j + 1], scenario.destinations)) j++;
     const target = listOf(journeys[j]);
     if (j > i && (target === home || stops.some((s) => s.arrival === target))) {
       for (const item of journeys.slice(i, j)) {
         const from = listOf(item);
-        if (from === target) continue;
+        // A journey placed by hand is never moved by its connections.
+        if (from === target || item.pinnedLeg) continue;
         from.splice(from.indexOf(item), 1);
         target.push(item);
       }

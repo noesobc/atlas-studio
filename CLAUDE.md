@@ -38,7 +38,8 @@
   - Time zones show as GMT±N in every language (`zoneShortName`).
   - A stop on the way reads as its city or station, never a street (`stopName` in @atlas/domain; the frontend plugs in its offline cities in `core/stop-names.ts`).
   - Conflicts (`findConflicts`): no minimum length or margin, touching plans are fine, zoned plans compare real instants (frontend/README.md "Calendar: dragging and conflicts").
-  - A city can be visited twice: each visit is its own destination ("Add another visit" in the stop's ⋯, `AtlasStore.addVisit`); journeys and plans go to the visit that covers their date, lists name visits by their dates (`shared/destination-visits.ts`). Connected journeys (one leaves within 30 km of where the other arrived, the same day, not before it) travel together to the leg where the last one arrives.
+  - A city can be visited twice: each visit is its own destination ("Add another visit" in the stop's ⋯ adds it right after the original, `AtlasStore.addVisit`); journeys and plans go to the visit that covers their date, lists name visits by their dates (`shared/destination-visits.ts`). Connected journeys (one leaves within 30 km of where the other arrived, the same day, not before it) travel together to the leg where the last one arrives, but only through a place that is not a stop: arriving within 30 km of a stop of the route ends the chain.
+  - Route & logistics (desktop): stays are dragged onto another stop (`moveStayTo`, warning when outside that visit's dates) and journeys onto another leg (`pinJourneyToLeg`: `ItineraryItem.pinnedLeg`, migration `*_pinned_leg`, also set by "Arrives in … · Change"); a pinned journey stays in its leg whatever its date or connections. Grip on hover, highlighted drop zones, Escape cancels; phones and keyboard use the forms.
   - Splitters (`ResizeHandleDirective`) sit beside the panel's scrollbar, never over it.
   - Trip Studio has no budget panel: its "Budget" button opens the budget page.
   - Trip Studio's tabs: Route & logistics (legs "Getting there" / "A → B" / "Way home" with their journeys, stops with stays, car rentals and local journeys; `routeLogistics`), then Daily agenda (activities, food, other; journeys, stays and rentals only as context rows that open the route). Stays, rentals and journeys are added and edited in the route, plans in the agenda; general expenses in neither.
@@ -58,7 +59,7 @@
     - the native app's key comes from `STADIA_API_KEY` at build time (`frontend/scripts/ng.mjs`, `--define`), never written in the repo;
     - CSP: `img-src` tiles.stadiamaps.com, `connect-src` api.stadiamaps.com and tiles.stadiamaps.com.
   - Scenario PDF export, a summary (`features/scenarios/export/`, frontend/README.md "PDF export"):
-    - day by day is logistics and what is booked: journeys, check-ins/outs and car pick-ups/drop-offs always, other plans only when booked unless "Include plans not booked yet" (off by default); empty days left out, one line per element, no cost per day; stays with their total when prices are included; the route lists each visit;
+    - day by day shows everything dated: journeys, check-ins/outs, car pick-ups/drop-offs and every plan, booked or not, booked lines in bold green ending with " *" (note "* Booked"); empty days left out, one line per element, no cost per day; stays with their total when prices are included; the route lists each visit;
     - made in the browser with pdfmake, loaded on demand, using the fonts in `public/fonts/`;
     - never includes notes, discarded options or booking details;
     - each line is measured with the font metrics in `font-metrics.ts` and wraps onto more lines when longer than the column (never cut) (regenerate with `node scripts/font-metrics.mjs` if the fonts change);

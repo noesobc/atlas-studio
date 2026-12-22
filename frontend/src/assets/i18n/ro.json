@@ -525,7 +525,8 @@
       "noRoom": "Pe {{date}} nu există niciun interval liber: niciun plan nu a fost mutat.",
       "convertedToStay": "„{{name}}” este acum o cazare",
       "convertedToRental": "„{{name}}” este acum o închiriere auto",
-      "visitAdded": "O altă vizită în {{name}} la sfârșitul traseului: trage-o la locul ei și mută acolo cazările."
+      "visitAdded": "O altă vizită în {{name}}, imediat după: trage-o în altă parte dacă e nevoie și mută acolo cazările.",
+      "stayOutsideVisit": "„{{name}}” trece la {{place}}, dar datele ei ({{dates}}) nu se încadrează în acea vizită."
     },
     "resize": {
       "valueText": "{{px}} pixeli lățime"
@@ -926,7 +927,9 @@
       "rentalDropoffAt": "Predare: {{place}}",
       "rentalSamePlace": "predată în același loc",
       "carriedRental": "Mașină închiriată din {{place}}",
-      "approxTimes": "ore aprox."
+      "approxTimes": "ore aprox.",
+      "dragStay": "Trage la altă destinație",
+      "dragJourney": "Trage la alt segment"
     },
     "details": {
       "detail": "Detaliu"
@@ -960,9 +963,6 @@
       "subtitle": "Un rezumat al acestui scenariu pe care îl poți trimite celor cu care călătorești: traseul, itinerarul zi cu zi și cazarea.",
       "includePrices": "Include prețurile",
       "includePricesHint": "Totalul fiecărei cazări și un rezumat pe categorii, cu totalul și prețul de persoană.",
-      "includeUnbooked": "Include planurile nerezervate",
-      "includeUnbookedHint": "Ziua cu zi arată transporturile, cazările, închirierile auto și ce e rezervat; asta adaugă activitățile, mesele și celelalte planuri încă nerezervate.",
-      "privacyNote": "Notițele interne, opțiunile la care ai renunțat și datele rezervărilor, cum ar fi codurile de confirmare, nu se includ niciodată.",
       "download": "Descarcă PDF",
       "share": "Distribuie",
       "creating": "Se creează PDF-ul…",
@@ -982,7 +982,7 @@
           "place": "Locul",
           "plans": "Planuri"
         },
-        "bookedNote": "Planurile scrise îngroșat cu verde sunt rezervate.",
+        "bookedNote": "* Rezervat",
         "generalExpenses": "Cheltuieli generale",
         "stays": "Cazare",
         "noStays": "Nu s-a adăugat nicio cazare.",

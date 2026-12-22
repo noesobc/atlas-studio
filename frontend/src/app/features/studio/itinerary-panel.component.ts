@@ -20,6 +20,7 @@ import { Viewport } from '../../core/viewport';
 import { DayStripComponent } from '../../shared/day-strip.component';
 import { IconName } from '../../shared/icon.component';
 import { visitForDate, visitRanges } from '../../shared/destination-visits';
+import { ToastService } from '../../core/toast.service';
 
 /** Distance in km between two points (haversine). */
 function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
@@ -58,6 +59,60 @@ export class ItineraryPanelComponent {
   private readonly agendaTypes: ItemType[] = ['activity', 'food', 'other'];
   /** Phones: day strip, tap to edit, a floating add button, no dragging. */
   protected readonly mobile = inject(Viewport).mobile;
+  private readonly toast = inject(ToastService);
+
+  // ---------- Dragging stays and journeys in Route & logistics (desktop) ----------
+  /** The legs a journey can be dropped on (each stop's way in). */
+  protected readonly legLists = computed(() => this.state.logistics().stops.map((s) => 'leg-' + s.destination.id));
+  /** The stops a stay can be dropped on. */
+  protected readonly stopLists = computed(() => this.state.logistics().stops.map((s) => 'stop-' + s.destination.id));
+  /** Local journeys and the way home can be dragged out to a leg, but nothing is dropped there. */
+  protected readonly noEntry = () => false;
+  /** Escape pressed during a drag: the drop that ends it changes nothing. */
+  private dragCancelled = false;
+
+  /** While dragging, Escape cancels: the item goes back where it was. */
+  protected dragStarted(): void {
+    this.dragCancelled = false;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.dragCancelled = true;
+      // End the drag where it is; the drop handlers see the cancel and do nothing.
+      document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+      document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+    };
+    document.addEventListener('keydown', onKey, true);
+    const stop = () => document.removeEventListener('keydown', onKey, true);
+    document.addEventListener('mouseup', stop, { once: true, capture: true });
+    document.addEventListener('touchend', stop, { once: true, capture: true });
+  }
+
+  /** A journey dropped on another leg arrives there, set by hand (like "Arrives in … · Change"). */
+  protected dropJourney(event: CdkDragDrop<ID>): void {
+    if (this.takeCancel() || event.previousContainer === event.container) return;
+    this.store.pinJourneyToLeg(event.item.data as ID, event.container.data);
+  }
+
+  /** A stay dropped on another stop belongs to it; a discreet warning when its dates are outside that visit. */
+  protected dropStay(event: CdkDragDrop<ID>): void {
+    if (this.takeCancel() || event.previousContainer === event.container) return;
+    const stayId = event.item.data as ID;
+    const target = this.state.logistics().stops.find((s) => s.destination.id === event.container.data);
+    const stay = this.scenario()?.stays.find((x) => x.id === stayId);
+    if (!target || !stay) return;
+    // The visit's dates before the stay joins it (its own stays, else its plans).
+    const outside = !!target.start && !!target.end && (stay.checkIn < target.start || stay.checkOut > target.end);
+    this.store.moveStayTo(stayId, target.destination.id);
+    if (outside) this.toast.show(t('shared.store.stayOutsideVisit', { name: stay.name, place: target.destination.name, dates: compactRange(stay.checkIn, stay.checkOut) }), 'warning', 6000);
+  }
+
+  private takeCancel(): boolean {
+    const cancelled = this.dragCancelled;
+    this.dragCancelled = false;
+    return cancelled;
+  }
   /** The same order on every screen: the route first, then the daily agenda. */
   protected readonly modes: { mode: 'route' | 'agenda'; icon: IconName; label: string }[] = [
     { mode: 'route', icon: 'route', label: 'studio.route.title' },

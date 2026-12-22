@@ -525,7 +525,8 @@
       "noRoom": "There is no free slot on {{date}}: no plan was moved.",
       "convertedToStay": "“{{name}}” is now a stay",
       "convertedToRental": "“{{name}}” is now a car rental",
-      "visitAdded": "Another visit to {{name}} at the end of the route: drag it into place, then move its stays there."
+      "visitAdded": "Another visit to {{name}}, right after it: drag it elsewhere if needed, then move its stays there.",
+      "stayOutsideVisit": "“{{name}}” moved to {{place}}, but its dates ({{dates}}) are outside that visit."
     },
     "resize": {
       "valueText": "{{px}} pixels wide"
@@ -926,7 +927,9 @@
       "rentalDropoffAt": "Drop-off: {{place}}",
       "rentalSamePlace": "dropped off at the same place",
       "carriedRental": "Car rented in {{place}}",
-      "approxTimes": "approx. times"
+      "approxTimes": "approx. times",
+      "dragStay": "Drag to another stop",
+      "dragJourney": "Drag to another leg"
     },
     "details": {
       "detail": "Detail"
@@ -960,9 +963,6 @@
       "subtitle": "A summary of this scenario to share with the people you travel with: route, day-by-day itinerary and stays.",
       "includePrices": "Include prices",
       "includePricesHint": "The total of each stay, and a summary by category with the total and the price per person.",
-      "includeUnbooked": "Include plans not booked yet",
-      "includeUnbookedHint": "Day by day shows journeys, stays, car rentals and what is booked; this adds the activities, meals and other plans still to book.",
-      "privacyNote": "Internal notes, discarded options and booking details such as confirmation codes are never included.",
       "download": "Download PDF",
       "share": "Share",
       "creating": "Creating PDF…",
@@ -982,7 +982,7 @@
           "place": "Place",
           "plans": "Plans"
         },
-        "bookedNote": "Plans in bold green are booked.",
+        "bookedNote": "* Booked",
         "generalExpenses": "General expenses",
         "stays": "Stays",
         "noStays": "No stays added.",

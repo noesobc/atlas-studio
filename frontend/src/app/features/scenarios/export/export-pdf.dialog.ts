@@ -48,15 +48,6 @@ const PDF = 'application/pdf';
           <small>{{ 'scenarios.export.includePricesHint' | transloco }}</small>
         </span>
       </label>
-      <!-- Day by day is the logistics and what is booked; this adds the plans still to book. -->
-      <label class="switch-field">
-        <input type="checkbox" role="switch" name="includeUnbooked" [checked]="includeUnbooked()" (change)="includeUnbooked.set($any($event.target).checked)" />
-        <span>
-          <strong>{{ 'scenarios.export.includeUnbooked' | transloco }}</strong>
-          <small>{{ 'scenarios.export.includeUnbookedHint' | transloco }}</small>
-        </span>
-      </label>
-      <p class="notice"><app-icon name="info" /> {{ 'scenarios.export.privacyNote' | transloco }}</p>
       <div class="form-actions" modal-actions>
         <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
         @if (canShare) {
@@ -78,7 +69,6 @@ export class ExportPdfDialog {
 
   protected readonly scenarioName = this.store.currentTrip()?.scenarios.find((s) => s.id === this.data.scenarioId)?.name ?? '';
   protected readonly includePrices = signal(true);
-  protected readonly includeUnbooked = signal(false);
   protected readonly busy = signal(false);
   protected readonly canShare = this.files.canShare(PDF);
 
@@ -88,7 +78,7 @@ export class ExportPdfDialog {
     if (!trip || !scenario || this.busy()) return;
     this.busy.set(true);
     try {
-      const report = buildScenarioReport(trip, scenario, this.store.rates(), { includePrices: this.includePrices(), includeUnbooked: this.includeUnbooked() });
+      const report = buildScenarioReport(trip, scenario, this.store.rates(), { includePrices: this.includePrices() });
       // Loaded on demand: pdfmake and the fonts stay out of the app bundle.
       const { renderScenarioPdf } = await import('./scenario-pdf');
       const file = new File([await renderScenarioPdf(report, activeLocale())], report.fileName, { type: PDF });

@@ -369,8 +369,9 @@ export class ItemFormDialog implements DirtyAware {
   /** Chosen by hand: null follows the deduction, '' is "no destination". */
   protected readonly destinationOverride = signal<string | null>(null);
   /** A saved journey whose destination is not the deduced one keeps it, as chosen. */
+  // A journey placed in a leg by hand (pinnedLeg) opens with that destination chosen; so does an older one whose destination is not the deduced one.
   private readonly initialOverride: string | null = ((item) =>
-    item?.type === 'transport' && item.destinationId && item.destinationId !== this.autoDestinationId() ? item.destinationId : null)(this.data.item);
+    item?.type === 'transport' && item.destinationId && (item.pinnedLeg || item.destinationId !== this.autoDestinationId()) ? item.destinationId : null)(this.data.item);
   protected readonly editingDestination = signal(this.initialOverride !== null);
   protected readonly destinationId: Signal<string> = computed((): string => this.destinationOverride() ?? this.autoDestinationId() ?? '');
 
@@ -540,7 +541,12 @@ export class ItemFormDialog implements DirtyAware {
     // A journey's day, times and places are its legs' (and its legs, when there are several).
     const when =
       v.type === 'transport' && !this.general
-        ? { ...journeyFields(v.legs), destinationId: this.destinationId() || undefined }
+        ? {
+            ...journeyFields(v.legs),
+            destinationId: this.destinationId() || undefined,
+            // A destination chosen by hand ("Change") puts the journey in that leg of Route & logistics, whatever its date.
+            pinnedLeg: this.destinationOverride() ? true : undefined,
+          }
         : {
             date: v.date || undefined,
             startTime: v.startTime || undefined,
@@ -549,8 +555,9 @@ export class ItemFormDialog implements DirtyAware {
             destinationId: v.destinationId || undefined,
             location: this.location() ?? undefined,
             origin: undefined,
-            // Always set, so a journey that becomes a plan loses its legs.
+            // Always set, so a journey that becomes a plan loses its legs and its leg.
             segments: undefined,
+            pinnedLeg: undefined,
           };
     // A general expense keeps the category picked here; a plan given a day counts in its type.
     const category = this.general ? v.category : when.date ? undefined : this.data.item?.category;

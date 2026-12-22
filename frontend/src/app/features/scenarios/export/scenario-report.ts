@@ -42,10 +42,9 @@ import { DM_SANS_WIDTHS } from './font-metrics';
  * you travel with: no notes, no discarded alternatives and no booking details
  * (provider, confirmation code, payments), only whether something is booked.
  *
- * Day by day is the trip's logistics and what is booked: journeys (with their
- * stops), check-ins and check-outs, a car's pick-up and drop-off, and only the
- * activities, meals and other plans that are booked, unless the export asks
- * for the ones still to book too. Days with nothing to show are left out.
+ * Day by day shows every dated thing: journeys (with their stops), check-ins
+ * and check-outs, a car's pick-up and drop-off, and every plan, booked or not;
+ * booked lines end with " *". Days with nothing to show are left out.
  */
 export interface ScenarioReport {
   fileName: string;
@@ -145,8 +144,6 @@ export interface ReportLabels {
 
 export interface ReportOptions {
   includePrices: boolean;
-  /** Also the activities, meals and other plans not booked yet (off by default). */
-  includeUnbooked?: boolean;
 }
 
 const key = (k: string) => `scenarios.export.pdf.${k}`;
@@ -185,6 +182,14 @@ export function textWidth(text: string, bold = false): number {
   return (units / 1000) * DAY_TABLE.fontSize;
 }
 
+/** What follows a booked line, so it shows even printed in black and white (the note reads "* Booked"). */
+export const BOOKED_MARK = ' *';
+
+/** A booked line ends with the mark, besides being written in bold green. */
+function mark(plan: ReportPlan): ReportPlan {
+  return plan.booked ? { ...plan, text: plan.text + BOOKED_MARK } : plan;
+}
+
 /** Kerning and rounding are not measured: keep a little room. */
 const SAFETY = 0.97;
 
@@ -197,7 +202,7 @@ export function wrappedLines(text: string, bold = false): number {
 }
 
 export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: ExchangeRates, options: ReportOptions): ScenarioReport {
-  const { includePrices, includeUnbooked = false } = options;
+  const { includePrices } = options;
   const lines = budgetLines(trip, scenario, rates);
   const lineFor = new Map<ID, BudgetLine>(lines.map((l) => [l.targetId, l]));
   const money = (amount: number) => formatMoney(amount, trip.currency);
@@ -214,11 +219,10 @@ export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: Excha
     if (date && item.date && item.date !== date) {
       text = item.endDate === date ? t('calendar.arrivesAt', { time: formatTime(item.endTime), title: item.title }) : t('calendar.onTheWay', { title: item.title });
     }
-    return { text, booked: booked(item.id) };
+    return mark({ text, booked: booked(item.id) });
   };
 
   /** Activities, meals and other plans show when booked, or with "Include plans not booked yet". */
-  const shown = (item: ItineraryItem) => item.type === 'transport' || includeUnbooked || booked(item.id);
 
   // Days of the trip, plus any day outside it that still has something to show.
   const tripDays = buildDays(trip, scenario);
@@ -235,10 +239,10 @@ export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: Excha
     const at = (i: ItineraryItem) => (i.date === date ? i.startTime : i.endDate === date ? i.endTime : '') ?? '';
     const lines: { time: string; plan: ReportPlan }[] = [
       // A plan without a time goes after the timed ones; a journey on the way all day, first.
-      ...[...travelling, ...items.filter(shown)].map((i) => ({ time: at(i) || (i.type === 'transport' ? '' : '99'), plan: planOf(i, date) })),
+      ...[...travelling, ...items].map((i) => ({ time: at(i) || (i.type === 'transport' ? '' : '99'), plan: planOf(i, date) })),
       // "15:00 Check-in · Central Apartment", "10:00 Pick-up · Compact car": always, at their time.
-      ...stayEvents(scenario, date).map((e) => ({ time: e.time, plan: { text: `${formatTime(e.time)} ${stayEventAsItem(e).title}`, booked: booked(e.stay.id) } })),
-      ...rentalEvents(scenario, date).map((e) => ({ time: e.time, plan: { text: `${formatTime(e.time)} ${rentalEventTitle(e)}`, booked: booked(e.rental.id) } })),
+      ...stayEvents(scenario, date).map((e) => ({ time: e.time, plan: mark({ text: `${formatTime(e.time)} ${stayEventAsItem(e).title}`, booked: booked(e.stay.id) }) })),
+      ...rentalEvents(scenario, date).map((e) => ({ time: e.time, plan: mark({ text: `${formatTime(e.time)} ${rentalEventTitle(e)}`, booked: booked(e.rental.id) }) })),
     ];
     if (!lines.length) return [];
     lines.sort((a, b) => a.time.localeCompare(b.time));
@@ -254,10 +258,9 @@ export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: Excha
   });
 
   // General expenses: always their concept, with the category unless it is "Other" ("City tax (Stay)").
-  // Not logistics, whatever their type (a metro pass): only the booked ones unless the export asks for all.
-  const undatedItems = scenario.items.filter(isGeneralExpense).filter((i) => includeUnbooked || booked(i.id));
+  const undatedItems = scenario.items.filter(isGeneralExpense);
   const undated: ReportDay | undefined = undatedItems.length
-    ? { number: '', date: t(key('generalExpenses')), place: '', plans: undatedItems.map((i) => ({ text: generalExpenseLabel(i), booked: booked(i.id) })) }
+    ? { number: '', date: t(key('generalExpenses')), place: '', plans: undatedItems.map((i) => mark({ text: generalExpenseLabel(i), booked: booked(i.id) })) }
     : undefined;
 
   const route = routeStops(scenario).map(({ destination: d, stays: visit }): ReportStop => {

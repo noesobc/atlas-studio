@@ -169,6 +169,7 @@ erDiagram
     varchar category "nullable: budget category of a general expense (CHECK)"
     varchar transportMode "nullable: flight, train, bus, car, ferry, other"
     jsonb segments "nullable: legs of a journey with stops (2 to 8)"
+    boolean pinnedLeg "default false: in its destination's leg, set by hand"
     varchar subtitle "nullable"
     varchar notes "nullable"
   }

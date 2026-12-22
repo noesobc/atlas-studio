@@ -530,14 +530,16 @@ export class AtlasStore {
   }
 
   /**
-   * "Add another visit": the same city again, as a destination of its own at the
-   * end of the route (to be dragged into place), with no stays or plans.
+   * "Add another visit": the same city again, as a destination of its own right
+   * after the original (to be dragged elsewhere if needed), with no stays or plans.
    */
   addVisit(destinationId: ID): Destination | undefined {
-    const source = this.activeScenario()?.destinations.find((d) => d.id === destinationId);
-    if (!source) return undefined;
-    const { name, lat, lng, country, timeZone } = source;
-    const visit = this.addDestination({ name, lat, lng, country, timeZone });
+    const destinations = this.activeScenario()?.destinations ?? [];
+    const index = destinations.findIndex((d) => d.id === destinationId);
+    if (index < 0) return undefined;
+    const { name, lat, lng, country, timeZone } = destinations[index];
+    // Right after the original, where another visit usually goes (it can be dragged elsewhere).
+    const visit = this.addDestination({ name, lat, lng, country, timeZone }, index + 1);
     this.toast.show(t('shared.store.visitAdded', { name }), 'success', 6000);
     return visit;
   }
@@ -560,6 +562,19 @@ export class AtlasStore {
       return { ...cleared, scenarios: cleared.scenarios.map((s) => (s.id === cleared.activeScenarioId ? removeDestination(s, id) : s)) };
     });
     return true;
+  }
+
+  /** A stay dropped on another stop in Route & logistics: it belongs to that destination now. */
+  moveStayTo(stayId: ID, destinationId: ID): void {
+    this.mutateScenario((s) => ({ ...s, stays: s.stays.map((x) => (x.id === stayId ? { ...x, destinationId } : x)) }));
+  }
+
+  /**
+   * A journey dropped on a leg of Route & logistics: it arrives in that leg's
+   * destination, set by hand (`pinnedLeg`), like "Arrives in … · Change" in its form.
+   */
+  pinJourneyToLeg(itemId: ID, destinationId: ID): void {
+    this.mutateScenario((s) => ({ ...s, items: s.items.map((i) => (i.id === itemId ? withZones({ ...i, destinationId, pinnedLeg: true }, s) : i)) }));
   }
 
   reorderDestinations(from: number, to: number): void {

@@ -240,20 +240,45 @@
         <!-- The leg that reaches this stop: from home for the first one. -->
         <div class="leg">
           <span class="leg-label"><app-icon name="route" /> {{ i === 0 ? ('studio.route.outbound' | transloco) : ('studio.route.leg' | transloco: { from: logistics.stops[i - 1].destination.name, to: stop.destination.name }) }}</span>
-          @for (j of stop.arrival; track j.id) {
-            <ng-container *ngTemplateOutlet="journeyRow; context: { $implicit: j }" />
-          } @empty {
-            <div class="leg-empty">
-              <button type="button" class="link-button" (click)="addArrival(stop)"><app-icon name="plus" /> {{ 'studio.route.addTransport' | transloco }}</button>
-              @if (distanceFromPrevious(stop); as km) {
-                <small>{{ 'studio.route.distanceFrom' | transloco: { km: km, place: logistics.stops[i - 1].destination.name } }}</small>
-              }
-            </div>
-          }
+          <!-- A journey can be dragged onto another leg (desktop): it then arrives there, set by hand. -->
+          <div
+            class="leg-drop"
+            cdkDropList
+            [id]="'leg-' + stop.destination.id"
+            [cdkDropListData]="stop.destination.id"
+            [cdkDropListConnectedTo]="legLists()"
+            cdkDropListSortingDisabled
+            [cdkDropListDisabled]="mobile()"
+            (cdkDropListDropped)="dropJourney($event)"
+          >
+            @for (j of stop.arrival; track j.id) {
+              <div class="drag-row" cdkDrag [cdkDragData]="j.id" [cdkDragDisabled]="mobile()" (cdkDragStarted)="dragStarted()">
+                @if (!mobile()) {
+              <span class="drag-grip" cdkDragHandle aria-hidden="true" [title]="'studio.route.dragJourney' | transloco"><app-icon name="drag" /></span>
+            }
+                <ng-container *ngTemplateOutlet="journeyRow; context: { $implicit: j }" />
+              </div>
+            } @empty {
+              <div class="leg-empty">
+                <button type="button" class="link-button" (click)="addArrival(stop)"><app-icon name="plus" /> {{ 'studio.route.addTransport' | transloco }}</button>
+                @if (distanceFromPrevious(stop); as km) {
+                  <small>{{ 'studio.route.distanceFrom' | transloco: { km: km, place: logistics.stops[i - 1].destination.name } }}</small>
+                }
+              </div>
+            }
+          </div>
         </div>
 
+        <!-- A stay can be dragged onto another stop (desktop): it then belongs to that destination. -->
         <div
           class="route-stop"
+          cdkDropList
+          [id]="'stop-' + stop.destination.id"
+          [cdkDropListData]="stop.destination.id"
+          [cdkDropListConnectedTo]="stopLists()"
+          cdkDropListSortingDisabled
+          [cdkDropListDisabled]="mobile()"
+          (cdkDropListDropped)="dropStay($event)"
           [class.active]="state.selection()?.id === stop.destination.id"
           (click)="openStop(stop.destination.id)"
           tabindex="0"
@@ -278,6 +303,10 @@
 
           <div class="stop-items">
             @for (s of stop.stays; track s.stay.id) {
+              <div class="drag-row" cdkDrag [cdkDragData]="s.stay.id" [cdkDragDisabled]="mobile()" (cdkDragStarted)="dragStarted()">
+              @if (!mobile()) {
+              <span class="drag-grip" cdkDragHandle aria-hidden="true" [title]="'studio.route.dragStay' | transloco"><app-icon name="drag" /></span>
+            }
               <div class="logistics-row" [class.active]="state.selection()?.id === s.stay.id" [attr.data-route-id]="s.stay.id" (click)="$event.stopPropagation(); openRow({ kind: 'stay', id: s.stay.id })" tabindex="0" (keydown.enter)="$event.stopPropagation(); openRow({ kind: 'stay', id: s.stay.id })">
                 <div class="tile stay"><app-icon name="hotel" /></div>
                 <div class="row-copy">
@@ -306,6 +335,7 @@
                     </div>
                   }
                 </div>
+              </div>
               </div>
             }
             @for (r of stop.rentals; track r.id) {
@@ -351,9 +381,16 @@
             </div>
             @if (stop.local.length) {
               <span class="sub-label">{{ 'studio.route.local' | transloco }}</span>
-              @for (j of stop.local; track j.id) {
-                <ng-container *ngTemplateOutlet="journeyRow; context: { $implicit: j }" />
-              }
+              <div class="local-drop" cdkDropList [cdkDropListConnectedTo]="legLists()" [cdkDropListEnterPredicate]="noEntry" cdkDropListSortingDisabled [cdkDropListDisabled]="mobile()">
+                @for (j of stop.local; track j.id) {
+                  <div class="drag-row" cdkDrag [cdkDragData]="j.id" [cdkDragDisabled]="mobile()" (cdkDragStarted)="dragStarted()">
+                    @if (!mobile()) {
+              <span class="drag-grip" cdkDragHandle aria-hidden="true" [title]="'studio.route.dragJourney' | transloco"><app-icon name="drag" /></span>
+            }
+                    <ng-container *ngTemplateOutlet="journeyRow; context: { $implicit: j }" />
+                  </div>
+                }
+              </div>
             }
           </div>
         </div>
@@ -369,9 +406,17 @@
   @if (logistics.stops.length) {
     <div class="leg return">
       <span class="leg-label"><app-icon name="route" /> {{ 'studio.route.return' | transloco }}</span>
-      @for (j of logistics.return; track j.id) {
-        <ng-container *ngTemplateOutlet="journeyRow; context: { $implicit: j }" />
-      } @empty {
+      <div class="local-drop" cdkDropList [cdkDropListConnectedTo]="legLists()" [cdkDropListEnterPredicate]="noEntry" cdkDropListSortingDisabled [cdkDropListDisabled]="mobile()">
+        @for (j of logistics.return; track j.id) {
+          <div class="drag-row" cdkDrag [cdkDragData]="j.id" [cdkDragDisabled]="mobile()" (cdkDragStarted)="dragStarted()">
+            @if (!mobile()) {
+              <span class="drag-grip" cdkDragHandle aria-hidden="true" [title]="'studio.route.dragJourney' | transloco"><app-icon name="drag" /></span>
+            }
+            <ng-container *ngTemplateOutlet="journeyRow; context: { $implicit: j }" />
+          </div>
+        }
+      </div>
+      @if (!logistics.return.length) {
         <div class="leg-empty">
           <button type="button" class="link-button" (click)="addReturn()"><app-icon name="plus" /> {{ 'studio.route.addTransport' | transloco }}</button>
         </div>

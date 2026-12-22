@@ -222,6 +222,13 @@ export interface ItineraryItem {
    * withSegments). Without it the journey is a single leg.
    */
   segments?: TransportSegment[];
+  /**
+   * The journey belongs to the leg that reaches its destination, as set by hand
+   * (dragged onto that leg in Route & logistics, or "Arrives in … · Change" in
+   * its form): Route & logistics keeps it there whatever its date or the
+   * journeys it connects with. Unset: the leg is worked out from its date.
+   */
+  pinnedLeg?: boolean;
   /** Short descriptor, e.g. "VY 6502 · BCN → NAP". */
   subtitle?: string;
   notes?: string;

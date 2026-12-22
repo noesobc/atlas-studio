@@ -1,7 +1,7 @@
 import { CATEGORY_ORDER, ITEM_TYPES, MAX_SEGMENTS, TRANSPORT_MODES, type ExpenseCategory, type ItemType, type TransportMode } from '@atlas/domain';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsOptional, IsString, Length, Max, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Length, Max, Min, ValidateNested } from 'class-validator';
 import {
   DateField,
   IdField,
@@ -138,6 +138,11 @@ export class PlanDto {
   @ValidateNested({ each: true })
   @Type(() => SegmentDto)
   segments?: SegmentDto[];
+
+  @ApiPropertyOptional({ description: "The journey belongs to the leg that reaches its destination, set by hand (Route & logistics keeps it there whatever its date). False when omitted." })
+  @IsOptional()
+  @IsBoolean()
+  pinnedLeg?: boolean;
 
   @OptionalTextField(200, 'VY 6502 · Vueling')
   subtitle?: string;
