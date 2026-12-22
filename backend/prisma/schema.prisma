@@ -282,6 +282,9 @@ model ItineraryItem {
   /// 2 to 8, validated by the API). Null for a direct journey; the plan's
   /// own times and places always match the first and last legs.
   segments             Json?
+  /// The journey belongs to the leg that reaches its destination, set by hand
+  /// (Route & logistics keeps it there whatever its date).
+  pinnedLeg            Boolean            @default(false)
   subtitle             String?            @db.VarChar(200)
   notes                String?            @db.VarChar(2000)
   alternativeGroups    AlternativeGroup[]

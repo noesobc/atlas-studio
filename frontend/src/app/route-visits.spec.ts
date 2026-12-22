@@ -101,4 +101,19 @@ describe('connected journeys', () => {
     const tooEarly = { ...bus, startTime: '07:30' };
     expect(romania([flight, tooEarly]).logistics.stops[2].local.map((i) => i.id)).toEqual(['flight']);
   });
+
+  it('keeps a journey placed in a leg by hand there: not moved by its date or by a connection', () => {
+    // The flight, set by hand to the leg into the second Bucharest: its bus to Ghent would carry it to Ghent, but it stays.
+    const pinnedFlight = { ...flight, destinationId: 'b2', pinnedLeg: true };
+    const { logistics } = romania([pinnedFlight, bus]);
+    const [, , bucharestAgain, ghentStop] = logistics.stops;
+    expect(bucharestAgain.arrival.map((i) => i.id)).toEqual(['flight']);
+    expect(ghentStop.arrival.map((i) => i.id)).toEqual(['bus']);
+    // Unpinned, the same flight goes with its bus (the rule for connected journeys).
+    expect(romania([flight, bus]).logistics.stops[3].arrival.map((i) => i.id)).toEqual(['flight', 'bus']);
+
+    // A journey dated during a stay goes to its leg too when it is pinned there.
+    const late = { ...flight, destinationId: 'bv', pinnedLeg: true };
+    expect(romania([late]).logistics.stops[1].arrival.map((i) => i.id)).toEqual(['flight']);
+  });
 });

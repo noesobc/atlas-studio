@@ -162,6 +162,28 @@ describe('trips and their resources', () => {
       assert.deepEqual((await t.request('GET', plans, { token: s.token })).body.map((p: { id: string }) => p.id), [s.plan.id]);
     });
 
+    it('keeps a journey placed in a leg by hand (pinnedLeg), and omits it when false', async () => {
+      const s = await seedTrip(t);
+      const plans = `${s.scenarioPath}/plans`;
+      const destinationId = s.scenario.destinations[0].id;
+      const id = newId('itm');
+      const bus = { id, type: 'transport', transportMode: 'bus', title: 'Bus to the coast', date: s.trip.startDate, startTime: '09:00', destinationId, pinnedLeg: true, cost: { amount: 12, currency: 'EUR' }, quantity: 1 };
+      const saved = await t.request('PUT', `${plans}/${id}`, { token: s.token, body: bus });
+      assert.equal(saved.status, 200);
+      assert.equal(saved.body.pinnedLeg, true);
+      // Read back, as after reloading.
+      assert.equal((await t.request('GET', plans, { token: s.token })).body.find((p: { id: string }) => p.id === id).pinnedLeg, true);
+
+      // Unpinned (or older clients that never send it): not returned.
+      const { pinnedLeg: _pinned, ...plain } = bus;
+      assert.equal('pinnedLeg' in (await t.request('PUT', `${plans}/${id}`, { token: s.token, body: { ...plain, pinnedLeg: false } })).body, false);
+      assert.equal('pinnedLeg' in (await t.request('PUT', `${plans}/${id}`, { token: s.token, body: plain })).body, false);
+
+      const bad = await t.request('PUT', `${plans}/${id}`, { token: s.token, body: { ...bus, pinnedLeg: 'yes' } });
+      assert.equal(bad.status, 400);
+      assert.equal(bad.body.code, 'validation');
+    });
+
     it('keeps the budget category of a general expense and refuses an unknown one', async () => {
       const s = await seedTrip(t);
       const plans = `${s.scenarioPath}/plans`;

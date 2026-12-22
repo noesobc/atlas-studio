@@ -14,6 +14,9 @@ import { provideIndexedDbRepositories } from '../../data/provide-repositories';
 import { buildSeedTrips } from '../../data/seed';
 import { AtlasStore } from '../../state/atlas.store';
 import { TripSync } from '../../state/trip-sync';
+import { buildDays, Trip } from '@atlas/domain';
+import { ToastService } from '../../core/toast.service';
+import { routeLogistics } from './route-logistics';
 import { ItemFormData, ItemFormDialog } from '../planner/item-form.dialog';
 import { PlannerActions } from '../planner/planner-actions.service';
 import { RentalFormData, RentalFormDialog } from '../planner/rental-form.dialog';
@@ -197,7 +200,7 @@ describe('Route & logistics and the daily agenda', () => {
     await TestBed.inject(TripSync).whenIdle();
   });
 
-  it('adds another visit of a stop: the same city at the end of the route, without stays or plans', async () => {
+  it('adds another visit of a stop: the same city right after it, without stays or plans', async () => {
     const before = store.activeScenario()!;
     const chisinau = before.destinations[0];
     const { fixture, el } = await render('route');
@@ -207,7 +210,9 @@ describe('Route & logistics and the daily agenda', () => {
     add.click();
     fixture.detectChanges();
     const after = store.activeScenario()!;
-    const visit = after.destinations.at(-1)!;
+    // Right after the original, where another visit usually goes.
+    const visit = after.destinations[1];
+    expect(after.destinations.map((d) => d.id)).toEqual([chisinau.id, visit.id, ...before.destinations.slice(1).map((d) => d.id)]);
     expect(after.destinations).toHaveLength(before.destinations.length + 1);
     expect(visit).toMatchObject({ name: chisinau.name, lat: chisinau.lat, lng: chisinau.lng, timeZone: chisinau.timeZone });
     expect(visit.id).not.toBe(chisinau.id);
@@ -319,6 +324,97 @@ describe('Route & logistics and the daily agenda', () => {
     expect(await tripCalendar(tripForm, 'startDate')).toEqual({ name: 'startDate', before: true, first: true, last: true, nextMorning: true });
     expect(await tripCalendar(tripForm, 'endDate')).toEqual({ name: 'endDate', before: true, first: true, last: true, nextMorning: true });
     tripForm.destroy();
+  });
+
+  type DragPanel = {
+    dropStay(e: unknown): void;
+    dropJourney(e: unknown): void;
+    dragStarted(): void;
+  };
+  /** What a drop in Route & logistics hands over: the dragged id, from one list to another. */
+  const dropped = (id: string, from: string, to: string) => ({ item: { data: id }, previousContainer: { id: from }, container: { id: 'to-' + to, data: to } });
+  /** The trip as a reload reads it back from storage, and its route. */
+  const reloaded = async () => {
+    await TestBed.inject(TripSync).whenIdle();
+    const trip = (await db.get<Trip>(db.STORES.trips, store.currentTrip()!.id))!;
+    const scenario = trip.scenarios.find((x) => x.id === trip.activeScenarioId)!;
+    return { scenario, logistics: routeLogistics(scenario, buildDays(trip, scenario), trip.endDate) };
+  };
+
+  it('moves a stay to the stop it is dropped on, with a discreet warning when its dates are outside that visit, and keeps it after reloading', async () => {
+    const [chisinau, , soroca] = store.activeScenario()!.destinations;
+    const stay = store.activeScenario()!.stays.find((x) => x.destinationId === chisinau.id)!;
+    const warn = vi.spyOn(TestBed.inject(ToastService), 'show');
+    const { fixture } = await render('route');
+    const panel = fixture.componentInstance as unknown as DragPanel;
+
+    panel.dropStay(dropped(stay.id, 'stop-' + chisinau.id, soroca.id));
+    expect(store.activeScenario()!.stays.find((x) => x.id === stay.id)!.destinationId).toBe(soroca.id);
+    // Soroca is a day trip on 18 May; the apartment is 14–21 May.
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^«Apartment in the center» pasa a Soroca, pero sus fechas \(14.21 may\) no caen dentro de esa visita\.$/), 'warning', 6000);
+    fixture.destroy();
+
+    const { scenario, logistics } = await reloaded();
+    expect(scenario.stays.find((x) => x.id === stay.id)!.destinationId).toBe(soroca.id);
+    expect(logistics.stops.find((x) => x.destination.id === soroca.id)!.stays.map((x) => x.stay.id)).toContain(stay.id);
+  });
+
+  it('pins a journey to the leg it is dropped on, as "Arrives in … · Change" does, and keeps it after reloading', async () => {
+    const [chisinau, orhei] = store.activeScenario()!.destinations;
+    const bus = store.activeScenario()!.items.find((i) => i.title === 'Bus back to Chișinău')!;
+    const { fixture } = await render('route');
+    const panel = fixture.componentInstance as unknown as DragPanel;
+
+    // Dropped back on its own list: nothing changes.
+    const own = { id: 'local-' + chisinau.id, data: chisinau.id };
+    panel.dropJourney({ item: { data: bus.id }, previousContainer: own, container: own });
+    expect(store.activeScenario()!.items.find((i) => i.id === bus.id)!.pinnedLeg).toBeUndefined();
+
+    panel.dropJourney(dropped(bus.id, 'local-' + chisinau.id, orhei.id));
+    expect(store.activeScenario()!.items.find((i) => i.id === bus.id)).toMatchObject({ destinationId: orhei.id, pinnedLeg: true });
+    fixture.detectChanges();
+    expect(state.logistics().stops[1].arrival.map((i) => i.id)).toContain(bus.id);
+    fixture.destroy();
+
+    const { scenario, logistics } = await reloaded();
+    expect(scenario.items.find((i) => i.id === bus.id)).toMatchObject({ destinationId: orhei.id, pinnedLeg: true });
+    expect(logistics.stops[1].arrival.map((i) => i.id)).toContain(bus.id);
+    expect(logistics.stops[0].local.map((i) => i.id)).not.toContain(bus.id);
+
+    // The form shows the leg chosen by hand; going back to the deduced destination unpins it.
+    dialogData = { item: scenario.items.find((i) => i.id === bus.id)! };
+    const form = TestBed.createComponent(ItemFormDialog);
+    form.detectChanges();
+    const el = form.nativeElement as HTMLElement;
+    const select = el.querySelector<HTMLSelectElement>('select[name="arrivalDestination"]')!;
+    expect(select.selectedOptions[0].value).toBe(orhei.id);
+    // The sample bus has no departure place, which the legs need to save.
+    (form.componentInstance as unknown as LegsDialog).legs.at(0).patchValue({ from: { name: 'Soroca bus station', lat: 48.16, lng: 28.3 } });
+    select.value = 'auto';
+    select.dispatchEvent(new Event('change'));
+    form.detectChanges();
+    await (form.componentInstance as unknown as { save(): Promise<void> }).save();
+    expect(store.activeScenario()!.items.find((i) => i.id === bus.id)!.pinnedLeg).toBeUndefined();
+    form.destroy();
+    await TestBed.inject(TripSync).whenIdle();
+  });
+
+  it('cancels a drag with Escape: the row goes back and nothing changes', async () => {
+    const [chisinau, orhei] = store.activeScenario()!.destinations;
+    const bus = store.activeScenario()!.items.find((i) => i.title === 'Bus back to Chișinău')!;
+    const { fixture } = await render('route');
+    const panel = fixture.componentInstance as unknown as DragPanel;
+    panel.dragStarted();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    panel.dropJourney(dropped(bus.id, 'local-' + chisinau.id, orhei.id));
+    expect(store.activeScenario()!.items.find((i) => i.id === bus.id)).toMatchObject({ destinationId: chisinau.id });
+    expect(store.activeScenario()!.items.find((i) => i.id === bus.id)!.pinnedLeg).toBeUndefined();
+    // The next drag is not cancelled.
+    panel.dragStarted();
+    panel.dropJourney(dropped(bus.id, 'local-' + chisinau.id, orhei.id));
+    expect(store.activeScenario()!.items.find((i) => i.id === bus.id)!.pinnedLeg).toBe(true);
+    fixture.destroy();
+    await TestBed.inject(TripSync).whenIdle();
   });
 
   it('shows the usual check-in and check-out times, as approximate, when a stay has none set', async () => {

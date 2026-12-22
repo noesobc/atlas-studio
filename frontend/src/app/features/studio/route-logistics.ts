@@ -74,7 +74,8 @@ function connects(prev: ItineraryItem, next: ItineraryItem): boolean {
  * - to the leg of its destination, when it is on or before that destination's
  *   first day (the flight there and the taxi from the airport);
  * - to that destination's local journeys otherwise (a day trip, the bus back);
- * - without a destination, to the destination of its day, else the first one.
+ * - without a destination, to the destination of its day, else the first one;
+ * - placed in a leg by hand (`pinnedLeg`): to its destination's leg, always.
  */
 export function routeLogistics(scenario: Scenario, days: Day[], tripEnd: ISODate): RouteLogistics {
   const dated = scenario.items.filter((i) => !!i.date);
@@ -122,6 +123,12 @@ export function routeLogistics(scenario: Scenario, days: Day[], tripEnd: ISODate
   const journeys = dated.filter((i) => i.type === 'transport').sort(byTime);
   for (const item of journeys) {
     const date = item.date!;
+    // Placed in a leg by hand (dragged there, or its arrival changed in the form): it stays there.
+    const pinned = item.pinnedLeg && item.destinationId ? byId.get(item.destinationId) : undefined;
+    if (pinned) {
+      pinned.arrival.push(item);
+      continue;
+    }
     const destinationId = visitOf(item);
     const stop = destinationId ? byId.get(destinationId) : undefined;
     if (date >= tripEnd) home.push(item);
@@ -145,7 +152,8 @@ export function routeLogistics(scenario: Scenario, days: Day[], tripEnd: ISODate
     if (j > i && (target === home || stops.some((s) => s.arrival === target))) {
       for (const item of journeys.slice(i, j)) {
         const from = listOf(item);
-        if (from === target) continue;
+        // A journey placed by hand is never moved by its connections.
+        if (from === target || item.pinnedLeg) continue;
         from.splice(from.indexOf(item), 1);
         target.push(item);
       }

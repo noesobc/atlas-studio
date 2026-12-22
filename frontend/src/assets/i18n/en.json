@@ -525,7 +525,8 @@
       "noRoom": "There is no free slot on {{date}}: no plan was moved.",
       "convertedToStay": "“{{name}}” is now a stay",
       "convertedToRental": "“{{name}}” is now a car rental",
-      "visitAdded": "Another visit to {{name}} at the end of the route: drag it into place, then move its stays there."
+      "visitAdded": "Another visit to {{name}}, right after it: drag it elsewhere if needed, then move its stays there.",
+      "stayOutsideVisit": "“{{name}}” moved to {{place}}, but its dates ({{dates}}) are outside that visit."
     },
     "resize": {
       "valueText": "{{px}} pixels wide"
@@ -926,7 +927,9 @@
       "rentalDropoffAt": "Drop-off: {{place}}",
       "rentalSamePlace": "dropped off at the same place",
       "carriedRental": "Car rented in {{place}}",
-      "approxTimes": "approx. times"
+      "approxTimes": "approx. times",
+      "dragStay": "Drag to another stop",
+      "dragJourney": "Drag to another leg"
     },
     "details": {
       "detail": "Detail"

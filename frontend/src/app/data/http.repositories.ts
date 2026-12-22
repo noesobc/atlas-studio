@@ -146,7 +146,7 @@ function scenarioBody(s: ScenarioRecord) {
 }
 
 function planBody(p: ItineraryItem) {
-  const { id, type, title, date, startTime, endTime, endDate, startZone, endZone, destinationId, quantity, category, transportMode, segments, subtitle, notes } = p;
+  const { id, type, title, date, startTime, endTime, endDate, startZone, endZone, destinationId, quantity, category, transportMode, segments, pinnedLeg, subtitle, notes } = p;
   return {
     id,
     type,
@@ -166,6 +166,7 @@ function planBody(p: ItineraryItem) {
     category,
     transportMode,
     segments: segments?.map((leg) => ({ ...leg, from: place(leg.from)!, to: place(leg.to)! })),
+    pinnedLeg: pinnedLeg || undefined,
     subtitle,
     notes,
   };

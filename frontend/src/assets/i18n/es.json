@@ -525,7 +525,8 @@
       "noRoom": "El {{date}} no hay ningún hueco libre: no se ha movido ningún plan.",
       "convertedToStay": "«{{name}}» ahora es un alojamiento",
       "convertedToRental": "«{{name}}» ahora es un alquiler de coche",
-      "visitAdded": "Otra visita a {{name}} al final de la ruta: arrástrala a su sitio y lleva allí sus alojamientos."
+      "visitAdded": "Otra visita a {{name}}, justo después: arrástrala a otro sitio si hace falta y lleva allí sus alojamientos.",
+      "stayOutsideVisit": "«{{name}}» pasa a {{place}}, pero sus fechas ({{dates}}) no caen dentro de esa visita."
     },
     "resize": {
       "valueText": "{{px}} píxeles de ancho"
@@ -926,7 +927,9 @@
       "rentalDropoffAt": "Devolución: {{place}}",
       "rentalSamePlace": "se devuelve en el mismo sitio",
       "carriedRental": "Coche alquilado desde {{place}}",
-      "approxTimes": "horas aprox."
+      "approxTimes": "horas aprox.",
+      "dragStay": "Arrastrar a otro destino",
+      "dragJourney": "Arrastrar a otro tramo"
     },
     "details": {
       "detail": "Detalle"

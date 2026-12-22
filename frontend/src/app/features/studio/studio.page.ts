@@ -1,6 +1,7 @@
 import { t } from '../../core/i18n/locale';
 import { plural } from '../../core/i18n/plural';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { CdkScrollable } from '@angular/cdk/scrolling';
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, viewChild } from '@angular/core';
 import { LAYOUT_DEFAULTS, LayoutPrefsService } from '../../core/layout-prefs.service';
 import { RouterLink } from '@angular/router';
@@ -19,7 +20,7 @@ import { StudioState } from './studio-state';
 
 @Component({
   selector: 'app-studio-page',
-  imports: [TranslocoPipe, PluralPipe, IconComponent, RangePipe, ScenarioBarComponent, ItineraryPanelComponent, TripMapComponent, ResizeHandleDirective, RouterLink],
+  imports: [CdkScrollable, TranslocoPipe, PluralPipe, IconComponent, RangePipe, ScenarioBarComponent, ItineraryPanelComponent, TripMapComponent, ResizeHandleDirective, RouterLink],
   providers: [StudioState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './studio.page.scss',

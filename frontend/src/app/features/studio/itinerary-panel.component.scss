@@ -754,3 +754,76 @@
     min-height: 44px;
   }
 }
+
+// ---------- Dragging stays and journeys (desktop) ----------
+// A grip shows on hover at the row's left; the stops and legs that can take the
+// row are outlined while it is dragged, and the one under the pointer filled.
+.drag-row {
+  position: relative;
+}
+
+.drag-grip {
+  position: absolute;
+  left: -18px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  cursor: grab;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+
+  .icon {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+.drag-row:hover > .drag-grip,
+.drag-row:focus-within > .drag-grip,
+.cdk-drag-preview .drag-grip {
+  opacity: 1;
+}
+
+.cdk-drag-preview.drag-row {
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 12px 28px #17324d33;
+  padding: 0 6px;
+}
+
+// The row's place while it is dragged.
+.drag-row.cdk-drag-placeholder {
+  opacity: 0.35;
+}
+// A stop card is a grid: a stay's place there would squeeze into one column. The card's outline shows where it goes.
+.route-stop > .drag-row.cdk-drag-placeholder {
+  display: none;
+}
+
+.leg-drop,
+.route-stop {
+  transition:
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.leg-drop {
+  min-height: 8px;
+  border-radius: 10px;
+}
+
+// Where it can go…
+.leg-drop.cdk-drop-list-receiving,
+.route-stop.cdk-drop-list-receiving {
+  box-shadow: 0 0 0 2px #18a99955;
+}
+// …and where it goes if dropped now.
+.leg-drop.cdk-drop-list-dragging,
+.route-stop.cdk-drop-list-dragging {
+  background: #eef7f4;
+  box-shadow: 0 0 0 2px var(--teal);
+}

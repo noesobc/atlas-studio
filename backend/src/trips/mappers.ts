@@ -341,6 +341,7 @@ export function toPlanDto(row: Prisma.ItineraryItemGetPayload<object>): PlanDto 
     ...opt('category', row.category as PlanDto['category'] | null),
     ...opt('transportMode', row.transportMode as PlanDto['transportMode'] | null),
     ...opt('segments', row.segments as unknown as PlanDto['segments'] | null),
+    ...(row.pinnedLeg ? { pinnedLeg: true } : {}),
     ...opt('subtitle', row.subtitle),
     ...opt('notes', row.notes),
   };
@@ -374,6 +375,7 @@ export function planColumns(dto: PlanDto, position: number) {
     transportMode: dto.transportMode ?? null,
     // Plain objects: the DTO instances would carry class metadata into the JSON.
     segments: dto.segments ? (dto.segments.map((leg) => ({ ...leg, from: { ...leg.from }, to: { ...leg.to } })) as Prisma.InputJsonValue) : Prisma.DbNull,
+    pinnedLeg: dto.pinnedLeg ?? false,
     subtitle: dto.subtitle ?? null,
     notes: dto.notes ?? null,
   };
