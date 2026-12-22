@@ -296,3 +296,148 @@ html.dialog-open.cdk-global-scrollblock {
     bottom: calc(76px + env(safe-area-inset-bottom));
   }
 }
+
+// ---------- Date and time pickers (DateFieldComponent, TimeFieldComponent) ----------
+// They float in a CDK overlay above the dialog they belong to.
+.picker {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 14px 30px #17324d24;
+  padding: 10px;
+  color: var(--ink);
+}
+
+.calendar-picker {
+  width: 296px;
+}
+
+.picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+
+  strong {
+    font-size: 13px;
+  }
+}
+
+.picker-nav {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+
+  &:hover {
+    background: var(--ivory);
+    color: var(--ink);
+  }
+  .icon {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+.picker-grid {
+  width: 100%;
+  border-collapse: collapse;
+
+  th {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    padding: 4px 0;
+
+    abbr {
+      text-decoration: none;
+    }
+  }
+  td {
+    padding: 1px;
+    text-align: center;
+  }
+}
+
+.picker-day {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+
+  &:hover:not(:disabled) {
+    background: var(--ivory);
+  }
+  &.today {
+    box-shadow: inset 0 0 0 1px var(--teal);
+  }
+  &.selected {
+    background: var(--teal-700);
+    color: white;
+    font-weight: 700;
+  }
+  &:disabled {
+    color: #a7b0b8;
+    cursor: default;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: 1px;
+  }
+}
+
+.time-picker {
+  width: 120px;
+  max-height: 264px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  outline: 0;
+
+  &:focus-visible {
+    box-shadow: 0 14px 30px #17324d24, 0 0 0 2px var(--teal);
+  }
+}
+
+.picker-time {
+  padding: 8px 12px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+
+  &:hover,
+  &.active {
+    background: var(--ivory);
+  }
+  &.selected {
+    color: var(--teal-700);
+    font-weight: 700;
+  }
+}
+
+// Phones: 44 px targets for the days, the arrows and the times.
+@media (max-width: 767.98px) {
+  .calendar-picker {
+    width: 332px;
+  }
+  .picker-nav,
+  .picker-day {
+    width: 44px;
+    height: 44px;
+  }
+  .time-picker {
+    width: 140px;
+    max-height: 308px;
+  }
+  .picker-time {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+}

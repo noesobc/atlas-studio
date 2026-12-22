@@ -8,6 +8,7 @@ import { IconComponent } from '../../shared/icon.component';
 import { PlaceSearchComponent } from '../../shared/place-search.component';
 import { AtlasStore } from '../../state/atlas.store';
 import { legGroup, LegGroup, LegValue, legMinutes, legZones, MULTI_LEG_MODES, stopMinutes } from './journey-legs';
+import { TimeFieldComponent } from '../../shared/time-field.component';
 
 /** Label keys that depend on the mode: an airline and a flight number, an operator and a train number… */
 const LABEL_MODE: Record<TransportMode, 'flight' | 'train' | 'bus' | 'ferry' | 'other'> = {
@@ -27,7 +28,7 @@ const LABEL_MODE: Record<TransportMode, 'flight' | 'train' | 'bus' | 'ferry' | '
  */
 @Component({
   selector: 'app-journey-legs',
-  imports: [TranslocoPipe, ReactiveFormsModule, IconComponent, PlaceSearchComponent],
+  imports: [TimeFieldComponent, TranslocoPipe, ReactiveFormsModule, IconComponent, PlaceSearchComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './planner-forms.scss',
   template: `
@@ -79,7 +80,7 @@ const LABEL_MODE: Record<TransportMode, 'flight' | 'train' | 'bus' | 'ferry' | '
                     <option [value]="d.value">{{ d.label }}</option>
                   }
                 </select>
-                <input type="time" formControlName="departTime" [name]="'departTime-' + i" autocomplete="off" [attr.aria-labelledby]="idFor('depart', i)" />
+                <app-time-field formControlName="departTime" [name]="'departTime-' + i" [ariaLabelledby]="idFor('depart', i)" />
               </div>
             </div>
             <div class="field" [class.invalid]="showError('legOrder', i)">
@@ -92,7 +93,7 @@ const LABEL_MODE: Record<TransportMode, 'flight' | 'train' | 'bus' | 'ferry' | '
                     }
                   </select>
                 }
-                <input type="time" formControlName="arriveTime" [name]="'arriveTime-' + i" autocomplete="off" [attr.aria-labelledby]="idFor('arrive', i)" [attr.aria-invalid]="showError('legOrder', i)" />
+                <app-time-field formControlName="arriveTime" [name]="'arriveTime-' + i" [ariaLabelledby]="idFor('arrive', i)" [ariaInvalid]="showError('legOrder', i)" />
               </div>
             </div>
           </div>

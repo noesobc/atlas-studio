@@ -16,6 +16,8 @@ import { DialogService } from '../../shared/dialog/dialog.service';
 import { BookingEditor, BookingSectionComponent, confirmRemoveBooking } from './booking-section';
 import { formContext } from './form-context';
 import { destinationForDate, destinationLabels } from '../../shared/destination-visits';
+import { DateFieldComponent } from '../../shared/date-field.component';
+import { TimeFieldComponent } from '../../shared/time-field.component';
 
 export interface StayFormData {
   stay?: Stay;
@@ -56,7 +58,7 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-stay-form-dialog',
-  imports: [TimePipe, TranslocoPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent, BookingSectionComponent],
+  imports: [DateFieldComponent, TimeFieldComponent, TimePipe, TranslocoPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent, BookingSectionComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './planner-forms.scss',
   template: `
@@ -81,17 +83,17 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
           }
         </label>
         <div class="form-row">
-          <label class="field"><span>{{ 'shared.stayForm.checkInDate' | transloco }} <span class="req" aria-hidden="true">*</span></span><input type="date" formControlName="checkIn" name="checkIn" required autocomplete="off" [min]="trip.startDate" [max]="trip.endDate" /></label>
-          <label class="field" [class.invalid]="showDateError()"><span>{{ 'shared.stayForm.checkOutDate' | transloco }} <span class="req" aria-hidden="true">*</span></span><input type="date" formControlName="checkOut" name="checkOut" required autocomplete="off" [min]="trip.startDate" [max]="checkOutMax" /></label>
+          <label class="field"><span>{{ 'shared.stayForm.checkInDate' | transloco }} <span class="req" aria-hidden="true">*</span></span><app-date-field formControlName="checkIn" name="checkIn" [required]="true" [min]="trip.startDate" [max]="trip.endDate" /></label>
+          <label class="field" [class.invalid]="showDateError()"><span>{{ 'shared.stayForm.checkOutDate' | transloco }} <span class="req" aria-hidden="true">*</span></span><app-date-field formControlName="checkOut" name="checkOut" [required]="true" [min]="trip.startDate" [max]="checkOutMax" /></label>
         </div>
         <div class="form-row">
           <label class="field">
             {{ 'shared.stayForm.checkInTime' | transloco }} <small>{{ 'shared.stayForm.usualTime' | transloco: { time: (defaultIn | time) } }}</small>
-            <input type="time" formControlName="checkInTime" name="checkInTime" autocomplete="off" />
+            <app-time-field formControlName="checkInTime" name="checkInTime" [suggested]="defaultIn" />
           </label>
           <label class="field">
             {{ 'shared.stayForm.checkOutTime' | transloco }} <small>{{ 'shared.stayForm.usualTime' | transloco: { time: (defaultOut | time) } }}</small>
-            <input type="time" formControlName="checkOutTime" name="checkOutTime" autocomplete="off" />
+            <app-time-field formControlName="checkOutTime" name="checkOutTime" [suggested]="defaultOut" />
           </label>
         </div>
         @if (showDateError()) {

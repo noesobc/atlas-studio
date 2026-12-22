@@ -34,6 +34,7 @@
     - Map page (`/map`): day strip and the day's map with the same framing as Trip Studio (`StudioState`), a card with Edit on marker tap;
     - Trip Studio: planning only (Route & logistics with compact destination cards, then Daily agenda: the same tab order as desktop; the agenda opens first), no map or budget tabs, day strip, compact scenario picker, no dragging or resizing;
     - calendar: Agenda (default) and Month only, no map, no dragging; sideways swipes change the day or month (`SwipeDirective`, passive listeners, not on the day strip).
+  - Date and time fields are the app's own (`app-date-field`, `app-time-field`), never native inputs: dates dd/mm/yyyy (es, ro) or mm/dd/yyyy (en), times 24-hour, a keyboard-friendly calendar and quarter-hour list in a CDK overlay.
   - Time zones show as GMT±N in every language (`zoneShortName`).
   - A stop on the way reads as its city or station, never a street (`stopName` in @atlas/domain; the frontend plugs in its offline cities in `core/stop-names.ts`).
   - Conflicts (`findConflicts`): no minimum length or margin, touching plans are fine, zoned plans compare real instants (frontend/README.md "Calendar: dragging and conflicts").

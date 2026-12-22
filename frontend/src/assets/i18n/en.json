@@ -609,6 +609,20 @@
       "confirmTitle": "Convert “{{name}}” into a car rental?",
       "confirmMessage": "Its comparison of options is removed: options of a journey cannot become options of a rental. You can compare rentals again afterwards.",
       "confirm": "Continue"
+    },
+    "dateField": {
+      "pattern": "mm/dd/yyyy",
+      "hint": "Type the date as {{pattern}}, or press Alt+Down to choose it in a calendar.",
+      "open": "Choose a date",
+      "dialog": "Choose a date",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month"
+    },
+    "timeField": {
+      "pattern": "hh:mm",
+      "hint": "Type the time in 24 hours, as hh:mm, or press Alt+Down to choose it in a list.",
+      "open": "Choose a time",
+      "list": "Times"
     }
   },
   "home": {

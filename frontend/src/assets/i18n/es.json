@@ -609,6 +609,20 @@
       "confirmTitle": "¿Convertir «{{name}}» en alquiler de coche?",
       "confirmMessage": "Se quita su comparación de opciones: las opciones de un trayecto no pueden ser opciones de un alquiler. Después puedes volver a comparar alquileres.",
       "confirm": "Continuar"
+    },
+    "dateField": {
+      "pattern": "dd/mm/aaaa",
+      "hint": "Escribe la fecha como {{pattern}} o pulsa Alt+Abajo para elegirla en un calendario.",
+      "open": "Elegir fecha",
+      "dialog": "Elegir fecha",
+      "previousMonth": "Mes anterior",
+      "nextMonth": "Mes siguiente"
+    },
+    "timeField": {
+      "pattern": "hh:mm",
+      "hint": "Escribe la hora en formato de 24 horas, como hh:mm, o pulsa Alt+Abajo para elegirla en una lista.",
+      "open": "Elegir hora",
+      "list": "Horas"
     }
   },
   "home": {

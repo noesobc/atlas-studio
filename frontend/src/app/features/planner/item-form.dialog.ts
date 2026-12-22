@@ -41,6 +41,7 @@ import { JourneyLegsComponent } from './journey-legs.component';
 import { arrivalDestination, initialLegs, journeyFields, legGroup, LegGroup, legsCheck, mergedLeg, MULTI_LEG_MODES } from './journey-legs';
 import { formContext } from './form-context';
 import { destinationLabels } from '../../shared/destination-visits';
+import { TimeFieldComponent } from '../../shared/time-field.component';
 
 export interface ItemFormData {
   item?: ItineraryItem;
@@ -93,7 +94,7 @@ const cents = (n: number) => Math.round(n * 100) / 100;
 
 @Component({
   selector: 'app-item-form-dialog',
-  imports: [TranslocoPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent, DayPipe, JourneyLegsComponent, BookingSectionComponent],
+  imports: [TimeFieldComponent, TranslocoPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent, DayPipe, JourneyLegsComponent, BookingSectionComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './planner-forms.scss',
   template: `
@@ -193,8 +194,8 @@ const cents = (n: number) => Math.round(n * 100) / 100;
               }
             </select>
           </label>
-          <label class="field">{{ 'shared.fields.start' | transloco }}<input type="time" formControlName="startTime" name="startTime" autocomplete="off" /></label>
-          <label class="field" [class.invalid]="showTimeError()">{{ 'shared.fields.end' | transloco }}<input type="time" formControlName="endTime" name="endTime" autocomplete="off" [attr.aria-invalid]="showTimeError()" /></label>
+          <label class="field">{{ 'shared.fields.start' | transloco }}<app-time-field formControlName="startTime" name="startTime" /></label>
+          <label class="field" [class.invalid]="showTimeError()">{{ 'shared.fields.end' | transloco }}<app-time-field formControlName="endTime" name="endTime" [ariaInvalid]="showTimeError()" /></label>
         </div>
         @if (showEndDay()) {
           <label class="field arrival-day">

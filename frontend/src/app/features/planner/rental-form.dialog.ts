@@ -31,6 +31,8 @@ import { DialogService } from '../../shared/dialog/dialog.service';
 import { BookingEditor, BookingSectionComponent, confirmRemoveBooking } from './booking-section';
 import { formContext } from './form-context';
 import { destinationForDate, destinationLabels } from '../../shared/destination-visits';
+import { DateFieldComponent } from '../../shared/date-field.component';
+import { TimeFieldComponent } from '../../shared/time-field.component';
 
 export interface RentalFormData {
   rental?: Rental;
@@ -84,7 +86,7 @@ function rentalOrder(group: AbstractControl): ValidationErrors | null {
  */
 @Component({
   selector: 'app-rental-form-dialog',
-  imports: [TimePipe, TranslocoPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent, BookingSectionComponent],
+  imports: [DateFieldComponent, TimeFieldComponent, TimePipe, TranslocoPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent, BookingSectionComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './planner-forms.scss',
   template: `
@@ -132,10 +134,10 @@ function rentalOrder(group: AbstractControl): ValidationErrors | null {
             />
           </div>
           <div class="form-row">
-            <label class="field"><span>{{ 'shared.rentalForm.day' | transloco }} <span class="req" aria-hidden="true">*</span></span><input type="date" formControlName="pickupDate" name="pickupDate" required autocomplete="off" [min]="trip.startDate" [max]="trip.endDate" /></label>
+            <label class="field"><span>{{ 'shared.rentalForm.day' | transloco }} <span class="req" aria-hidden="true">*</span></span><app-date-field formControlName="pickupDate" name="pickupDate" [required]="true" [min]="trip.startDate" [max]="trip.endDate" /></label>
             <label class="field">
               {{ 'shared.rentalForm.time' | transloco }} <small>{{ 'shared.stayForm.usualTime' | transloco: { time: (defaultPickup | time) } }}</small>
-              <input type="time" formControlName="pickupTime" name="pickupTime" autocomplete="off" />
+              <app-time-field formControlName="pickupTime" name="pickupTime" [suggested]="defaultPickup" />
             </label>
           </div>
         </fieldset>
@@ -160,10 +162,10 @@ function rentalOrder(group: AbstractControl): ValidationErrors | null {
             </div>
           }
           <div class="form-row">
-            <label class="field" [class.invalid]="showOrderError()"><span>{{ 'shared.rentalForm.day' | transloco }} <span class="req" aria-hidden="true">*</span></span><input type="date" formControlName="dropoffDate" name="dropoffDate" required autocomplete="off" [min]="values().pickupDate || trip.startDate" [max]="dropoffMax" /></label>
+            <label class="field" [class.invalid]="showOrderError()"><span>{{ 'shared.rentalForm.day' | transloco }} <span class="req" aria-hidden="true">*</span></span><app-date-field formControlName="dropoffDate" name="dropoffDate" [required]="true" [min]="values().pickupDate || trip.startDate" [max]="dropoffMax" /></label>
             <label class="field">
               {{ 'shared.rentalForm.time' | transloco }} <small>{{ 'shared.stayForm.usualTime' | transloco: { time: (defaultDropoff | time) } }}</small>
-              <input type="time" formControlName="dropoffTime" name="dropoffTime" autocomplete="off" />
+              <app-time-field formControlName="dropoffTime" name="dropoffTime" [suggested]="defaultDropoff" />
             </label>
           </div>
           @if (showOrderError()) {

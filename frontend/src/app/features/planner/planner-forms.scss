@@ -557,3 +557,15 @@
     min-height: 44px;
   }
 }
+
+// Phones: "Paid" (the whole label ticks it) and the scenario sources are 44 px touch targets.
+@media (max-width: 767.98px) {
+  .paid-check {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .option-grid button {
+    min-height: 44px;
+  }
+}

@@ -609,6 +609,20 @@
       "confirmTitle": "Transformi „{{name}}” în închiriere auto?",
       "confirmMessage": "Comparația de opțiuni se șterge: opțiunile unei călătorii nu pot deveni opțiunile unei închirieri. Poți compara închirieri din nou după aceea.",
       "confirm": "Continuă"
+    },
+    "dateField": {
+      "pattern": "zz/ll/aaaa",
+      "hint": "Scrie data ca {{pattern}} sau apasă Alt+Jos ca s-o alegi dintr-un calendar.",
+      "open": "Alege data",
+      "dialog": "Alege data",
+      "previousMonth": "Luna anterioară",
+      "nextMonth": "Luna următoare"
+    },
+    "timeField": {
+      "pattern": "hh:mm",
+      "hint": "Scrie ora în format de 24 de ore, ca hh:mm, sau apasă Alt+Jos ca s-o alegi dintr-o listă.",
+      "open": "Alege ora",
+      "list": "Ore"
     }
   },
   "home": {

@@ -140,6 +140,10 @@ A journey can stop on the way (a flight with a layover), or join several cities 
 
 ## Scrolling and dialogs
 
+- **Date and time fields** (`shared/date-field.component.ts`, `shared/time-field.component.ts`; formats in `shared/date-time-input.ts`): every form uses them instead of the browser's native inputs, which follow the browser's language, not the app's.
+  - Dates read "14/05/2027" in Spanish and Romanian and "05/14/2027" in English; times are 24-hour in every language, like the rest of the app. The value stays an ISO date or "HH:mm".
+  - Both can be typed ("3/6/27", "930", "21.15"); a complete date or time takes effect as it is typed, and leaving the field shows it in the language's format (what cannot be read is dropped).
+  - The button (or Alt+↓) opens a calendar (arrows by day and week, Page Up/Down by month, Home/End to the week's ends; weeks start on Monday in Spanish and Romanian, Sunday in English; days outside `min`/`max` disabled) or a list of quarter hours (starting at the usual time of the field, e.g. 15:00 for a check-in). Escape closes only the picker. They float in a CDK overlay; on phones days and times are 44 px targets. No date library.
 - **Splitters** (`ResizeHandleDirective`, between Trip Studio's panel and its map, and the calendar and its map): 14 px wide with the resize cursor, starting at the panel's edge and reaching into the map, so the panel's scrollbar stays free to drag. Below 1200 px there is none.
 - **One scrollbar per screen.**
   - Most pages scroll as a whole.
