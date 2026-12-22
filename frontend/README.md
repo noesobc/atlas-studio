@@ -27,6 +27,8 @@ Only the demo account can restore the samples (Settings → Session).
 
 **Production** builds contain no demo account, sample data, seed code or local storage: every account lives on the API (`/api` on the same origin).
 
+**Browser checks.** `playwright` and `@axe-core/playwright` are development dependencies for looking at the real app in a browser (screenshots at desktop and phone widths, axe, keyboard focus). They use a Chromium of their own, separate from any installed browser; download it once with `npx playwright install chromium` (it goes to the user profile, not the repository). There are no browser tests in `npm test`: scripts that drive the app live outside the repository and sign in with the demo account (`npm start`) or with an API account (API on the `test` branch).
+
 ## Accounts
 
 - **Screens.** Sign in (`/login`), create an account (`/register`) and settings (`/settings`: profile with name, photo and email, password, language, session and account status; `/profile` redirects there). The ⋯ menu next to the profile in the sidebar only has Settings and Log out; on mobile, settings is in the bottom bar.

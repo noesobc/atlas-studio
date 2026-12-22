@@ -87,6 +87,7 @@ npm start               # http://localhost:4200
 | --- | --- | --- |
 | `frontend/` | `npm test` | Nothing (fake IndexedDB and a mocked HTTP backend) |
 | `frontend/` | `npm run check:prod-bundle` | Nothing: production build, then checks it has no demo or local storage |
+| `frontend/` | `npx playwright install chromium` (once) | Only for browser checks of the running app with Playwright and axe (frontend/README.md, "Getting started"); the Chromium is a separate download, not an installed browser |
 | `backend/` | `npm run test:e2e` | The `test` branch (`TEST_DATABASE_URL`, `TEST_DIRECT_URL`). It migrates and empties it. It refuses to run when those variables are missing, when they point at two different databases, or when it would be the `dev` database |
 
 ## 7. Production build
