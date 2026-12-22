@@ -6,19 +6,22 @@
       <h1 class="page-title">{{ 'budget.title' | transloco }}</h1>
       <p class="page-subtitle">{{ trip.startDate | range: trip.endDate }} · {{ days() | plural: 'day' }}</p>
     </div>
-    <div class="heading-actions">
-      <button
-        type="button"
-        class="secondary-button currency-button"
-        (click)="openCurrency()"
-        [attr.aria-label]="'budget.currencyButtonLabel' | transloco: { currency: trip.currency }"
-        [title]="'budget.currencyButtonTitle' | transloco"
-      >
-        <app-icon name="coin" /> {{ trip.currency }}
-      </button>
-      <a class="secondary-button" [routerLink]="['/trips', trip.id, 'scenarios']"><app-icon name="layers" /> {{ (trip.scenarios.length > 1 ? 'budget.compareScenarios' : 'shared.nav.scenarios') | transloco }}</a>
-      <button class="primary-button collapse-mobile" (click)="planner.addExpense()"><app-icon name="plus" /> {{ 'budget.addExpense' | transloco }}</button>
-    </div>
+    <!-- Desktop: the currency sits under the payments card and "Add expense" in the expenses heading.
+         Phones keep them here: the currency on the title line and "Add expense" as the floating button. -->
+    @if (mobile()) {
+      <div class="heading-actions">
+        <button
+          type="button"
+          class="secondary-button currency-button"
+          (click)="openCurrency()"
+          [attr.aria-label]="'budget.currencyButtonLabel' | transloco: { currency: trip.currency }"
+          [title]="'budget.currencyButtonTitle' | transloco"
+        >
+          <app-icon name="coin" /> {{ trip.currency }}
+        </button>
+        <button class="primary-button collapse-mobile" (click)="planner.addExpense()"><app-icon name="plus" /> {{ 'budget.addExpense' | transloco }}</button>
+      </div>
+    }
   </div>
 
   @if (trip.scenarios.length > 1) {
@@ -173,39 +176,47 @@
         </div>
       </article>
 
-      <section class="card payments" [attr.aria-label]="'budget.payments.title' | transloco">
-        <div class="section-card-head">
-          <div>
-            <span class="kicker">{{ 'budget.payments.title' | transloco }}</span>
-            <h2>{{ 'budget.payments.pending' | transloco: { amount: (s.pendingConfirmed | money: trip.currency) } }}</h2>
-          </div>
-          <span class="count">{{ store.pending().length | plural: 'payment' }}</span>
-        </div>
-        @for (p of store.pending().slice(0, 5); track p.payment.id) {
-          <div class="payment-row">
-            <div class="payment-icon"><app-icon [name]="paymentIcon(p)" /></div>
+      <!-- The payments card as tall as its content; on desktop, the trip's currency in the room below it. -->
+      <div class="payments-column">
+        <section class="card payments" [attr.aria-label]="'budget.payments.title' | transloco">
+          <div class="section-card-head">
             <div>
-              <strong>{{ p.title }}</strong>
-              <span>{{ p.payment.concept }} · {{ p.reservation.provider }}</span>
+              <span class="kicker">{{ 'budget.payments.title' | transloco }}</span>
+              <h2>{{ 'budget.payments.pending' | transloco: { amount: (s.pendingConfirmed | money: trip.currency) } }}</h2>
             </div>
-            <div class="payment-amount">
-              <b>{{ p.payment.amount.amount | money: p.payment.amount.currency }}</b>
-              <small>{{ p.payment.dueLabel || (p.payment.dueDate ? (p.payment.dueDate | day: 'dayMonth') : ('shared.noDate' | transloco)) }}</small>
+            <span class="count">{{ store.pending().length | plural: 'payment' }}</span>
+          </div>
+          @for (p of store.pending().slice(0, 3); track p.payment.id) {
+            <div class="payment-row">
+              <div class="payment-icon"><app-icon [name]="paymentIcon(p)" /></div>
+              <div>
+                <strong>{{ p.title }}</strong>
+                <span>{{ p.payment.concept }} · {{ p.reservation.provider }}</span>
+              </div>
+              <div class="payment-amount">
+                <b>{{ p.payment.amount.amount | money: p.payment.amount.currency }}</b>
+                <small>{{ p.payment.dueLabel || (p.payment.dueDate ? (p.payment.dueDate | day: 'dayMonth') : ('shared.noDate' | transloco)) }}</small>
+              </div>
+              <button class="pay-button" (click)="store.markPaid(p.payment.id)" [title]="'budget.payments.markPaid' | transloco" [attr.aria-label]="'budget.payments.markPaid' | transloco"><app-icon name="check" /></button>
             </div>
-            <button class="pay-button" (click)="store.markPaid(p.payment.id)" [title]="'budget.payments.markPaid' | transloco" [attr.aria-label]="'budget.payments.markPaid' | transloco"><app-icon name="check" /></button>
-          </div>
-        } @empty {
-          <div class="empty-state small">
-            @if (hasPayments()) {
-              <strong>{{ 'budget.payments.allClear' | transloco }}</strong>
-              {{ 'budget.payments.allClearMessage' | transloco }}
-            } @else {
-              <strong>{{ 'budget.payments.noneYet' | transloco }}</strong>
-            }
-            <span class="empty-hint">{{ 'budget.payments.emptyHint' | transloco }}</span>
-          </div>
+          } @empty {
+            <div class="empty-state small">
+              @if (hasPayments()) {
+                <strong>{{ 'budget.payments.allClear' | transloco }}</strong>
+                {{ 'budget.payments.allClearMessage' | transloco }}
+              } @else {
+                <strong>{{ 'budget.payments.noneYet' | transloco }}</strong>
+              }
+              <span class="empty-hint">{{ 'budget.payments.emptyHint' | transloco }}</span>
+            </div>
+          }
+        </section>
+        @if (!mobile()) {
+          <button type="button" class="secondary-button currency-button" (click)="openCurrency()" [title]="'budget.currencyButtonTitle' | transloco">
+            <app-icon name="coin" /> {{ 'budget.currencyButton' | transloco: { currency: trip.currency } }}
+          </button>
         }
-      </section>
+      </div>
     </div>
 
     <article class="card expenses-section">
@@ -232,6 +243,9 @@
             <option value="reserved">{{ 'shared.lineStatus.reserved' | transloco }}</option>
             <option value="paid">{{ 'shared.lineStatus.paid' | transloco }}</option>
           </select>
+          @if (!mobile()) {
+            <button type="button" class="primary-button add-expense" (click)="planner.addExpense()"><app-icon name="plus" /> {{ 'budget.addExpense' | transloco }}</button>
+          }
         </div>
       </div>
 

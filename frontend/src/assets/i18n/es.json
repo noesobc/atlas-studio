@@ -687,8 +687,6 @@
       "confirmed": "Confirmados",
       "finished": "Finalizados"
     },
-    "searchLabel": "Buscar viajes por nombre o país",
-    "searchPlaceholder": "Buscar por nombre o país…",
     "listHeading": "Listado de viajes",
     "newCard": {
       "title": "Planear un nuevo viaje",
@@ -775,7 +773,7 @@
     },
     "noResults": {
       "title": "Ningún viaje coincide",
-      "message": "Prueba con otro estado u otra búsqueda.",
+      "message": "Prueba con otro estado.",
       "clear": "Quitar filtros"
     },
     "card": {
@@ -843,10 +841,6 @@
     "editTrip": "Editar viaje",
     "dayNumber": "Día {{n}}",
     "panels": {
-      "label": "Paneles visibles",
-      "left": "Planificación",
-      "toggleLeft": "Mostrar u ocultar la planificación",
-      "right": "Presupuesto",
       "itinerary": "Itinerario",
       "resizeLeft": "Ajustar el ancho de la planificación"
     },
@@ -943,7 +937,6 @@
   },
   "scenarios": {
     "title": "Compara versiones del viaje",
-    "viewBudget": "Ver presupuesto",
     "new": "Nuevo escenario",
     "newHint": "En blanco o duplicando uno existente",
     "active": "Activo",
@@ -1086,9 +1079,9 @@
   },
   "budget": {
     "title": "Presupuesto",
+    "currencyButton": "Moneda del viaje · {{currency}}",
     "currencyButtonLabel": "Moneda del viaje: {{currency}}. Cambiar moneda y tipos de cambio",
     "currencyButtonTitle": "Moneda del viaje y tipos de cambio",
-    "compareScenarios": "Comparar escenarios",
     "addExpense": "Añadir gasto",
     "scenario": "Escenario",
     "target": {

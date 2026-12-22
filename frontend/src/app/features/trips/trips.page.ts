@@ -6,6 +6,7 @@ import { initialQueryParams, syncQueryParams } from '../../shared/query-state';
 import { LoadErrorComponent } from '../../shared/states/load-error.component';
 import { SkeletonComponent } from '../../shared/states/skeleton.component';
 import { AtlasStore } from '../../state/atlas.store';
+import { Viewport } from '../../core/viewport';
 import { TripActions } from './trip-actions.service';
 import { TripCardComponent } from './trip-card.component';
 import { ScrollEdgesDirective } from '../../shared/scroll-edges.directive';
@@ -28,10 +29,6 @@ type Filter = 'all' | TripStatus;
     .filters button { padding: 7px 12px; border-radius: 7px; font-size: 12px; color: var(--muted); white-space: nowrap; }
     .filters button.active { background: var(--navy); color: white; }
     .filters button span { opacity: .6; margin-left: 4px; }
-    .search { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; background: white; border: 1px solid var(--line); border-radius: 10px; min-width: 240px; }
-    .search:focus-within { border-color: var(--teal); outline: 2px solid var(--teal); outline-offset: 1px; }
-    .search .icon { width: 16px; color: var(--muted); }
-    .search input { border: 0; outline: 0; flex: 1; font-size: 13px; background: transparent; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 15px; }
     .new-card { display: flex; min-height: 220px; flex-direction: column; align-items: center; justify-content: center; color: var(--muted);
       background: white; border: 1px dashed #c4d0cc; border-radius: var(--radius-lg); }
@@ -40,18 +37,18 @@ type Filter = 'all' | TripStatus;
     .new-card .icon { width: 16px; }
     .new-card strong { font-size: 13px; margin-top: 10px; }
     .new-card small { font-size: 11px; margin-top: 3px; }
-    .trips-empty { padding: 48px 18px; background: white; }
+    .trips-empty { padding: 48px 18px; margin-bottom: 15px; background: white; }
     .empty-icon { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #eef7f5; color: var(--teal-700); }
     .empty-icon .icon { width: 20px; }
     .no-results { grid-column: 1 / -1; background: white; }
-    /* Phones: the tabs scroll sideways without a visible bar, the search takes its own line. */
+    /* Phones: the tabs scroll sideways without a visible bar. */
     @media (max-width: 767.98px) {
       .toolbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
       .filters { scrollbar-width: none; padding: 3px; }
       .filters::-webkit-scrollbar { display: none; }
       .filters button { flex: none; min-height: 44px; padding: 0 14px; font-size: 13px; }
-      .search { min-width: 0; height: 44px; }
       .grid { grid-template-columns: 1fr; gap: var(--card-gap); }
+      .trips-empty { margin-bottom: var(--card-gap); }
       .new-card { min-height: 110px; }
     }
   `,
@@ -69,7 +66,10 @@ type Filter = 'all' | TripStatus;
         <div>
           <h1 class="page-title">{{ 'trips.title' | transloco }}</h1>
         </div>
-        <button class="primary-button collapse-mobile" (click)="actions.create()"><app-icon name="plus" /> {{ 'trips.create' | transloco }}</button>
+        <!-- Desktop: the "Plan a new trip" card; phones also get the floating button. -->
+        @if (mobile()) {
+          <button class="primary-button collapse-mobile" (click)="actions.create()"><app-icon name="plus" /> {{ 'trips.create' | transloco }}</button>
+        }
       </div>
 
       @if (!store.trips().length) {
@@ -77,7 +77,6 @@ type Filter = 'all' | TripStatus;
           <span class="empty-icon"><app-icon name="compass" /></span>
           <strong>{{ 'trips.empty.title' | transloco }}</strong>
           {{ 'trips.empty.message' | transloco }}
-          <button class="primary-button" (click)="actions.create()"><app-icon name="plus" /> {{ 'trips.create' | transloco }}</button>
         </div>
       } @else {
       <div class="toolbar">
@@ -90,30 +89,29 @@ type Filter = 'all' | TripStatus;
             }
           </div>
         </div>
-        <label class="search">
-          <app-icon name="search" />
-          <input type="search" name="q" autocomplete="off" [attr.aria-label]="'trips.searchLabel' | transloco" [placeholder]="'trips.searchPlaceholder' | transloco" [value]="query()" (input)="query.set($any($event.target).value)" />
-        </label>
       </div>
+      }
 
       <h2 class="sr-only">{{ 'trips.listHeading' | transloco }}</h2>
       <div class="grid">
-        @for (trip of visible(); track trip.id) {
-          <app-trip-card [trip]="trip" [detailed]="true" (edit)="actions.edit($event)" (remove)="actions.remove($event)" />
-        } @empty {
-          <div class="empty-state no-results">
-            <strong>{{ 'trips.noResults.title' | transloco }}</strong>
-            {{ 'trips.noResults.message' | transloco }}
-            <button type="button" class="secondary-button" (click)="clearFilters()">{{ 'trips.noResults.clear' | transloco }}</button>
-          </div>
+        @if (store.trips().length) {
+          @for (trip of visible(); track trip.id) {
+            <app-trip-card [trip]="trip" [detailed]="true" (edit)="actions.edit($event)" (remove)="actions.remove($event)" />
+          } @empty {
+            <div class="empty-state no-results">
+              <strong>{{ 'trips.noResults.title' | transloco }}</strong>
+              {{ 'trips.noResults.message' | transloco }}
+              <button type="button" class="secondary-button" (click)="filter.set('all')">{{ 'trips.noResults.clear' | transloco }}</button>
+            </div>
+          }
         }
+        <!-- Also with no trips at all: the way to create the first one. -->
         <button class="new-card" (click)="actions.create()">
           <span><app-icon name="plus" /></span>
           <strong>{{ 'trips.newCard.title' | transloco }}</strong>
           <small>{{ 'trips.newCard.subtitle' | transloco }}</small>
         </button>
       </div>
-      }
     </section>
     }
     }
@@ -124,27 +122,18 @@ export class TripsPage {
   protected readonly actions = inject(TripActions);
   private readonly params = initialQueryParams();
   protected readonly filter = signal<Filter>((['planning', 'confirmed', 'finished'] as Filter[]).find((f) => f === this.params('status')) ?? 'all');
-  protected readonly query = signal(this.params('q') ?? '');
+  protected readonly mobile = inject(Viewport).mobile;
 
   constructor() {
-    syncQueryParams(() => ({ status: this.filter() === 'all' ? null : this.filter(), q: this.query().trim() || null }));
+    syncQueryParams(() => ({ status: this.filter() === 'all' ? null : this.filter() }));
   }
 
   protected readonly filters: Filter[] = ['all', 'planning', 'confirmed', 'finished'];
 
   protected readonly visible = computed(() => {
     const f = this.filter();
-    const q = this.query().trim().toLowerCase();
-    return this.store
-      .trips()
-      .filter((t) => f === 'all' || this.store.statusOf(t) === f)
-      .filter((t) => !q || `${t.name} ${t.country}`.toLowerCase().includes(q));
+    return this.store.trips().filter((t) => f === 'all' || this.store.statusOf(t) === f);
   });
-
-  protected clearFilters(): void {
-    this.filter.set('all');
-    this.query.set('');
-  }
 
   protected count(f: Filter): number {
     return f === 'all' ? this.store.trips().length : this.store.trips().filter((t) => this.store.statusOf(t) === f).length;

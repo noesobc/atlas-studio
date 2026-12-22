@@ -7,10 +7,11 @@
 }
 @default {
 <section class="dashboard">
-  <div class="dashboard-head">
-    <h1 class="sr-only">{{ 'shared.nav.home' | transloco }}</h1>
+  <h1 class="sr-only">{{ 'shared.nav.home' | transloco }}</h1>
+  <!-- Desktop: "Plan a new trip" under My trips; phones also get the floating button. -->
+  @if (mobile()) {
     <button class="primary-button collapse-mobile" (click)="actions.create()"><app-icon name="plus" /> {{ 'trips.create' | transloco }}</button>
-  </div>
+  }
 
   @if (mobile()) {
     <!-- Phones, during the trip: today's plans and the next one, opening the calendar on today. -->
@@ -132,7 +133,6 @@
     <div class="empty-state hero-empty">
       <strong>{{ 'home.empty.title' | transloco }}</strong>
       {{ 'home.empty.message' | transloco }}
-      <button class="primary-button" (click)="actions.create()"><app-icon name="plus" /> {{ 'trips.create' | transloco }}</button>
     </div>
   }
 

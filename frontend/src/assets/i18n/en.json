@@ -687,8 +687,6 @@
       "confirmed": "Confirmed",
       "finished": "Finished"
     },
-    "searchLabel": "Search trips by name or country",
-    "searchPlaceholder": "Search by name or country…",
     "listHeading": "Trip list",
     "newCard": {
       "title": "Plan a new trip",
@@ -775,7 +773,7 @@
     },
     "noResults": {
       "title": "No trips match",
-      "message": "Try another status or search term.",
+      "message": "Try another status.",
       "clear": "Clear filters"
     },
     "card": {
@@ -843,10 +841,6 @@
     "editTrip": "Edit trip",
     "dayNumber": "Day {{n}}",
     "panels": {
-      "label": "Visible panels",
-      "left": "Planning",
-      "toggleLeft": "Show or hide planning",
-      "right": "Budget",
       "itinerary": "Itinerary",
       "resizeLeft": "Resize planning"
     },
@@ -943,7 +937,6 @@
   },
   "scenarios": {
     "title": "Compare versions of the trip",
-    "viewBudget": "View budget",
     "new": "New scenario",
     "newHint": "Blank or duplicating an existing one",
     "active": "Active",
@@ -1086,9 +1079,9 @@
   },
   "budget": {
     "title": "Budget",
+    "currencyButton": "Trip currency · {{currency}}",
     "currencyButtonLabel": "Trip currency: {{currency}}. Change currency and exchange rates",
     "currencyButtonTitle": "Trip currency and exchange rates",
-    "compareScenarios": "Compare scenarios",
     "addExpense": "Add expense",
     "scenario": "Scenario",
     "target": {

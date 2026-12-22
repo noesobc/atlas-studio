@@ -35,46 +35,26 @@
       <h1 class="page-title">{{ trip.name }}</h1>
       <p class="page-subtitle">{{ trip.startDate | range: trip.endDate }} · {{ state.days().length | plural: 'day' }} · {{ trip.travelers | plural: 'traveler' }}</p>
     </div>
-    <div class="heading-actions">
-      <div class="view-toggles" role="group" [attr.aria-label]="'studio.panels.label' | transloco">
-        <button
-          class="view-toggle"
-          [class.active]="layout.studioShowLeft()"
-          [attr.aria-pressed]="layout.studioShowLeft()"
-          (click)="layout.studioShowLeft.set(!layout.studioShowLeft())"
-          [title]="'studio.panels.toggleLeft' | transloco"
-        >
-          <app-icon name="route" /> {{ 'studio.panels.left' | transloco }}
-        </button>
-      </div>
-      <!-- The budget lives on its own page; Trip Studio only links to it. -->
-      <a class="view-toggle" [routerLink]="['/trips', trip.id, 'budget']"><app-icon name="wallet" /> {{ 'studio.panels.right' | transloco }}</a>
-      <button class="secondary-button" (click)="trips.edit(trip)"><app-icon name="edit" /> {{ 'studio.editTrip' | transloco }}</button>
-      @if (trip.scenarios.length > 1) {
+    <!-- The budget is in the sidebar and the trip is edited from My trips: only the primary scenario here. -->
+    @if (trip.scenarios.length > 1) {
+      <div class="heading-actions">
         @if (isPrimary()) {
           <button class="secondary-button primary-flag" disabled><app-icon name="star" /> {{ 'scenarios.primaryScenario' | transloco }}</button>
         } @else {
           <button class="primary-button" (click)="store.setPrimaryScenario(trip.activeScenarioId)"><app-icon name="star" /> {{ 'scenarios.menu.makePrimary' | transloco }}</button>
         }
-      }
-    </div>
+      </div>
+    }
   </div>
 
   <app-scenario-bar [attached]="true" />
 
-  <div
-    class="workspace"
-    #workspace
-    [class.hide-left]="!layout.studioShowLeft()"
-    [style.--left-w.px]="layout.studioLeft()"
-  >
-    @if (layout.studioShowLeft()) {
-      <!-- cdkScrollable: dragging a stay or a journey near its top or bottom edge scrolls it. -->
-      <section class="itinerary-panel" cdkScrollable [attr.aria-label]="'studio.panels.itinerary' | transloco">
-        <app-itinerary-panel />
-      </section>
-      <div class="handle-left" appResizeHandle [attr.aria-label]="'studio.panels.resizeLeft' | transloco" [valueNow]="layout.studioLeft()" [valueMin]="320" (resized)="resizeLeft($event)" (reset)="layout.studioLeft.set(defaults.studioLeft)"></div>
-    }
+  <div class="workspace" #workspace [style.--left-w.px]="layout.studioLeft()">
+    <!-- cdkScrollable: dragging a stay or a journey near its top or bottom edge scrolls it. -->
+    <section class="itinerary-panel" cdkScrollable [attr.aria-label]="'studio.panels.itinerary' | transloco">
+      <app-itinerary-panel />
+    </section>
+    <div class="handle-left" appResizeHandle [attr.aria-label]="'studio.panels.resizeLeft' | transloco" [valueNow]="layout.studioLeft()" [valueMin]="320" (resized)="resizeLeft($event)" (reset)="layout.studioLeft.set(defaults.studioLeft)"></div>
 
     <app-trip-map
       class="map-panel"
