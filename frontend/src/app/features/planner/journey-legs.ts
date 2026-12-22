@@ -1,5 +1,5 @@
 import { AbstractControl, FormBuilder, FormControl, FormGroup, ValidationErrors } from '@angular/forms';
-import { Destination, distanceKm, ID, ISODate, ItineraryItem, Place, realMinutes, toInstant, TransportMode, TransportSegment, Day, zoneAt } from '@atlas/domain';
+import { Destination, diffDays, distanceKm, ID, ISODate, ItineraryItem, Place, realMinutes, toInstant, TransportMode, TransportSegment, Day, zoneAt } from '@atlas/domain';
 
 /**
  * A journey in the plan form is a list of legs (one for a plain journey; more
@@ -114,7 +114,8 @@ export function legsCheck(fallbackZone: () => string | undefined) {
 
 /**
  * The destination a journey arrives in: the nearest one within 50 km of the
- * last leg's place; without a place, the one it was opened with (a leg of the
+ * last leg's place (of a place visited more than once, the visit nearest the
+ * arrival day); without a place, the one it was opened with (a leg of the
  * route); otherwise the destination of the arrival day.
  */
 export function arrivalDestination(destinations: Destination[], days: Pick<Day, 'date' | 'destinationId'>[], to: Place | null, arrivalDate: ISODate | '', fallback?: ID): ID | undefined {
@@ -122,8 +123,16 @@ export function arrivalDestination(destinations: Destination[], days: Pick<Day, 
     const near = destinations
       .map((d) => ({ d, km: distanceKm(d, to) }))
       .filter((x) => x.km < NEAR_DESTINATION_KM)
-      .sort((a, b) => a.km - b.km)[0];
-    if (near) return near.d.id;
+      .sort((a, b) => a.km - b.km);
+    if (near.length) {
+      // The same city twice (two visits): the one whose days are nearest the arrival.
+      const visits = near.filter((x) => x.km - near[0].km < 5);
+      if (visits.length > 1 && arrivalDate) {
+        const gap = (id: ID) => Math.min(Infinity, ...days.filter((d) => d.destinationId === id).map((d) => Math.abs(diffDays(d.date, arrivalDate))));
+        return [...visits].sort((a, b) => gap(a.d.id) - gap(b.d.id))[0].d.id;
+      }
+      return near[0].d.id;
+    }
   } else if (fallback) {
     return fallback;
   }

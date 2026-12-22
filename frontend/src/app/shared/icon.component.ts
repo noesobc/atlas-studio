@@ -6,7 +6,7 @@ export type IconName =
   | 'menu' | 'compass' | 'warning' | 'edit' | 'trash' | 'copy' | 'star' | 'check' | 'drag' | 'food'
   | 'train' | 'bus' | 'car' | 'ferry' | 'layers' | 'pin' | 'clock' | 'sparkle' | 'receipt' | 'refresh'
   | 'route' | 'ticket' | 'info' | 'list' | 'coin' | 'globe' | 'settings' | 'logout' | 'user'
-  | 'download' | 'share';
+  | 'download' | 'share' | 'transit';
 
 /** Inline stroke icon set used throughout the app (ported from the prototype). */
 @Component({
@@ -64,6 +64,7 @@ export type IconName =
         @case ('sparkle') { <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/> }
         @case ('receipt') { <path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2Z"/><path d="M9 8h6M9 12h6"/> }
         @case ('refresh') { <path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/> }
+        @case ('transit') { <path d="M3 4l18 3"/><path d="M12 5.5V9"/><rect x="6" y="9" width="12" height="10" rx="2"/><path d="M6 14h12M10 19v2M14 19v2"/> }
         @case ('route') { <circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/> }
         @case ('ticket') { <path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4Z"/><path d="M13 6v12" stroke-dasharray="2 2"/> }
         @case ('info') { <circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/> }

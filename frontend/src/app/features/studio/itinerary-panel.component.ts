@@ -4,7 +4,7 @@ import { StayOverlapNoticeComponent } from '../../shared/stay-overlap-notice.com
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { NgTemplateOutlet } from '@angular/common';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, signal } from '@angular/core';
-import { CATEGORY_LABELS, ITEM_TYPE_LABELS, arrivalDayIssue, formatMinutes, budgetLines, compactRange, Destination, formatDate, ID, ItemType, ItineraryItem, itemTimeLabel, itemZoneLabel, Layover, layoverSummary, leaveStopLabel, stopKind, LINE_STATUS_LABELS, LineStatus, Place, plural, Rental, rentalQuantityLabel, rentalTotal, dropoffPlace, DEFAULT_PICKUP, DEFAULT_DROPOFF, shortDayLabel, Stay, stayTotal, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, formatTime, totalNights } from '@atlas/domain';
+import { CATEGORY_LABELS, ITEM_TYPE_LABELS, arrivalDayIssue, formatMinutes, budgetLines, compactRange, Destination, formatDate, ID, ItemType, ItineraryItem, itemTimeLabel, itemZoneLabel, Layover, layoverSummary, leaveStopLabel, stopKind, LINE_STATUS_LABELS, LineStatus, Place, plural, Rental, rentalQuantityLabel, rentalTotal, dropoffPlace, DEFAULT_PICKUP, DEFAULT_DROPOFF, shortDayLabel, Stay, stopName, stayRooms, stayTotal, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, formatTime, totalNights } from '@atlas/domain';
 import { ClickOutsideDirective } from '../../shared/click-outside.directive';
 import { MenuDirective } from '../../shared/menu.directive';
 import { IconComponent } from '../../shared/icon.component';
@@ -19,6 +19,7 @@ import { RouteStop } from './route-logistics';
 import { Viewport } from '../../core/viewport';
 import { DayStripComponent } from '../../shared/day-strip.component';
 import { IconName } from '../../shared/icon.component';
+import { visitForDate, visitRanges } from '../../shared/destination-visits';
 
 /** Distance in km between two points (haversine). */
 function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
@@ -37,8 +38,10 @@ function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: numb
   templateUrl: './itinerary-panel.component.html',
 })
 export class ItineraryPanelComponent {
-  /** A stay's price: per night × nights × rooms, or the total × rooms. */
+  /** A stay's price: per night × nights × rooms, or the total. */
   protected readonly stayTotal = stayTotal;
+  /** Rooms the price counts (1 for a total). */
+  protected readonly stayRooms = stayRooms;
   /** A rental's price: per day × days, or the total. */
   protected readonly rentalTotal = rentalTotal;
   protected readonly store = inject(AtlasStore);
@@ -97,6 +100,7 @@ export class ItineraryPanelComponent {
 
   /** "12h layover in Zurich Airport · you leave the airport" under a journey with stops. */
   protected layoverSummary = layoverSummary;
+  protected stopName = stopName;
 
   /** Journeys, their stops, stays and rentals: context in the agenda, edited in Route & logistics. */
   protected isContext(entry: AgendaEntry): boolean {
@@ -116,8 +120,11 @@ export class ItineraryPanelComponent {
    */
   protected addDuringLayover(entry: Extract<AgendaEntry, { kind: 'layover' }>): void {
     const { place, startDate, start } = entry.layover;
-    const destination = this.scenario()?.destinations.find((d) => distanceKm(d, place) < 50);
-    void this.planner.editItem({ date: startDate, startTime: start, destinationId: destination?.id, location: place, types: this.agendaTypes }).then((id) => {
+    const scenario = this.scenario();
+    const near = scenario?.destinations.find((d) => distanceKm(d, place) < 50);
+    // A city visited twice: the visit of that day.
+    const destinationId = scenario ? visitForDate(scenario, visitRanges(scenario, this.store.days()), near?.id, startDate) : undefined;
+    void this.planner.editItem({ date: startDate, startTime: start, destinationId, location: place, types: this.agendaTypes }).then((id) => {
       if (id) this.state.select({ kind: 'item', id });
     });
   }
@@ -168,12 +175,15 @@ export class ItineraryPanelComponent {
 
   /**
    * "Check-in 15:00 · Check-out 11:00", with the usual time where none is set,
-   * marked as approximate as in the agenda ("11:00 approx. time").
+   * marked as approximate as in the agenda ("11:00 approx. time"); when both
+   * are, once at the end ("Check-in 15:00 · Check-out 11:00 (approx. times)").
    */
   protected stayTimes(stay: Stay): string {
+    const both = !stay.checkInTime && !stay.checkOutTime;
     const part = (label: string, time: string | undefined, usual: string) =>
-      `${t(label)} ${formatTime(time ?? usual)}${time ? '' : ` (${t('studio.agenda.approxTime')})`}`;
-    return `${part('shared.checkIn', stay.checkInTime, DEFAULT_CHECK_IN)} · ${part('shared.checkOut', stay.checkOutTime, DEFAULT_CHECK_OUT)}`;
+      `${t(label)} ${formatTime(time ?? usual)}${time || both ? '' : ` (${t('studio.agenda.approxTime')})`}`;
+    const line = `${part('shared.checkIn', stay.checkInTime, DEFAULT_CHECK_IN)} · ${part('shared.checkOut', stay.checkOutTime, DEFAULT_CHECK_OUT)}`;
+    return both ? `${line} (${t('studio.route.approxTimes')})` : line;
   }
 
   /**

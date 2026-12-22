@@ -532,12 +532,14 @@
 }
 
 // ---------- Panel splitters (ResizeHandleDirective) ----------
+// The splitter starts at the panel's edge and reaches into the map, never over
+// the panel: its scrollbar stays free to grab, and the splitter keeps 14 px of its own.
 .resize-handle {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 12px;
-  margin-left: -6px;
+  width: 14px;
+  margin-left: 0;
   z-index: 20;
   cursor: col-resize;
   touch-action: none;
@@ -546,7 +548,7 @@
   &::before {
     content: '';
     position: absolute;
-    left: 5px;
+    left: 0;
     top: 0;
     bottom: 0;
     width: 2px;
@@ -557,7 +559,7 @@
   &::after {
     content: '';
     position: absolute;
-    left: 3px;
+    left: 2px;
     top: 50%;
     width: 6px;
     height: 34px;

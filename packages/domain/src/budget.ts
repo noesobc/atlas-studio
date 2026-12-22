@@ -104,12 +104,12 @@ export function stayOverlapMessage(o: StayOverlap): string {
   return t('shared.stayOverlap.message', { first: o.first.name, second: o.second.name, nights: plural(o.nights, 'night'), dates });
 }
 
-/** Rooms of a stay (at least 1). */
-export function stayRooms(stay: Pick<Stay, 'rooms'>): number {
-  return Math.max(1, Math.floor(stay.rooms ?? 1));
+/** Rooms a stay's price counts (at least 1). A price for the whole stay is already the total: always 1. */
+export function stayRooms(stay: Pick<Stay, 'rooms' | 'priceMode'>): number {
+  return stay.priceMode === 'total' ? 1 : Math.max(1, Math.floor(stay.rooms ?? 1));
 }
 
-/** What a stay's price is multiplied by: nights × rooms for a price per night, rooms for a total. */
+/** What a stay's price is multiplied by: nights × rooms for a price per night, 1 for a total. */
 export function stayUnits(stay: Pick<Stay, 'checkIn' | 'checkOut' | 'priceMode' | 'rooms'>): number {
   return (stay.priceMode === 'total' ? 1 : stayNights(stay)) * stayRooms(stay);
 }
@@ -124,7 +124,7 @@ export function stayNightPrice(stay: Stay): Money {
   return { amount: Math.round(amount * 100) / 100, currency: stay.nightlyRate.currency };
 }
 
-/** "3 nights", "3 nights × 2 rooms", "whole stay", "whole stay × 2 rooms". */
+/** "3 nights", "3 nights × 2 rooms", "whole stay". */
 export function stayQuantityLabel(stay: Stay): string {
   const rooms = stayRooms(stay);
   const base = stay.priceMode === 'total' ? t('shared.stayForm.priceModes.total') : plural(stayNights(stay), 'night');
@@ -238,7 +238,7 @@ export function budgetLines(trip: Trip, scenario: Scenario, rates: ExchangeRates
         title: item.title,
         category: itemCategory(item),
         date: item.date,
-        dateLabel: !item.date ? t('shared.noDate') : item.endDate && item.endDate > item.date ? compactRange(item.date, item.endDate) : formatDate(item.date, { day: 'numeric', month: 'short', year: 'numeric' }),
+        dateLabel: !item.date ? t('shared.noDate') : item.endDate && item.endDate > item.date ? compactRange(item.date, item.endDate) : formatDate(item.date, { day: 'numeric', month: 'short' }),
         unit: item.cost,
         quantity: item.quantity || 1,
         quantityLabel: `${item.quantity || 1}`,

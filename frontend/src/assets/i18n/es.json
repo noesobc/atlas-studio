@@ -33,7 +33,8 @@
     "tripStatus": {
       "planning": "En planificación",
       "confirmed": "Confirmado",
-      "finished": "Finalizado"
+      "finished": "Finalizado",
+      "ongoing": "En curso"
     },
     "lineStatus": {
       "estimated": "Estimado",
@@ -169,7 +170,6 @@
     },
     "actions": {
       "cancel": "Cancelar",
-      "save": "Guardar",
       "done": "Listo",
       "undo": "Deshacer",
       "edit": "Editar",
@@ -207,7 +207,7 @@
       "studio": "Trip Studio",
       "scenarios": "Escenarios",
       "calendar": "Calendario",
-      "budget": "Presupuestos"
+      "budget": "Presupuesto"
     },
     "shell": {
       "skipToContent": "Saltar al contenido",
@@ -387,7 +387,7 @@
     },
     "stayForm": {
       "eyebrow": {
-        "edit": "EDITAR ESTANCIA"
+        "edit": "EDITAR ALOJAMIENTO"
       },
       "heading": "Añadir alojamiento",
       "name": "Nombre del alojamiento",
@@ -405,12 +405,13 @@
       "priceMode": "Precio",
       "priceModes": {
         "night": "Por noche",
-        "total": "Estancia completa"
+        "total": "Total"
       },
-      "pricePerNight": "Precio por noche y habitación",
-      "priceTotal": "Precio total por habitación",
+      "pricePerNight": "Precio por noche",
+      "priceTotal": "Precio total",
       "rooms": "Habitaciones",
-      "bookingAmountHint": "Precio × noches × habitaciones. Cámbialo si el importe confirmado es otro."
+      "bookingAmountHint": "Precio × noches × habitaciones. Cámbialo si el importe confirmado es otro.",
+      "bookingAmountHintTotal": "El precio total. Cámbialo si el importe confirmado es otro."
     },
     "stayOverlap": {
       "title": "Alojamientos que coinciden",
@@ -426,7 +427,7 @@
       "placePlaceholder": "Ej. Sorrento",
       "pickFromList": "Elige un lugar de la lista",
       "displayName": "Nombre visible",
-      "dayTripHint": "Lo visitáis sin dormir allí, así que no necesita estancia."
+      "dayTripHint": "Lo visitáis sin dormir allí, así que no necesita alojamiento."
     },
     "scenarioForm": {
       "eyebrow": {
@@ -442,11 +443,10 @@
       "nameRequired": "Ponle un nombre",
       "description": "Descripción",
       "descriptionPlaceholder": "¿Qué lo hace diferente?",
-      "create": "Crear escenario",
+      "create": "Añadir escenario",
       "copyName": "{{name}} (copia)"
     },
     "booking": {
-      "due": "Vence el {{date}}",
       "deletePayment": "Eliminar pago",
       "addPayment": "Añadir pago",
       "concept": "Concepto",
@@ -477,16 +477,16 @@
         "message": "Se quitará del itinerario y del presupuesto ({{category}})."
       },
       "stay": {
-        "message": "Se quitará la estancia y su coste del presupuesto."
+        "message": "Se quitará el alojamiento y su coste del presupuesto."
       },
       "destinationWithBookings": {
-        "title": "{{name}} tiene estancias reservadas",
-        "message": "Quitar el destino elimina sus estancias, y {{booked}} {{summary}}; esos registros también se borrarán. Atlas solo borra su registro y sus pagos de tu planificación; no anula nada con el proveedor. Los planes asociados se conservan sin destino.",
+        "title": "{{name}} tiene alojamientos reservados",
+        "message": "Quitar el destino elimina sus alojamientos, y {{booked}} {{summary}}; esos registros también se borrarán. Atlas solo borra su registro y sus pagos de tu planificación; no anula nada con el proveedor. Los planes asociados se conservan sin destino.",
         "confirm": "Quitar destino y {{records}}"
       },
       "destination": {
         "title": "¿Quitar {{name}} de la ruta?",
-        "message": "También se eliminarán sus estancias. Los planes asociados se conservan sin destino.",
+        "message": "También se eliminarán sus alojamientos. Los planes asociados se conservan sin destino.",
         "confirm": "Quitar destino"
       },
       "booked": {
@@ -494,7 +494,7 @@
         "message": "Reservado con {{provider}} {{summary}}. Al eliminarlo se borra también su registro de reserva y deja de contar en el presupuesto, incluido lo ya pagado. Atlas no anula reservas: si hace falta, cancélala directamente con {{provider}}.",
         "confirm": {
           "plan": "Eliminar plan y registro de reserva",
-          "stay": "Eliminar estancia y registro de reserva",
+          "stay": "Eliminar alojamiento y registro de reserva",
           "rental": "Eliminar alquiler y registro de reserva"
         }
       },
@@ -524,7 +524,8 @@
       "resolvedNoRoom": "Horarios ajustados, salvo {{plans}}: el {{date}} no queda ningún hueco libre.",
       "noRoom": "El {{date}} no hay ningún hueco libre: no se ha movido ningún plan.",
       "convertedToStay": "«{{name}}» ahora es un alojamiento",
-      "convertedToRental": "«{{name}}» ahora es un alquiler de coche"
+      "convertedToRental": "«{{name}}» ahora es un alquiler de coche",
+      "visitAdded": "Otra visita a {{name}} al final de la ruta: arrástrala a su sitio y lleva allí sus alojamientos."
     },
     "resize": {
       "valueText": "{{px}} píxeles de ancho"
@@ -533,7 +534,6 @@
       "choose": "Elegir idioma"
     },
     "arrivalCheck": {
-      "tooLong": "Con el día de llegada que elegiste ({{chosen}}), el trayecto duraría {{duration}}, más de 72 horas. Revisa el día y las horas.",
       "use": "Usar {{date}}"
     },
     "states": {
@@ -577,7 +577,7 @@
         "edit": "EDITAR ALQUILER DE COCHE"
       },
       "heading": "Añadir alquiler de coche",
-      "destination": "Se recoge en la parada",
+      "destination": "Se recoge en el destino",
       "name": "Coche",
       "namePlaceholder": "Ej. Coche compacto, Dacia Logan",
       "nameRequired": "Indica qué coche",
@@ -609,6 +609,20 @@
       "confirmTitle": "¿Convertir «{{name}}» en alquiler de coche?",
       "confirmMessage": "Se quita su comparación de opciones: las opciones de un trayecto no pueden ser opciones de un alquiler. Después puedes volver a comparar alquileres.",
       "confirm": "Continuar"
+    },
+    "dateField": {
+      "pattern": "dd/mm/aaaa",
+      "hint": "Escribe la fecha como {{pattern}} o pulsa Alt+Abajo para elegirla en un calendario.",
+      "open": "Elegir fecha",
+      "dialog": "Elegir fecha",
+      "previousMonth": "Mes anterior",
+      "nextMonth": "Mes siguiente"
+    },
+    "timeField": {
+      "pattern": "hh:mm",
+      "hint": "Escribe la hora en formato de 24 horas, como hh:mm, o pulsa Alt+Abajo para elegirla en una lista.",
+      "open": "Elegir hora",
+      "list": "Horas"
     }
   },
   "home": {
@@ -719,13 +733,13 @@
       "status": "Estado",
       "toRoute": "Continuar a la ruta",
       "dragToReorder": "Arrastra para reordenar",
-      "stopKind": "Tipo de parada en {{city}}",
+      "stopKind": "Tipo de visita a {{city}}",
       "overnight": "Dormimos",
       "dayTrip": "Excursión",
       "nights": "Noches",
       "noNight": "Sin noche",
       "removeCity": "Quitar ciudad",
-      "emptyRoute": "Todavía no hay ciudades. Busca la primera parada abajo.",
+      "emptyRoute": "Todavía no hay ciudades. Busca el primer destino abajo.",
       "addCityLabel": "Añadir ciudad a la ruta",
       "addCityPlaceholder": "Añadir otra ciudad…",
       "nightsSummary": "{{planned}} de {{total}}.",
@@ -829,11 +843,11 @@
     "dayNumber": "Día {{n}}",
     "panels": {
       "label": "Paneles visibles",
-      "left": "Ruta y agenda",
-      "toggleLeft": "Mostrar u ocultar ruta y agenda",
+      "left": "Planificación",
+      "toggleLeft": "Mostrar u ocultar la planificación",
       "right": "Presupuesto",
       "itinerary": "Itinerario",
-      "resizeLeft": "Ajustar ancho de la agenda"
+      "resizeLeft": "Ajustar el ancho de la planificación"
     },
     "map": {
       "label": "Mapa de {{trip}}",
@@ -857,7 +871,7 @@
       "nextDay": "Día siguiente",
       "dayOf": "Día {{n}} de {{total}}",
       "noDestination": "Sin destino asignado",
-      "usualTime": "Hora habitual; puedes fijarla editando la estancia",
+      "usualTime": "Hora habitual; puedes fijarla editando el alojamiento",
       "arrival": "Llegada · salió el {{date}} a las {{time}}",
       "toDecide": "por decidir",
       "free": "Gratis",
@@ -894,6 +908,7 @@
       "noDates": "Sin fechas todavía",
       "optionsFor": "Opciones de {{name}}",
       "editDestination": "Editar destino",
+      "addVisit": "Añadir otra visita",
       "removeFromRoute": "Quitar de la ruta",
       "empty": "Ruta vacía",
       "emptyMessage": "Añade el primer destino para empezar a trazar el viaje.",
@@ -910,7 +925,8 @@
       "rentalPickupAt": "Recogida: {{place}}",
       "rentalDropoffAt": "Devolución: {{place}}",
       "rentalSamePlace": "se devuelve en el mismo sitio",
-      "carriedRental": "Coche alquilado desde {{place}}"
+      "carriedRental": "Coche alquilado desde {{place}}",
+      "approxTimes": "horas aprox."
     },
     "details": {
       "detail": "Detalle"
@@ -943,7 +959,9 @@
       "eyebrow": "EXPORTAR PDF",
       "subtitle": "Un resumen de este escenario para compartir con quienes viajan contigo: ruta, itinerario día a día y alojamientos.",
       "includePrices": "Incluir precios",
-      "includePricesHint": "El coste de cada día y un resumen por categoría con el total y el precio por persona.",
+      "includePricesHint": "El total de cada alojamiento y un resumen por categoría con el total y el precio por persona.",
+      "includeUnbooked": "Incluir planes sin reservar",
+      "includeUnbookedHint": "El día a día muestra transportes, alojamientos, alquileres de coche y lo reservado; esto añade las actividades, comidas y otros planes aún sin reservar.",
       "privacyNote": "Nunca se incluyen notas internas, opciones descartadas ni datos de reservas como los códigos de confirmación.",
       "download": "Descargar PDF",
       "share": "Compartir",
@@ -962,11 +980,8 @@
           "day": "N.º",
           "date": "Fecha",
           "place": "Lugar",
-          "plans": "Lo principal",
-          "cost": "Coste"
+          "plans": "Planes"
         },
-        "freeDay": "Día libre",
-        "more": "+{{count}} más",
         "bookedNote": "Los planes en verde y negrita están reservados.",
         "generalExpenses": "Gastos generales",
         "stays": "Alojamientos",
@@ -1018,7 +1033,6 @@
   },
   "calendar": {
     "scenarioLabel": "Escenario · {{total}}",
-    "addActivity": "Añadir actividad",
     "viewLabel": "Vista del calendario",
     "views": {
       "day": "Día",
@@ -1026,12 +1040,6 @@
       "week": "Semana",
       "month": "Mes",
       "agenda": "Agenda"
-    },
-    "heading": {
-      "day": "Tu día, en detalle",
-      "three": "Próximos tres días",
-      "week": "Tu semana, de un vistazo",
-      "agenda": "Día a día"
     },
     "previous": "Anterior",
     "next": "Siguiente",
@@ -1042,7 +1050,6 @@
     "dayCaps": "DÍA {{n}}",
     "outsideTrip": "FUERA DEL VIAJE",
     "legend": {
-      "food": "Comidas",
       "hint": "Arrastra un plan para cambiar día u hora · doble clic en un hueco para crear"
     },
     "conflict": {
@@ -1075,7 +1082,7 @@
       "empty": "Nada planeado este día",
       "emptyMessage": "Añade un plan con el botón +."
     },
-    "addToDay": "Añadir un plan a este día"
+    "until": "Hasta las {{time}}"
   },
   "budget": {
     "title": "Presupuesto",
@@ -1084,7 +1091,6 @@
     "compareScenarios": "Comparar escenarios",
     "addExpense": "Añadir gasto",
     "scenario": "Escenario",
-    "currentCaps": "ACTUAL",
     "target": {
       "label": "Presupuesto objetivo",
       "editLabel": "Editar presupuesto objetivo, ahora {{amount}}",
@@ -1142,9 +1148,9 @@
       },
       "changedAfterBooking": "El plan cambió después de reservar; cuenta el importe confirmado",
       "planEstimate": "Plan: {{amount}}",
-      "confirmBooking": "Confirmar reserva",
       "empty": "No hay gastos que coincidan con los filtros.",
-      "enteredAs": "Introducido como {{amount}}, convertido a la moneda del viaje al guardar"
+      "enteredAs": "Introducido como {{amount}}, convertido a la moneda del viaje al guardar",
+      "generalFilter": "Gastos generales"
     },
     "currency": {
       "heading": "¿En qué moneda ves el presupuesto?",

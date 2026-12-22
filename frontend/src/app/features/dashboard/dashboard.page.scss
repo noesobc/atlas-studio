@@ -302,9 +302,12 @@
     font-size: 11px;
     outline: 0;
 
+    // A visible ring, not only a border that changes colour.
     &:focus {
       border-color: var(--teal);
       border-style: solid;
+      outline: 2px solid var(--teal);
+      outline-offset: 1px;
     }
   }
 
@@ -585,5 +588,18 @@
   }
   .hero-meta {
     font-size: 11px;
+  }
+}
+
+// Phones: a task row (the whole row ticks the task) and its remove button are
+// 44 px touch targets.
+@media (max-width: 767.98px) {
+  .task-row {
+    min-height: 44px;
+    grid-template-columns: 16px 1fr auto 44px;
+  }
+  .task-remove {
+    width: 44px;
+    height: 44px;
   }
 }

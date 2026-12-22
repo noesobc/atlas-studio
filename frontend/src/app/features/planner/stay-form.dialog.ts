@@ -15,6 +15,9 @@ import { TimePipe } from '../../shared/pipes';
 import { DialogService } from '../../shared/dialog/dialog.service';
 import { BookingEditor, BookingSectionComponent, confirmRemoveBooking } from './booking-section';
 import { formContext } from './form-context';
+import { destinationForDate, destinationLabels } from '../../shared/destination-visits';
+import { DateFieldComponent } from '../../shared/date-field.component';
+import { TimeFieldComponent } from '../../shared/time-field.component';
 
 export interface StayFormData {
   stay?: Stay;
@@ -28,12 +31,12 @@ export interface StayFormData {
 }
 
 /** The stay a plan describes: its dates and times, place, and total price (as entered) for the whole stay. */
-function stayFromItem(item: ItineraryItem, fallbackDestination: ID, fallbackDate: ISODate): Omit<Stay, 'id'> {
+function stayFromItem(item: ItineraryItem, destination: ID, fallbackDate: ISODate): Omit<Stay, 'id'> {
   const checkIn = item.date ?? fallbackDate;
   const checkOut = item.endDate && item.endDate > checkIn ? item.endDate : addDays(checkIn, 1);
   const entered = enteredPrice(item.cost, item.costOriginal);
   return {
-    destinationId: item.destinationId ?? fallbackDestination,
+    destinationId: destination,
     name: item.title,
     checkIn,
     checkOut,
@@ -55,7 +58,7 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-stay-form-dialog',
-  imports: [TimePipe, TranslocoPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent, BookingSectionComponent],
+  imports: [DateFieldComponent, TimeFieldComponent, TimePipe, TranslocoPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent, BookingSectionComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './planner-forms.scss',
   template: `
@@ -68,7 +71,7 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
           <span>{{ 'shared.itemForm.destination' | transloco }} <span class="req" aria-hidden="true">*</span></span>
           <select formControlName="destinationId" name="destinationId" required>
             @for (d of scenario()?.destinations ?? []; track d.id) {
-              <option [value]="d.id">{{ d.name }}</option>
+              <option [value]="d.id">{{ destinationLabels().get(d.id) ?? d.name }}</option>
             }
           </select>
         </label>
@@ -80,17 +83,17 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
           }
         </label>
         <div class="form-row">
-          <label class="field"><span>{{ 'shared.stayForm.checkInDate' | transloco }} <span class="req" aria-hidden="true">*</span></span><input type="date" formControlName="checkIn" name="checkIn" required autocomplete="off" [min]="trip.startDate" [max]="trip.endDate" /></label>
-          <label class="field" [class.invalid]="showDateError()"><span>{{ 'shared.stayForm.checkOutDate' | transloco }} <span class="req" aria-hidden="true">*</span></span><input type="date" formControlName="checkOut" name="checkOut" required autocomplete="off" [min]="trip.startDate" [max]="checkOutMax" /></label>
+          <label class="field"><span>{{ 'shared.stayForm.checkInDate' | transloco }} <span class="req" aria-hidden="true">*</span></span><app-date-field formControlName="checkIn" name="checkIn" [required]="true" [min]="trip.startDate" [max]="trip.endDate" /></label>
+          <label class="field" [class.invalid]="showDateError()"><span>{{ 'shared.stayForm.checkOutDate' | transloco }} <span class="req" aria-hidden="true">*</span></span><app-date-field formControlName="checkOut" name="checkOut" [required]="true" [min]="trip.startDate" [max]="checkOutMax" /></label>
         </div>
         <div class="form-row">
           <label class="field">
             {{ 'shared.stayForm.checkInTime' | transloco }} <small>{{ 'shared.stayForm.usualTime' | transloco: { time: (defaultIn | time) } }}</small>
-            <input type="time" formControlName="checkInTime" name="checkInTime" autocomplete="off" />
+            <app-time-field formControlName="checkInTime" name="checkInTime" [suggested]="defaultIn" />
           </label>
           <label class="field">
             {{ 'shared.stayForm.checkOutTime' | transloco }} <small>{{ 'shared.stayForm.usualTime' | transloco: { time: (defaultOut | time) } }}</small>
-            <input type="time" formControlName="checkOutTime" name="checkOutTime" autocomplete="off" />
+            <app-time-field formControlName="checkOutTime" name="checkOutTime" [suggested]="defaultOut" />
           </label>
         </div>
         @if (showDateError()) {
@@ -104,7 +107,10 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
               <option value="total">{{ 'shared.stayForm.priceModes.total' | transloco }}</option>
             </select>
           </label>
-          <label class="field">{{ 'shared.stayForm.rooms' | transloco }}<input type="number" min="1" max="999" step="1" formControlName="rooms" name="rooms" autocomplete="off" inputmode="numeric" /></label>
+          <!-- A total is the price of the whole stay: no rooms to multiply. -->
+          @if (values().priceMode === 'night') {
+            <label class="field">{{ 'shared.stayForm.rooms' | transloco }}<input type="number" min="1" max="999" step="1" formControlName="rooms" name="rooms" autocomplete="off" inputmode="numeric" /></label>
+          }
         </div>
         <div class="form-row wide-first">
           <label class="field">{{ (values().priceMode === 'total' ? 'shared.stayForm.priceTotal' : 'shared.stayForm.pricePerNight') | transloco }}<input type="number" min="0" step="0.01" formControlName="rate" name="rate" autocomplete="off" inputmode="decimal" /></label>
@@ -136,12 +142,12 @@ function stayDates(group: AbstractControl): ValidationErrors | null {
         </div>
         <!-- A converted plan's booking moves to the stay (the note above says so). -->
         @if (!data.fromItem) {
-          <app-booking-section [editor]="booking" [submitted]="submitted()" amountHint="shared.stayForm.bookingAmountHint" />
+          <app-booking-section [editor]="booking" [submitted]="submitted()" [amountHint]="values().priceMode === 'total' ? 'shared.stayForm.bookingAmountHintTotal' : 'shared.stayForm.bookingAmountHint'" />
         }
       </form>
       <div class="form-actions" modal-actions>
         <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
-        <button type="submit" [attr.form]="formId" class="primary-button" [disabled]="!(scenario()?.destinations?.length)">{{ 'shared.actions.save' | transloco }}</button>
+        <button type="submit" [attr.form]="formId" class="primary-button" [disabled]="!(scenario()?.destinations?.length)">{{ (data.stay ? 'shared.actions.saveChanges' : data.fromItem ? 'shared.convertToStay.action' : 'studio.route.addStay') | transloco }}</button>
       </div>
     </app-modal>
   `,
@@ -151,10 +157,13 @@ export class StayFormDialog implements DirtyAware {
   protected readonly formId = dialogFormId('stay');
   /** Used by DialogService to confirm before discarding unsaved input. */
   isDirty(): boolean {
-    return this.form.dirty || this.booking.dirty() || this.location() !== (this.data.stay?.location ?? null);
+    // Compared with where the form started: the stay, or the plan being converted.
+    return this.form.dirty || this.booking.dirty() || this.location() !== this.initialLocation;
   }
 
   protected readonly store = inject(AtlasStore);
+  /** Each destination as lists show it: a city visited twice with its dates. */
+  protected readonly destinationLabels = computed(() => { const sc = this.store.activeScenario(); return sc ? destinationLabels(sc, this.store.days()) : new Map<string, string>(); });
   protected readonly ref = inject(DialogRef);
   protected readonly data = inject<StayFormData>(DIALOG_DATA);
   private readonly fb = inject(FormBuilder);
@@ -165,14 +174,16 @@ export class StayFormDialog implements DirtyAware {
   protected readonly currencies = this.store.currencyOptions;
   protected readonly defaultIn = DEFAULT_CHECK_IN;
   protected readonly defaultOut = DEFAULT_CHECK_OUT;
-  protected readonly location = signal<GeoPoint | null>(this.data.stay?.location ?? (this.data.fromItem?.location ? { lat: this.data.fromItem.location.lat, lng: this.data.fromItem.location.lng } : null));
+  /** Where the form starts: the stay's location, or the place of the plan being converted. */
+  private readonly initialLocation: GeoPoint | null = this.data.stay?.location ?? (this.data.fromItem?.location ? { lat: this.data.fromItem.location.lat, lng: this.data.fromItem.location.lng } : null);
+  protected readonly location = signal<GeoPoint | null>(this.initialLocation);
 
   private readonly lastCheckout = this.scenario()?.stays.at(-1)?.checkOut ?? this.trip.startDate;
   /** What the form starts from: the stay being edited, or the plan being converted. */
   private readonly source: Partial<Stay> | undefined =
     this.data.stay ??
     (this.data.fromItem
-      ? stayFromItem(this.data.fromItem, this.store.days().find((d) => d.date === this.data.fromItem!.date)?.destinationId ?? this.scenario()?.destinations[0]?.id ?? '', this.lastCheckout)
+      ? stayFromItem(this.data.fromItem, destinationForDate(this.scenario()!, this.store.days(), this.data.fromItem.destinationId, this.data.fromItem.date), this.lastCheckout)
       : undefined);
   /** The plan being converted is booked: its booking moves to the stay. */
   protected readonly itemBooked = !!this.data.fromItem && !!this.store.reservationFor(this.data.fromItem.id);
@@ -220,8 +231,9 @@ export class StayFormDialog implements DirtyAware {
   /** "3 nights × 2 rooms", "whole stay". */
   protected readonly quantity = computed(() => {
     const d = this.draft();
+    if (d.priceMode === 'total') return t('shared.stayForm.priceModes.total');
     const rooms = stayRooms(d);
-    const base = d.priceMode === 'total' ? t('shared.stayForm.priceModes.total') : plural(this.nights(), 'night');
+    const base = plural(this.nights(), 'night');
     return rooms > 1 ? `${base} × ${plural(rooms, 'room')}` : base;
   });
 
@@ -287,7 +299,8 @@ export class StayFormDialog implements DirtyAware {
       nightlyRate: { amount: Number(v.rate) || 0, currency: v.currency },
       nightlyRateOriginal: undefined,
       priceMode: v.priceMode,
-      rooms: Math.max(1, Math.floor(Number(v.rooms) || 1)),
+      // A total is for the whole stay, whatever the rooms.
+      rooms: v.priceMode === 'total' ? 1 : Math.max(1, Math.floor(Number(v.rooms) || 1)),
       location: this.location() ?? undefined,
       notes: v.notes.trim() || undefined,
     };

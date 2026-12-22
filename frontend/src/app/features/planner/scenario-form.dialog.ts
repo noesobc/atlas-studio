@@ -9,7 +9,6 @@ import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.componen
 import { IconComponent } from '../../shared/icon.component';
 import { AtlasStore } from '../../state/atlas.store';
 import { PluralPipe } from '../../shared/pipes';
-import { formContext } from './form-context';
 
 export interface ScenarioFormData {
   /** Rename mode when present. */
@@ -56,7 +55,7 @@ export interface ScenarioFormData {
       </form>
       <div class="form-actions" modal-actions>
         <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
-        <button type="submit" [attr.form]="formId" class="primary-button">{{ (data.scenario ? 'shared.actions.save' : source() ? 'scenarios.menu.duplicate' : 'shared.scenarioForm.create') | transloco }}</button>
+        <button type="submit" [attr.form]="formId" class="primary-button">{{ (data.scenario ? 'shared.actions.saveChanges' : source() ? 'scenarios.menu.duplicate' : 'shared.scenarioForm.create') | transloco }}</button>
       </div>
     </app-modal>
   `,

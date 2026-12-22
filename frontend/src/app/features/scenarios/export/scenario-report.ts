@@ -5,6 +5,7 @@ import {
   CATEGORY_LABELS,
   CATEGORY_ORDER,
   compactRange,
+  Destination,
   destinationById,
   diffDays,
   endsOnLaterDay,
@@ -20,11 +21,12 @@ import {
   ItineraryItem,
   plural,
   rangeLabel,
-  Rental,
-  rentalEventAsItem,
   rentalEvents,
   rentalEventTitle,
   Scenario,
+  stayEventAsItem,
+  stayEvents,
+  Stay,
   stayNights,
   summarize,
   t,
@@ -39,6 +41,11 @@ import { DM_SANS_WIDTHS } from './font-metrics';
  * in the active language. Built only from what can be shared with the people
  * you travel with: no notes, no discarded alternatives and no booking details
  * (provider, confirmation code, payments), only whether something is booked.
+ *
+ * Day by day is the trip's logistics and what is booked: journeys (with their
+ * stops), check-ins and check-outs, a car's pick-up and drop-off, and only the
+ * activities, meals and other plans that are booked, unless the export asks
+ * for the ones still to book too. Days with nothing to show are left out.
  */
 export interface ScenarioReport {
   fileName: string;
@@ -47,7 +54,7 @@ export interface ScenarioReport {
   /** Header facts: dates, travelers and, with prices, the total. */
   facts: ReportFact[];
   route: ReportStop[];
-  /** One row per day of the trip (plus any day outside it that has plans). */
+  /** One row per day with something to show (days of the trip, or outside it with plans). */
   days: ReportDay[];
   /** General expenses (plans with no date: insurance, passes…), as one last row, if any. */
   undated?: ReportDay;
@@ -75,17 +82,13 @@ export interface ReportPlan {
 }
 
 export interface ReportDay {
-  /** "1", "2"… ('' for the undated row). */
+  /** The day of the trip: "1", "2"… ('' for the undated row and days outside the trip). */
   number: string;
   /** "Wed, Sep 12" (or "General expenses"). */
   date: string;
   place: string;
-  /** The main plans of the day, as many as fit on one line. */
+  /** The day's lines, one per journey, check-in, pick-up or plan, in time order. */
   plans: ReportPlan[];
-  /** "+3 more" when plans had to be left out, otherwise ''. */
-  more: string;
-  /** What the day costs (its plans, that night's stay and its share of a car rental), with prices only. */
-  cost?: string;
 }
 
 export interface ReportStay {
@@ -94,6 +97,8 @@ export interface ReportStay {
   dates: string;
   nights: string;
   booked: boolean;
+  /** Its total as the budget counts it (per night × nights × rooms, or the whole stay), with prices only. */
+  price?: string;
 }
 
 export interface ReportCostRow {
@@ -122,8 +127,6 @@ export interface ReportLabels {
   date: string;
   place: string;
   plans: string;
-  cost: string;
-  freeDay: string;
   bookedNote: string;
   stays: string;
   noStays: string;
@@ -142,6 +145,8 @@ export interface ReportLabels {
 
 export interface ReportOptions {
   includePrices: boolean;
+  /** Also the activities, meals and other plans not booked yet (off by default). */
+  includeUnbooked?: boolean;
 }
 
 const key = (k: string) => `scenarios.export.pdf.${k}`;
@@ -157,14 +162,14 @@ export const DAY_TABLE = {
   /** Space between columns: each cell has this padding on its inner sides. */
   gap: 6,
   fontSize: 8,
-  columns: { number: 12, date: 54, place: 64, cost: 56 },
+  columns: { number: 12, date: 54, place: 64 },
 } as const;
 
 /** Width left for the plans column. */
-export function plansColumnWidth(withPrices: boolean): number {
+export function plansColumnWidth(): number {
   const { pageWidth, margin, gap, columns } = DAY_TABLE;
-  const fixed = columns.number + columns.date + columns.place + (withPrices ? columns.cost : 0);
-  const gaps = (withPrices ? 4 : 3) * 2 * gap; // between every two columns
+  const fixed = columns.number + columns.date + columns.place;
+  const gaps = 3 * 2 * gap; // between every two columns
   return pageWidth - 2 * margin - fixed - gaps;
 }
 
@@ -180,38 +185,25 @@ export function textWidth(text: string, bold = false): number {
   return (units / 1000) * DAY_TABLE.fontSize;
 }
 
-/** Printed width of a day's plans line, as scenario-pdf.ts writes it. */
-export function dayLineWidth(day: Pick<ReportDay, 'plans' | 'more'>): number {
-  const plans = day.plans.reduce((w, p, i) => w + textWidth(p.text, p.booked) + (i ? textWidth(SEPARATOR) : 0), 0);
-  return plans + (day.more ? textWidth(MORE_GAP + day.more) : 0);
-}
-
-export const SEPARATOR = ' · ';
-export const MORE_GAP = '  ';
 /** Kerning and rounding are not measured: keep a little room. */
 const SAFETY = 0.97;
 
-/** Days a rental's cost is spread over in the day table: from pick-up to the day before drop-off (the pick-up day alone for a same-day rental). */
-function rentalSpan(r: Rental): number {
-  return Math.max(1, diffDays(r.pickupDate, r.dropoffDate));
+/**
+ * Lines a day's line takes in the plans column: a text wider than the column
+ * wraps (a PDF has no other way to show it whole), it is never cut.
+ */
+export function wrappedLines(text: string, bold = false): number {
+  return Math.max(1, Math.ceil(textWidth(text, bold) / (plansColumnWidth() * SAFETY)));
 }
-
-function rentalHeldOn(r: Rental, date: ISODate): boolean {
-  return r.pickupDate === r.dropoffDate ? date === r.pickupDate : date >= r.pickupDate && date < r.dropoffDate;
-}
-
-/** Plan types that make the day's line: transport, activities and meals. */
-const MAIN_TYPES: ReadonlySet<ItineraryItem['type']> = new Set(['transport', 'activity', 'food']);
 
 export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: ExchangeRates, options: ReportOptions): ScenarioReport {
-  const { includePrices } = options;
+  const { includePrices, includeUnbooked = false } = options;
   const lines = budgetLines(trip, scenario, rates);
   const lineFor = new Map<ID, BudgetLine>(lines.map((l) => [l.targetId, l]));
   const money = (amount: number) => formatMoney(amount, trip.currency);
   const booked = (id: ID) => (lineFor.get(id)?.status ?? 'estimated') !== 'estimated';
   const cost = (id: ID) => lineFor.get(id)?.totalBase ?? 0;
   const summary = summarize(trip, scenario, rates);
-  const room = plansColumnWidth(includePrices) * SAFETY;
 
   const placeOf = (destinationId: ID | undefined) => destinationById(scenario, destinationId)?.name ?? '';
 
@@ -225,70 +217,51 @@ export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: Excha
     return { text, booked: booked(item.id) };
   };
 
-  const moreLabel = (count: number) => (count > 0 ? t(key('more'), { count }) : '');
+  /** Activities, meals and other plans show when booked, or with "Include plans not booked yet". */
+  const shown = (item: ItineraryItem) => item.type === 'transport' || includeUnbooked || booked(item.id);
 
-  /** As many plans as fit on one line, measured in points; the rest become "+N more". */
-  const fit = (items: ItineraryItem[], date?: ISODate, textOf = (item: ItineraryItem) => planOf(item, date)): Pick<ReportDay, 'plans' | 'more'> => {
-    const plans: ReportPlan[] = [];
-    let used = 0;
-    for (const item of items) {
-      const plan = textOf(item);
-      const left = items.length - plans.length - 1;
-      const reserve = left > 0 ? textWidth(MORE_GAP + moreLabel(left)) : 0;
-      const width = textWidth(plan.text, plan.booked) + (plans.length ? textWidth(SEPARATOR) : 0);
-      if (used + width + reserve > room) {
-        // A first plan too long for the line on its own is shortened.
-        if (!plans.length) plans.push({ ...plan, text: shorten(plan.text, plan.booked, room - reserve) });
-        break;
-      }
-      plans.push(plan);
-      used += width;
-    }
-    return { plans, more: moreLabel(items.length - plans.length) };
-  };
-
-  // Days of the trip, plus any day outside it that still has plans.
+  // Days of the trip, plus any day outside it that still has something to show.
   const tripDays = buildDays(trip, scenario);
   const dates = new Set<ISODate>(tripDays.map((d) => d.date));
   for (const item of scenario.items) if (item.date) dates.add(item.date);
-  const days: ReportDay[] = [...dates].sort().map((date, index) => {
+  // A check-out or a drop-off can fall the morning after the last day.
+  for (const stay of scenario.stays) dates.add(stay.checkIn).add(stay.checkOut);
+  for (const rental of scenario.rentals ?? []) dates.add(rental.pickupDate).add(rental.dropoffDate);
+  const days: ReportDay[] = [...dates].sort().flatMap((date): ReportDay[] => {
     const day = tripDays.find((d) => d.date === date);
     const items = scenario.items.filter((i) => i.date === date);
     // Journeys over several days also show on the days they are under way and on their arrival day.
     const travelling = scenario.items.filter((i) => i.type === 'transport' && endsOnLaterDay(i) && i.date! < date && i.endDate! >= date);
     const at = (i: ItineraryItem) => (i.date === date ? i.startTime : i.endDate === date ? i.endTime : '') ?? '';
-    // Picking up or dropping off a car is part of the day's line, at its time.
-    const carEvents = rentalEvents(scenario, date);
-    const main = [...travelling, ...items.filter((i) => MAIN_TYPES.has(i.type)), ...carEvents.map(rentalEventAsItem)].sort((a, b) => at(a).localeCompare(at(b)));
-    const textOf = (item: ItineraryItem): ReportPlan => {
-      const e = carEvents.find((x) => x.id === item.id);
-      return e ? { text: `${formatTime(e.time)} ${rentalEventTitle(e)}`, booked: booked(e.rental.id) } : planOf(item, date);
-    };
-    // A stay costs its share per night, and a rental its share per day it is held, so the days add up to the total.
-    const night = scenario.stays
-      .filter((s) => date >= s.checkIn && date < s.checkOut)
-      .reduce((sum, s) => sum + cost(s.id) / Math.max(1, stayNights(s)), 0);
-    const car = (scenario.rentals ?? []).filter((r) => rentalHeldOn(r, date)).reduce((sum, r) => sum + cost(r.id) / rentalSpan(r), 0);
-    const dayCost = items.reduce((sum, i) => sum + cost(i.id), night + car);
-    return {
-      number: String(index + 1),
-      date: formatDate(date, { weekday: 'short', day: 'numeric', month: 'short' }),
-      place: day?.destinationName ?? placeOf(items.find((i) => i.destinationId)?.destinationId),
-      ...fit(main, date, textOf),
-      cost: includePrices && dayCost > 0 ? money(dayCost) : undefined,
-    };
+    const lines: { time: string; plan: ReportPlan }[] = [
+      // A plan without a time goes after the timed ones; a journey on the way all day, first.
+      ...[...travelling, ...items.filter(shown)].map((i) => ({ time: at(i) || (i.type === 'transport' ? '' : '99'), plan: planOf(i, date) })),
+      // "15:00 Check-in · Central Apartment", "10:00 Pick-up · Compact car": always, at their time.
+      ...stayEvents(scenario, date).map((e) => ({ time: e.time, plan: { text: `${formatTime(e.time)} ${stayEventAsItem(e).title}`, booked: booked(e.stay.id) } })),
+      ...rentalEvents(scenario, date).map((e) => ({ time: e.time, plan: { text: `${formatTime(e.time)} ${rentalEventTitle(e)}`, booked: booked(e.rental.id) } })),
+    ];
+    if (!lines.length) return [];
+    lines.sort((a, b) => a.time.localeCompare(b.time));
+    const inTrip = date >= trip.startDate && date <= trip.endDate;
+    return [
+      {
+        number: inTrip ? String(diffDays(trip.startDate, date) + 1) : '',
+        date: formatDate(date, { weekday: 'short', day: 'numeric', month: 'short' }),
+        place: day?.destinationName ?? placeOf(items.find((i) => i.destinationId)?.destinationId),
+        plans: lines.map((l) => l.plan),
+      },
+    ];
   });
 
   // General expenses: always their concept, with the category unless it is "Other" ("City tax (Stay)").
-  const undatedItems = scenario.items.filter(isGeneralExpense);
-  const generalPlan = (item: ItineraryItem): ReportPlan => ({ text: generalExpenseLabel(item), booked: booked(item.id) });
-  const undatedCost = undatedItems.reduce((sum, i) => sum + cost(i.id), 0);
+  // Not logistics, whatever their type (a metro pass): only the booked ones unless the export asks for all.
+  const undatedItems = scenario.items.filter(isGeneralExpense).filter((i) => includeUnbooked || booked(i.id));
   const undated: ReportDay | undefined = undatedItems.length
-    ? { number: '', date: t(key('generalExpenses')), place: '', ...fit(undatedItems, undefined, generalPlan), cost: includePrices && undatedCost > 0 ? money(undatedCost) : undefined }
+    ? { number: '', date: t(key('generalExpenses')), place: '', plans: undatedItems.map((i) => ({ text: generalExpenseLabel(i), booked: booked(i.id) })) }
     : undefined;
 
-  const route: ReportStop[] = scenario.destinations.map((d) => {
-    const nights = scenario.stays.filter((s) => s.destinationId === d.id).reduce((n, s) => n + stayNights(s), 0);
+  const route = routeStops(scenario).map(({ destination: d, stays: visit }): ReportStop => {
+    const nights = visit.reduce((n, s) => n + stayNights(s), 0);
     // A stop without nights where something is done (not only arriving or leaving, like an
     // airport city) is visited from somewhere else: a day trip, even if it wasn't marked as one.
     const visited = scenario.items.some((i) => i.destinationId === d.id && i.date && i.type !== 'transport');
@@ -304,12 +277,14 @@ export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: Excha
       dates: compactRange(s.checkIn, s.checkOut),
       nights: plural(stayNights(s), 'night'),
       booked: booked(s.id),
+      ...(includePrices ? { price: money(cost(s.id)) } : {}),
     }));
 
   const tripDaysCount = diffDays(trip.startDate, trip.endDate) + 1;
   const facts: ReportFact[] = [
-    // No-break spaces keep "8 days" / "20 de zile" on one line.
-    { label: t(key('dates')), value: `${rangeLabel(trip.startDate, trip.endDate)} · ${plural(tripDaysCount, 'day').replace(/ /g, ' ')}` },
+    // The dates, and the days on a line of their own: no "·" left hanging at a line end.
+    // No-break spaces keep "8 days" / "20 de zile" together.
+    { label: t(key('dates')), value: `${rangeLabel(trip.startDate, trip.endDate)}\n${plural(tripDaysCount, 'day').replace(/ /g, ' ')}` },
     { label: t(key('travelers')), value: plural(trip.travelers, 'traveler') },
   ];
   if (includePrices) {
@@ -355,8 +330,6 @@ export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: Excha
       date: t(key('columns.date')),
       place: t(key('columns.place')),
       plans: t(key('columns.plans')),
-      cost: t(key('columns.cost')),
-      freeDay: t(key('freeDay')),
       bookedNote: t(key('bookedNote')),
       stays: t(key('stays')),
       noStays: t(key('noStays')),
@@ -374,11 +347,46 @@ export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: Excha
   return printable(report);
 }
 
-/** Cuts a text with "…" so it fits in `width` points. */
-function shorten(text: string, bold: boolean, width: number): string {
-  const chars = [...text];
-  while (chars.length > 1 && textWidth(chars.join('') + '…', bold) > width) chars.pop();
-  return chars.join('').trimEnd() + '…';
+/**
+ * The route as it is travelled: each visit on its own ("Bucharest (1 night) →
+ * Brașov (4 nights) → Bucharest (2 nights)"). A destination whose stays are
+ * split by another destination's (the same city twice, saved as one stop) is
+ * one visit per run of stays. Visits go in date order; a stop with no stays
+ * keeps its place after the stop before it in the route.
+ */
+function routeStops(scenario: Scenario): { destination: Destination; stays: Stay[] }[] {
+  const all = [...scenario.stays].sort((a, b) => a.checkIn.localeCompare(b.checkIn));
+  const visits: { destination: Destination; stays: Stay[]; start?: ISODate; order: number }[] = [];
+  scenario.destinations.forEach((destination, order) => {
+    const own = all.filter((s) => s.destinationId === destination.id);
+    if (!own.length) {
+      const dated = scenario.items.filter((i) => i.destinationId === destination.id && i.date).map((i) => i.date!).sort();
+      visits.push({ destination, stays: [], start: dated[0], order });
+      return;
+    }
+    let run: Stay[] = [];
+    for (const stay of own) {
+      const last = run.at(-1);
+      // Another destination's stay in between ends the run: that is another visit.
+      const between = last && all.some((o) => o.destinationId !== destination.id && o.checkIn >= last.checkOut && o.checkIn < stay.checkIn);
+      if (between) {
+        visits.push({ destination, stays: run, start: run[0].checkIn, order });
+        run = [];
+      }
+      run.push(stay);
+    }
+    visits.push({ destination, stays: run, start: run[0].checkIn, order });
+  });
+  // A visit with no date goes right after the one before it in the route.
+  let previous: ISODate | undefined;
+  for (const v of visits) {
+    v.start ??= previous;
+    previous = v.start;
+  }
+  return visits
+    .map((v, i) => ({ ...v, i }))
+    .sort((a, b) => (a.start && b.start ? a.start.localeCompare(b.start) : 0) || a.order - b.order || a.i - b.i)
+    .map(({ destination, stays }) => ({ destination, stays }));
 }
 
 /** "Amalfi Coast · Main plan" → "amalfi-coast-main-plan" (safe on every file system). */

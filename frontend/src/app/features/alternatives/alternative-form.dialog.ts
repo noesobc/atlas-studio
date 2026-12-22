@@ -6,6 +6,7 @@ import { Alternative, AlternativeGroup, CurrencyCode, durationLabel } from '@atl
 import { DirtyAware } from '../../shared/dialog/close-guard';
 import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.component';
 import { AtlasStore } from '../../state/atlas.store';
+import { TimeFieldComponent } from '../../shared/time-field.component';
 
 export interface AlternativeFormData {
   group: AlternativeGroup;
@@ -14,7 +15,7 @@ export interface AlternativeFormData {
 
 @Component({
   selector: 'app-alternative-form-dialog',
-  imports: [TranslocoPipe, ReactiveFormsModule, ModalComponent],
+  imports: [TimeFieldComponent, TranslocoPipe, ReactiveFormsModule, ModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../planner/planner-forms.scss',
   template: `
@@ -30,8 +31,8 @@ export interface AlternativeFormData {
         <label class="field">{{ 'studio.alternatives.form.details' | transloco }}<input formControlName="details" name="details" autocomplete="off" [placeholder]="'studio.alternatives.form.detailsPlaceholder' | transloco" /></label>
         @if (kind !== 'stay' && kind !== 'rental') {
           <div class="form-row">
-            <label class="field">{{ 'shared.fields.departure' | transloco }}<input type="time" formControlName="startTime" name="startTime" autocomplete="off" /></label>
-            <label class="field">{{ 'shared.fields.arrival' | transloco }}<input type="time" formControlName="endTime" name="endTime" autocomplete="off" /></label>
+            <label class="field">{{ 'shared.fields.departure' | transloco }}<app-time-field formControlName="startTime" name="startTime" /></label>
+            <label class="field">{{ 'shared.fields.arrival' | transloco }}<app-time-field formControlName="endTime" name="endTime" /></label>
           </div>
         } @else {
           <label class="field">{{ 'studio.alternatives.form.rating' | transloco }}<input type="number" min="0" max="5" step="0.1" formControlName="rating" name="rating" autocomplete="off" /></label>
@@ -54,7 +55,7 @@ export interface AlternativeFormData {
       </form>
       <div class="form-actions" modal-actions>
         <button type="button" class="secondary-button" (click)="ref.close()">{{ 'shared.actions.cancel' | transloco }}</button>
-        <button type="submit" [attr.form]="formId" class="primary-button">{{ 'shared.actions.save' | transloco }}</button>
+        <button type="submit" [attr.form]="formId" class="primary-button">{{ (data.alternative ? 'shared.actions.saveChanges' : 'studio.alternatives.addOption') | transloco }}</button>
       </div>
     </app-modal>
   `,

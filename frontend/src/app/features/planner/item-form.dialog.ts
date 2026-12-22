@@ -40,6 +40,8 @@ import { BookingEditor, BookingSectionComponent, confirmRemoveBooking } from './
 import { JourneyLegsComponent } from './journey-legs.component';
 import { arrivalDestination, initialLegs, journeyFields, legGroup, LegGroup, legsCheck, mergedLeg, MULTI_LEG_MODES } from './journey-legs';
 import { formContext } from './form-context';
+import { destinationLabels } from '../../shared/destination-visits';
+import { TimeFieldComponent } from '../../shared/time-field.component';
 
 export interface ItemFormData {
   item?: ItineraryItem;
@@ -92,7 +94,7 @@ const cents = (n: number) => Math.round(n * 100) / 100;
 
 @Component({
   selector: 'app-item-form-dialog',
-  imports: [TranslocoPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent, DayPipe, JourneyLegsComponent, BookingSectionComponent],
+  imports: [TimeFieldComponent, TranslocoPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent, DayPipe, JourneyLegsComponent, BookingSectionComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './planner-forms.scss',
   template: `
@@ -145,7 +147,7 @@ const cents = (n: number) => Math.round(n * 100) / 100;
               <select formControlName="destinationId" name="destinationId">
                 <option value="">{{ 'shared.itemForm.noDestination' | transloco }}</option>
                 @for (d of scenario()?.destinations ?? []; track d.id) {
-                  <option [value]="d.id">{{ d.name }}</option>
+                  <option [value]="d.id">{{ destinationLabels().get(d.id) ?? d.name }}</option>
                 }
               </select>
             </label>
@@ -170,14 +172,14 @@ const cents = (n: number) => Math.round(n * 100) / 100;
                   <option value="auto" [selected]="destinationOverride() === null">{{ 'shared.itemForm.legs.destinationAuto' | transloco: { name: destinationName(autoDestinationId()) } }}</option>
                   <option value="" [selected]="destinationOverride() === ''">{{ 'shared.itemForm.noDestination' | transloco }}</option>
                   @for (d of scenario()?.destinations ?? []; track d.id) {
-                    <option [value]="d.id" [selected]="destinationOverride() === d.id">{{ d.name }}</option>
+                    <option [value]="d.id" [selected]="destinationOverride() === d.id">{{ destinationLabels().get(d.id) ?? d.name }}</option>
                   }
                 </select>
               </label>
             } @else {
               <small>
                 {{ 'shared.itemForm.legs.arrivesIn' | transloco: { name: destinationName(destinationId()) } }}
-                <button type="button" class="link-button" (click)="editingDestination.set(true)">{{ 'shared.itemForm.legs.change' | transloco }}</button>
+                <button type="button" class="link-button change-destination" (click)="editingDestination.set(true)">{{ 'shared.itemForm.legs.change' | transloco }}</button>
               </small>
             }
           </div>
@@ -192,8 +194,8 @@ const cents = (n: number) => Math.round(n * 100) / 100;
               }
             </select>
           </label>
-          <label class="field">{{ 'shared.fields.start' | transloco }}<input type="time" formControlName="startTime" name="startTime" autocomplete="off" /></label>
-          <label class="field" [class.invalid]="showTimeError()">{{ 'shared.fields.end' | transloco }}<input type="time" formControlName="endTime" name="endTime" autocomplete="off" [attr.aria-invalid]="showTimeError()" /></label>
+          <label class="field">{{ 'shared.fields.start' | transloco }}<app-time-field formControlName="startTime" name="startTime" /></label>
+          <label class="field" [class.invalid]="showTimeError()">{{ 'shared.fields.end' | transloco }}<app-time-field formControlName="endTime" name="endTime" [ariaInvalid]="showTimeError()" /></label>
         </div>
         @if (showEndDay()) {
           <label class="field arrival-day">
@@ -279,6 +281,8 @@ export class ItemFormDialog implements DirtyAware {
   }
 
   protected readonly store = inject(AtlasStore);
+  /** Each destination as lists show it: a city visited twice with its dates. */
+  protected readonly destinationLabels = computed(() => { const sc = this.store.activeScenario(); return sc ? destinationLabels(sc, this.store.days()) : new Map<string, string>(); });
   protected readonly ref = inject<DialogRef<ID>>(DialogRef);
   protected readonly data = inject<ItemFormData>(DIALOG_DATA);
   private readonly fb = inject(FormBuilder);
@@ -315,7 +319,8 @@ export class ItemFormDialog implements DirtyAware {
       startTime: [this.general ? '' : (this.data.item?.startTime ?? this.data.startTime ?? '')],
       endTime: [this.general ? '' : (this.data.item?.endTime ?? '')],
       endDate: [this.data.item?.endDate ?? ''],
-      destinationId: [this.data.item?.destinationId ?? this.data.destinationId ?? ''],
+      // A new plan starts in the destination of its day, as the label above the heading says.
+      destinationId: [this.data.item ? (this.data.item.destinationId ?? '') : (this.data.destinationId ?? this.dayDestination(this.data.date) ?? '')],
       // A journey: its legs (one for a plain journey).
       legs: this.fb.array<LegGroup>(
         initialLegs(this.data.item ?? { date: this.data.date, startTime: this.data.startTime, origin: this.data.origin, location: this.data.location }).map((l) => legGroup(this.fb, l)),
@@ -372,8 +377,13 @@ export class ItemFormDialog implements DirtyAware {
   /** Where the last leg lands when it has no place: in its destination's zone. */
   protected readonly arrivalZone: Signal<string | undefined> = computed((): string | undefined => this.scenario()?.destinations.find((d) => d.id === this.destinationId())?.timeZone);
 
+  /** The destination of a day of the trip (of a city visited twice, that day's visit). */
+  private dayDestination(date: string | undefined): string | undefined {
+    return date ? this.store.days().find((d) => d.date === date)?.destinationId : undefined;
+  }
+
   protected destinationName(id: string | undefined): string {
-    return this.scenario()?.destinations.find((d) => d.id === id)?.name ?? t('shared.itemForm.noDestination');
+    return (id && this.destinationLabels().get(id)) || t('shared.itemForm.noDestination');
   }
 
   protected setDestination(value: string): void {
@@ -458,6 +468,9 @@ export class ItemFormDialog implements DirtyAware {
     this.form.controls.date.valueChanges.subscribe((date) => {
       const end = this.form.controls.endDate.value;
       if (end && (!date || end <= date)) this.form.controls.endDate.setValue('');
+      // A new plan's destination follows its day until the user picks one.
+      const destination = this.form.controls.destinationId;
+      if (!this.data.item && !destination.dirty) destination.setValue(this.dayDestination(date) ?? '');
     });
     // Becoming a journey, or no longer one, keeps the day, times and places.
     let type = this.form.controls.type.value;

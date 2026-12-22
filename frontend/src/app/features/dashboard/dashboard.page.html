@@ -26,7 +26,7 @@
       }
       <div class="hero-overlay" [class.over-map]="!trip.coverImage && heroRoute().route.length"></div>
       <div class="hero-content">
-        <span class="trip-status">{{ statusLabels[store.statusOf(trip)] }}</span>
+        <span class="trip-status">{{ store.statusLabel(trip) }}</span>
         <h2>{{ trip.name }}</h2>
         <p>{{ countries() }} · {{ trip.startDate | range: trip.endDate }}</p>
         <div class="hero-meta">

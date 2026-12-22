@@ -134,15 +134,16 @@ describe('general expenses on Budget', () => {
     fixture.destroy();
   });
 
-  it('filters the plans without a date with "Sin fecha"', async () => {
+  it('filters the plans without a date as "Gastos generales", each dated "Sin fecha"', async () => {
     const fixture = await renderBudget();
     const host = fixture.nativeElement as HTMLElement;
     const select = [...host.querySelectorAll<HTMLSelectElement>('.expense-tools select')].find((s) => [...s.options].some((o) => o.value === 'undated'))!;
-    expect([...select.options].find((o) => o.value === 'undated')!.textContent!.trim()).toBe('Sin fecha');
+    expect([...select.options].find((o) => o.value === 'undated')!.textContent!.trim()).toBe('Gastos generales');
     select.value = 'undated';
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     expect(rows(host).map((r) => r.concept)).toEqual(['Travel insurance', 'Data eSIM']);
+    expect([...host.querySelectorAll('.expenses-section .date-cell')].map((c) => c.textContent!.trim())).toEqual(['Sin fecha', 'Sin fecha']);
     fixture.destroy();
   });
 

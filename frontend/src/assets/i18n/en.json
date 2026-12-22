@@ -33,7 +33,8 @@
     "tripStatus": {
       "planning": "Planning",
       "confirmed": "Confirmed",
-      "finished": "Finished"
+      "finished": "Finished",
+      "ongoing": "Under way"
     },
     "lineStatus": {
       "estimated": "Estimated",
@@ -169,7 +170,6 @@
     },
     "actions": {
       "cancel": "Cancel",
-      "save": "Save",
       "done": "Done",
       "undo": "Undo",
       "edit": "Edit",
@@ -207,7 +207,7 @@
       "studio": "Trip Studio",
       "scenarios": "Scenarios",
       "calendar": "Calendar",
-      "budget": "Budgets"
+      "budget": "Budget"
     },
     "shell": {
       "skipToContent": "Skip to content",
@@ -354,8 +354,8 @@
         "add": "Add leg",
         "from": "From",
         "to": "To",
-        "stop": "Stop in {{place}} · {{duration}}",
-        "stopNoTime": "Stop in {{place}}",
+        "stop": "Layover in {{place}} · {{duration}}",
+        "stopNoTime": "Layover in {{place}}",
         "leaveHint": "That time is free for plans and does not clash with them.",
         "gap": "This leg leaves before the previous one arrives.",
         "incomplete": "Each leg needs where it leaves from and arrives, its day and both times.",
@@ -389,8 +389,8 @@
       "eyebrow": {
         "edit": "EDIT STAY"
       },
-      "heading": "Add accommodation",
-      "name": "Accommodation name",
+      "heading": "Add stay",
+      "name": "Stay name",
       "namePlaceholder": "e.g. Casa Angelina",
       "nameRequired": "Enter the name",
       "checkInDate": "Check-in",
@@ -400,17 +400,18 @@
       "usualTime": "Usually {{time}}",
       "dateOrder": "Check-out must be after check-in.",
       "location": "Location",
-      "locationLabel": "Accommodation location",
+      "locationLabel": "Stay location",
       "locationPlaceholder": "Search for an address…",
       "priceMode": "Price",
       "priceModes": {
         "night": "Per night",
         "total": "Whole stay"
       },
-      "pricePerNight": "Price per night and room",
-      "priceTotal": "Total price per room",
+      "pricePerNight": "Price per night",
+      "priceTotal": "Total price",
       "rooms": "Rooms",
-      "bookingAmountHint": "Price × nights × rooms. Change it if the confirmed amount is different."
+      "bookingAmountHint": "Price × nights × rooms. Change it if the confirmed amount is different.",
+      "bookingAmountHintTotal": "The total price. Change it if the confirmed amount is different."
     },
     "stayOverlap": {
       "title": "Stays on the same night",
@@ -442,11 +443,10 @@
       "nameRequired": "Give it a name",
       "description": "Description",
       "descriptionPlaceholder": "What makes it different?",
-      "create": "Create scenario",
+      "create": "Add scenario",
       "copyName": "{{name}} (copy)"
     },
     "booking": {
-      "due": "Due {{date}}",
       "deletePayment": "Delete payment",
       "addPayment": "Add payment",
       "concept": "Description",
@@ -524,7 +524,8 @@
       "resolvedNoRoom": "Times adjusted, except {{plans}}: there is no free slot left on {{date}}.",
       "noRoom": "There is no free slot on {{date}}: no plan was moved.",
       "convertedToStay": "“{{name}}” is now a stay",
-      "convertedToRental": "“{{name}}” is now a car rental"
+      "convertedToRental": "“{{name}}” is now a car rental",
+      "visitAdded": "Another visit to {{name}} at the end of the route: drag it into place, then move its stays there."
     },
     "resize": {
       "valueText": "{{px}} pixels wide"
@@ -533,7 +534,6 @@
       "choose": "Choose language"
     },
     "arrivalCheck": {
-      "tooLong": "With the arrival day you chose ({{chosen}}), this journey would take {{duration}}, more than 72 hours. Check the day and the times.",
       "use": "Use {{date}}"
     },
     "states": {
@@ -577,7 +577,7 @@
         "edit": "EDIT CAR RENTAL"
       },
       "heading": "Add a car rental",
-      "destination": "Picked up at stop",
+      "destination": "Pick-up destination",
       "name": "Car",
       "namePlaceholder": "e.g. Compact car, Dacia Logan",
       "nameRequired": "Say which car",
@@ -609,6 +609,20 @@
       "confirmTitle": "Convert “{{name}}” into a car rental?",
       "confirmMessage": "Its comparison of options is removed: options of a journey cannot become options of a rental. You can compare rentals again afterwards.",
       "confirm": "Continue"
+    },
+    "dateField": {
+      "pattern": "mm/dd/yyyy",
+      "hint": "Type the date as {{pattern}}, or press Alt+Down to choose it in a calendar.",
+      "open": "Choose a date",
+      "dialog": "Choose a date",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month"
+    },
+    "timeField": {
+      "pattern": "hh:mm",
+      "hint": "Type the time in 24 hours, as hh:mm, or press Alt+Down to choose it in a list.",
+      "open": "Choose a time",
+      "list": "Times"
     }
   },
   "home": {
@@ -719,13 +733,13 @@
       "status": "Status",
       "toRoute": "Continue to route",
       "dragToReorder": "Drag to reorder",
-      "stopKind": "Stop type in {{city}}",
+      "stopKind": "Kind of visit to {{city}}",
       "overnight": "Overnight",
       "dayTrip": "Day trip",
       "nights": "Nights",
       "noNight": "No night",
       "removeCity": "Remove city",
-      "emptyRoute": "No cities yet. Search for the first stop below.",
+      "emptyRoute": "No cities yet. Search for the first destination below.",
       "addCityLabel": "Add a city to the route",
       "addCityPlaceholder": "Add another city…",
       "nightsSummary": "{{planned}} of {{total}}.",
@@ -771,7 +785,7 @@
     "alternatives": {
       "kind": {
         "transport": "Transport",
-        "stay": "Accommodation",
+        "stay": "Stay",
         "activity": "Activity",
         "rental": "Car rental"
       },
@@ -799,7 +813,7 @@
         "newHeading": "New option",
         "title": {
           "transport": "Identifier",
-          "stay": "Accommodation",
+          "stay": "Stay",
           "activity": "Activity",
           "rental": "Car"
         },
@@ -829,11 +843,11 @@
     "dayNumber": "Day {{n}}",
     "panels": {
       "label": "Visible panels",
-      "left": "Route & agenda",
-      "toggleLeft": "Show or hide route and agenda",
+      "left": "Planning",
+      "toggleLeft": "Show or hide planning",
       "right": "Budget",
       "itinerary": "Itinerary",
-      "resizeLeft": "Resize the agenda"
+      "resizeLeft": "Resize planning"
     },
     "map": {
       "label": "Map of {{trip}}",
@@ -841,10 +855,10 @@
       "selectedDayCaps": "SELECTED DAY",
       "selectedDay": "Selected day",
       "fullRoute": "Full route",
-      "accommodation": "Accommodation",
+      "accommodation": "Stay",
       "departure": "Departure",
       "departureAt": "Departure {{time}}",
-      "layover": "Stop · {{start}}–{{end}}",
+      "layover": "Layover · {{start}}–{{end}}",
       "pickupAt": "Car pick-up {{time}}",
       "dropoffAt": "Car drop-off {{time}}"
     },
@@ -867,7 +881,7 @@
       "viewOptions": "View options",
       "addAnotherOption": "Add another option",
       "approxTime": "approx. time",
-      "stayIn": "Accommodation in {{place}}",
+      "stayIn": "Stay in {{place}}",
       "freeDay": "Free day",
       "freeDayMessage": "No plans for this day yet.",
       "addToItinerary": "Add to itinerary",
@@ -877,9 +891,9 @@
       },
       "editInRoute": "Edit in Route & logistics",
       "layover": {
-        "title": "Stop in {{place}}",
+        "title": "Layover in {{place}}",
         "free": "{{start}}–{{end}} · {{duration}} · {{leave}}",
-        "add": "Add a plan during the stop in {{place}}",
+        "add": "Add a plan during the layover in {{place}}",
         "stay": {
           "airport": "{{start}}–{{end}} · {{duration}} at the airport",
           "station": "{{start}}–{{end}} · {{duration}} at the station",
@@ -894,6 +908,7 @@
       "noDates": "No dates yet",
       "optionsFor": "Options for {{name}}",
       "editDestination": "Edit destination",
+      "addVisit": "Add another visit",
       "removeFromRoute": "Remove from route",
       "empty": "Empty route",
       "emptyMessage": "Add the first destination to start sketching the trip.",
@@ -910,7 +925,8 @@
       "rentalPickupAt": "Pick-up: {{place}}",
       "rentalDropoffAt": "Drop-off: {{place}}",
       "rentalSamePlace": "dropped off at the same place",
-      "carriedRental": "Car rented in {{place}}"
+      "carriedRental": "Car rented in {{place}}",
+      "approxTimes": "approx. times"
     },
     "details": {
       "detail": "Detail"
@@ -941,9 +957,11 @@
     "export": {
       "menu": "Export PDF",
       "eyebrow": "EXPORT PDF",
-      "subtitle": "A summary of this scenario to share with the people you travel with: route, day-by-day itinerary and accommodation.",
+      "subtitle": "A summary of this scenario to share with the people you travel with: route, day-by-day itinerary and stays.",
       "includePrices": "Include prices",
-      "includePricesHint": "The cost of each day, and a summary by category with the total and the price per person.",
+      "includePricesHint": "The total of each stay, and a summary by category with the total and the price per person.",
+      "includeUnbooked": "Include plans not booked yet",
+      "includeUnbookedHint": "Day by day shows journeys, stays, car rentals and what is booked; this adds the activities, meals and other plans still to book.",
       "privacyNote": "Internal notes, discarded options and booking details such as confirmation codes are never included.",
       "download": "Download PDF",
       "share": "Share",
@@ -962,15 +980,12 @@
           "day": "#",
           "date": "Date",
           "place": "Place",
-          "plans": "Main plans",
-          "cost": "Cost"
+          "plans": "Plans"
         },
-        "freeDay": "Free day",
-        "more": "+{{count}} more",
         "bookedNote": "Plans in bold green are booked.",
         "generalExpenses": "General expenses",
-        "stays": "Accommodation",
-        "noStays": "No accommodation added.",
+        "stays": "Stays",
+        "noStays": "No stays added.",
         "costs": "Cost summary",
         "category": "Category",
         "booked": "Booked",
@@ -994,7 +1009,7 @@
       "title": "Scenarios side by side",
       "metric": "Metric",
       "route": "Route",
-      "stays": "Accommodation",
+      "stays": "Stays",
       "total": "Total cost",
       "perPerson": "Per person",
       "margin": "Margin vs. target",
@@ -1018,7 +1033,6 @@
   },
   "calendar": {
     "scenarioLabel": "Scenario · {{total}}",
-    "addActivity": "Add activity",
     "viewLabel": "Calendar view",
     "views": {
       "day": "Day",
@@ -1026,12 +1040,6 @@
       "week": "Week",
       "month": "Month",
       "agenda": "Agenda"
-    },
-    "heading": {
-      "day": "Your day, in detail",
-      "three": "The next three days",
-      "week": "Your week at a glance",
-      "agenda": "Day by day"
     },
     "previous": "Previous",
     "next": "Next",
@@ -1042,7 +1050,6 @@
     "dayCaps": "DAY {{n}}",
     "outsideTrip": "OUTSIDE THE TRIP",
     "legend": {
-      "food": "Meals",
       "hint": "Drag a plan to change its day or time · double-click an empty slot to create one"
     },
     "conflict": {
@@ -1075,7 +1082,7 @@
       "empty": "Nothing planned this day",
       "emptyMessage": "Add a plan with the + button."
     },
-    "addToDay": "Add a plan to this day"
+    "until": "Until {{time}}"
   },
   "budget": {
     "title": "Budget",
@@ -1084,7 +1091,6 @@
     "compareScenarios": "Compare scenarios",
     "addExpense": "Add expense",
     "scenario": "Scenario",
-    "currentCaps": "CURRENT",
     "target": {
       "label": "Target budget",
       "editLabel": "Edit target budget, currently {{amount}}",
@@ -1142,9 +1148,9 @@
       },
       "changedAfterBooking": "The plan changed after booking; the confirmed amount counts",
       "planEstimate": "Plan: {{amount}}",
-      "confirmBooking": "Confirm booking",
       "empty": "No expenses match the filters.",
-      "enteredAs": "Entered as {{amount}}, converted to the trip currency when saved"
+      "enteredAs": "Entered as {{amount}}, converted to the trip currency when saved",
+      "generalFilter": "General expenses"
     },
     "currency": {
       "heading": "Which currency should the budget use?",
@@ -1212,7 +1218,7 @@
     }
   },
   "account": {
-    "logout": "Log out",
+    "logout": "Sign out",
     "settings": {
       "title": "Settings",
       "language": "Language",

@@ -3,7 +3,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { CdkScrollable } from '@angular/cdk/scrolling';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
-import { addDays, addMonths, budgetLines, conflictMessage, diffDays, endsOnLaterDay, formatDate, formatHour, formatTime, hasStops, ID, isBetween, ISODate, itemTimeLabel, itemZoneLabel, ItineraryItem, layovers, leaveStopLabel, legItems, LINE_STATUS_LABELS, minutesToTime, routeLabel, Rental, RentalEvent, rentalEventAsItem, rentalEvents, monthLabel, rangeLabel, sentenceDayLabel, shortDayLabel, startOfMonth, startOfWeek, Stay, StayEvent, stayEventAsItem, stayEvents, timeToMinutes, today, tripCountries } from '@atlas/domain';
+import { addDays, addMonths, budgetLines, conflictMessage, diffDays, endsOnLaterDay, formatDate, formatHour, formatTime, hasStops, ID, isBetween, ISODate, itemTimeLabel, itemZoneLabel, ItineraryItem, layovers, leaveStopLabel, legItems, LINE_STATUS_LABELS, minutesToTime, routeLabel, Rental, RentalEvent, rentalEventAsItem, rentalEvents, monthLabel, rangeLabel, sentenceDayLabel, shortDayLabel, startOfMonth, startOfWeek, Stay, stopName, StayEvent, stayEventAsItem, stayEvents, timeToMinutes, today, tripCountries } from '@atlas/domain';
 import { ToastService } from '../../core/toast.service';
 import { MapMarker, TripMapComponent } from '../../map/trip-map.component';
 import { IconComponent } from '../../shared/icon.component';
@@ -84,6 +84,18 @@ export class CalendarPage {
   protected readonly statusLabels = LINE_STATUS_LABELS;
   protected readonly icon = itemIcon;
   protected readonly timeLabel = itemTimeLabel;
+
+  /**
+   * The line under a plan in the phone agenda, whose start is already in the
+   * time column: when it ends ("Until 14:00") and where. A check-in or a
+   * pick-up is a moment: only its place.
+   */
+  protected agendaDetail(item: ItineraryItem, marker: boolean): string {
+    const place = item.location?.name ?? '';
+    if (marker || !item.startTime || !item.endTime) return place;
+    const end = endsOnLaterDay(item) ? itemTimeLabel(item).split(' → ')[1] : t('calendar.until', { time: formatTime(item.endTime) });
+    return [endsOnLaterDay(item) ? '→ ' + end : end, place].filter(Boolean).join(' · ');
+  }
   /** "… ends on Sun 11 at 01:05 …" when the first plan ends another day. */
   protected readonly conflictMessage = conflictMessage;
   /** Labels: `calendar.views.<value>`. */
@@ -201,24 +213,9 @@ export class CalendarPage {
     return Array.from({ length: count }, (_, i) => addDays(this.anchor(), i));
   });
 
-  protected readonly heading = computed(() => {
-    switch (this.shownView()) {
-      case 'agenda':
-        return t('calendar.heading.agenda');
-      case 'day':
-        return t('calendar.heading.day');
-      case 'three':
-        return t('calendar.heading.three');
-      case 'month':
-        return monthLabel(this.anchor());
-      default:
-        return t('calendar.heading.week');
-    }
-  });
-
   protected readonly navLabel = computed(() => {
     const dates = this.visibleDates();
-    if (this.view() === 'month') return this.heading();
+    if (this.view() === 'month') return monthLabel(this.anchor());
     if (dates.length === 1) return formatDate(dates[0], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
     return rangeLabel(dates[0], dates.at(-1)!);
   });
@@ -266,7 +263,7 @@ export class CalendarPage {
         .map((l): ItineraryItem => ({
           ...item,
           id: `${item.id}~stop${l.index}`,
-          title: t('studio.agenda.layover.title', { place: l.place.name }),
+          title: t('studio.agenda.layover.title', { place: stopName(l.place) }),
           date: l.startDate,
           startTime: l.start,
           endDate: l.endDate > l.startDate ? l.endDate : undefined,
@@ -295,7 +292,7 @@ export class CalendarPage {
             id: `${item.id}~stop${l.index}`,
             top: ((start - min * 60) / 60) * HOUR_PX,
             height: Math.max(0, ((end - start) / 60) * HOUR_PX),
-            label: `${t('studio.agenda.layover.title', { place: l.place.name })} · ${leaveStopLabel(item)}`,
+            label: `${t('studio.agenda.layover.title', { place: stopName(l.place) })} · ${leaveStopLabel(item)}`,
           };
         }),
     );

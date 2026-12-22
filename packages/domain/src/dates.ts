@@ -118,7 +118,7 @@ export function weekdayDayLabel(date: ISODate): string {
 
 /** "Wednesday, Sep 12, 2029" */
 export function longDayLabel(date: ISODate): string {
-  return capitalize(formatDate(date, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }));
+  return capitalize(formatDate(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
 }
 
 /** "Sep 12 – 19, 2029" or "Sep 28 – Oct 3, 2029": the locale decides what repeats. */

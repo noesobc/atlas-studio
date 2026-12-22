@@ -53,7 +53,7 @@
               <!-- A stop of a journey: when the traveller leaves the airport, its hours take plans. -->
               <div class="tile layover" [class.free]="entry.layover.free"><app-icon name="pin" /></div>
               <div class="event-copy">
-                <strong>{{ 'studio.agenda.layover.title' | transloco: { place: entry.layover.place.name } }}</strong>
+                <strong>{{ 'studio.agenda.layover.title' | transloco: { place: stopName(entry.layover.place) } }}</strong>
                 <span>{{ layoverLine(entry.layover, entry.item) }}</span>
                 <button type="button" class="link-button edit-in-route" (click)="$event.stopPropagation(); showInRoute(entry)" (keydown.enter)="$event.stopPropagation()">{{ 'studio.agenda.editInRoute' | transloco }}</button>
               </div>
@@ -63,8 +63,8 @@
                   class="icon-button plain add-during"
                   (click)="$event.stopPropagation(); addDuringLayover(entry)"
                   (keydown.enter)="$event.stopPropagation()"
-                  [attr.aria-label]="'studio.agenda.layover.add' | transloco: { place: entry.layover.place.name }"
-                  [title]="'studio.agenda.layover.add' | transloco: { place: entry.layover.place.name }"
+                  [attr.aria-label]="'studio.agenda.layover.add' | transloco: { place: stopName(entry.layover.place) }"
+                  [title]="'studio.agenda.layover.add' | transloco: { place: stopName(entry.layover.place) }"
                 >
                   <app-icon name="plus" />
                 </button>
@@ -141,7 +141,7 @@
                   }
                   @if (entry.item.type === 'activity') {
                     <button (click)="state.select({ kind: 'item', id: entry.id }); alternatives.addOption('activity', entry.id, entry.item.title)">
-                      <app-icon name="plus" /> {{ (optionTags()[entry.id] ? 'studio.agenda.viewOptions' : 'studio.agenda.addAnotherOption') | transloco }}
+                      <app-icon [name]="optionTags()[entry.id] ? 'compare' : 'plus'" /> {{ (optionTags()[entry.id] ? 'studio.agenda.viewOptions' : 'studio.agenda.addAnotherOption') | transloco }}
                     </button>
                   }
                   <button class="danger" (click)="planner.deleteItem(entry.item)"><app-icon name="trash" /> {{ 'shared.actions.delete' | transloco }}</button>
@@ -222,7 +222,7 @@
             <button (click)="planner.editItem({ item })"><app-icon name="edit" /> {{ 'shared.actions.edit' | transloco }}</button>
             <button (click)="planner.booking('item', item.id)"><app-icon name="ticket" /> {{ 'studio.agenda.bookingAndPayments' | transloco }}</button>
             <button (click)="state.select({ kind: 'item', id: item.id }); alternatives.addOption('transport', item.id, item.title)">
-              <app-icon name="plus" /> {{ (optionTags()[item.id] ? 'studio.agenda.viewOptions' : 'studio.agenda.addAnotherOption') | transloco }}
+              <app-icon [name]="optionTags()[item.id] ? 'compare' : 'plus'" /> {{ (optionTags()[item.id] ? 'studio.agenda.viewOptions' : 'studio.agenda.addAnotherOption') | transloco }}
             </button>
             @if (item.transportMode === 'car') {
               <button (click)="planner.convertToRental(item)"><app-icon name="car" /> {{ 'shared.convertToRental.action' | transloco }}</button>
@@ -270,6 +270,7 @@
               <div class="menu" appMenu [attr.aria-label]="'studio.route.optionsFor' | transloco: { name: stop.destination.name }" (click)="menuFor.set(null); $event.stopPropagation()">
                 <button (click)="addLocal(stop)"><app-icon name="route" /> {{ 'studio.route.addLocal' | transloco }}</button>
                 <button (click)="planner.editDestination(stop.destination)"><app-icon name="pin" /> {{ 'studio.route.editDestination' | transloco }}</button>
+                <button (click)="store.addVisit(stop.destination.id)"><app-icon name="plus" /> {{ 'studio.route.addVisit' | transloco }}</button>
                 <button class="danger" (click)="planner.deleteDestination(stop.destination)"><app-icon name="trash" /> {{ 'studio.route.removeFromRoute' | transloco }}</button>
               </div>
             }
@@ -281,7 +282,7 @@
                 <div class="tile stay"><app-icon name="hotel" /></div>
                 <div class="row-copy">
                   <strong>{{ s.stay.name }}</strong>
-                  <span>{{ s.stay.checkIn | day: 'short' }} → {{ s.stay.checkOut | day: 'short' }} · {{ s.nights | plural: 'night' }}{{ (s.stay.rooms ?? 1) > 1 ? ' · ' + (s.stay.rooms! | plural: 'room') : '' }}</span>
+                  <span>{{ s.stay.checkIn | day: 'short' }} → {{ s.stay.checkOut | day: 'short' }} · {{ s.nights | plural: 'night' }}{{ stayRooms(s.stay) > 1 ? ' · ' + (stayRooms(s.stay) | plural: 'room') : '' }}</span>
                   <!-- A time not set is the usual one, marked as approximate like in the agenda. -->
                   <span [title]="s.stay.checkInTime && s.stay.checkOutTime ? '' : ('studio.agenda.usualTime' | transloco)">{{ stayTimes(s.stay) }}</span>
                   @if (lineStatus()[s.stay.id] !== 'estimated') {
@@ -299,7 +300,7 @@
                       <button (click)="planner.editStay({ stay: s.stay })"><app-icon name="edit" /> {{ 'shared.actions.edit' | transloco }}</button>
                       <button (click)="planner.booking('stay', s.stay.id)"><app-icon name="ticket" /> {{ 'studio.agenda.bookingAndPayments' | transloco }}</button>
                       <button (click)="state.select({ kind: 'stay', id: s.stay.id }); alternatives.addOption('stay', s.stay.id, stayTitle(stop.destination.name))">
-                        <app-icon name="plus" /> {{ (optionTags()[s.stay.id] ? 'studio.agenda.viewOptions' : 'studio.agenda.addAnotherOption') | transloco }}
+                        <app-icon [name]="optionTags()[s.stay.id] ? 'compare' : 'plus'" /> {{ (optionTags()[s.stay.id] ? 'studio.agenda.viewOptions' : 'studio.agenda.addAnotherOption') | transloco }}
                       </button>
                       <button class="danger" (click)="planner.deleteStay(s.stay)"><app-icon name="trash" /> {{ 'shared.actions.delete' | transloco }}</button>
                     </div>
@@ -329,7 +330,7 @@
                       <button (click)="planner.editRental({ rental: r })"><app-icon name="edit" /> {{ 'shared.actions.edit' | transloco }}</button>
                       <button (click)="planner.booking('rental', r.id)"><app-icon name="ticket" /> {{ 'studio.agenda.bookingAndPayments' | transloco }}</button>
                       <button (click)="state.select({ kind: 'rental', id: r.id }); alternatives.addOption('rental', r.id, rentalTitle(stop.destination.name))">
-                        <app-icon name="plus" /> {{ (optionTags()[r.id] ? 'studio.agenda.viewOptions' : 'studio.agenda.addAnotherOption') | transloco }}
+                        <app-icon [name]="optionTags()[r.id] ? 'compare' : 'plus'" /> {{ (optionTags()[r.id] ? 'studio.agenda.viewOptions' : 'studio.agenda.addAnotherOption') | transloco }}
                       </button>
                       <button class="danger" (click)="planner.deleteRental(r)"><app-icon name="trash" /> {{ 'shared.actions.delete' | transloco }}</button>
                     </div>

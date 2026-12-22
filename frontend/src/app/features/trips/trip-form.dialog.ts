@@ -12,6 +12,7 @@ import { IconComponent } from '../../shared/icon.component';
 import { PlaceSearchComponent } from '../../shared/place-search.component';
 import { AtlasStore } from '../../state/atlas.store';
 import { PluralPipe } from '../../shared/pipes';
+import { DateFieldComponent } from '../../shared/date-field.component';
 
 export interface TripFormData {
   trip?: Trip;
@@ -32,7 +33,7 @@ function dateOrder(group: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-trip-form-dialog',
-  imports: [TranslocoPipe, PluralPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent, CdkDropList, CdkDrag, CdkDragHandle],
+  imports: [DateFieldComponent, TranslocoPipe, PluralPipe, ReactiveFormsModule, ModalComponent, IconComponent, PlaceSearchComponent, CdkDropList, CdkDrag, CdkDragHandle],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './trip-form.dialog.scss',
   template: `
@@ -66,9 +67,9 @@ function dateOrder(group: AbstractControl): ValidationErrors | null {
             </label>
           </div>
           <div class="form-row">
-            <label class="field"><span>{{ 'trips.form.startDate' | transloco }} <span class="req" aria-hidden="true">*</span></span><input type="date" formControlName="startDate" name="startDate" required autocomplete="off" /></label>
+            <label class="field"><span>{{ 'trips.form.startDate' | transloco }} <span class="req" aria-hidden="true">*</span></span><app-date-field formControlName="startDate" name="startDate" [required]="true" /></label>
             <label class="field" [class.invalid]="showDateError()">
-              <span>{{ 'trips.form.endDate' | transloco }} <span class="req" aria-hidden="true">*</span></span><input type="date" formControlName="endDate" name="endDate" required autocomplete="off" />
+              <span>{{ 'trips.form.endDate' | transloco }} <span class="req" aria-hidden="true">*</span></span><app-date-field formControlName="endDate" name="endDate" [required]="true" />
             </label>
           </div>
           @if (showDateError()) {

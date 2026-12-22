@@ -52,6 +52,9 @@ const timeNow = () => {
     .more, .nothing { margin: 0; font-size: 13px; color: var(--muted); }
     .next { margin: 0; padding: 10px 12px; border-radius: 10px; background: #eef7f4; font-size: 14px; }
     .next b { display: block; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--teal-700); }
+    /* The next plan, when it is in the list: marked there instead of repeated below. */
+    li.next-row { background: #eef7f4; border-radius: 8px; margin: 0 -8px; padding: 0 8px; grid-template-columns: 52px 18px minmax(0, 1fr) auto; }
+    li.next-row b { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--teal-700); }
   `,
   template: `
     @if (day(); as d) {
@@ -64,10 +67,13 @@ const timeNow = () => {
         @if (d.rows.length) {
           <ul>
             @for (r of d.rows.slice(0, shown); track r.id) {
-              <li [class.past]="r.past">
+              <li [class.past]="r.past" [class.next-row]="r.id === d.nextId">
                 <time>{{ r.time ? (r.time | time) : '—' }}</time>
                 <app-icon [name]="r.icon" />
                 <span>{{ r.title }}</span>
+                @if (r.id === d.nextId) {
+                  <b>{{ 'home.today.next' | transloco }}</b>
+                }
               </li>
             }
           </ul>
@@ -109,8 +115,10 @@ export class TodayCardComponent {
 
     // The next plan: the first one still to come today, else the first on a later day.
     const later = rows.find((r) => r.time && r.time > now);
-    let next = later ? `${formatTime(later.time)} · ${later.title}` : '';
-    if (!next) {
+    // In the list shown, it is marked there; only a plan out of view is written below.
+    const nextId = later && rows.indexOf(later) < SHOWN ? later.id : '';
+    let next = later && !nextId ? `${formatTime(later.time)} · ${later.title}` : '';
+    if (!later) {
       const upcoming = scenario.items
         .filter((i) => i.date && i.date > date)
         .sort((a, b) => `${a.date}${a.startTime ?? ''}`.localeCompare(`${b.date}${b.startTime ?? ''}`))[0];
@@ -127,6 +135,7 @@ export class TodayCardComponent {
       place: this.store.days().find((d) => d.date === date)?.destinationName ?? '',
       rows,
       next,
+      nextId,
     };
   });
 

@@ -28,7 +28,7 @@
       <button class="scenario" [class.active]="s.id === trip.activeScenarioId" (click)="store.setActiveScenario(s.id)">
         {{ s.name }}
         @if (s.id === trip.activeScenarioId) {
-          <small>{{ 'budget.currentCaps' | transloco }}</small>
+          <small>{{ 'scenarios.activeBadge' | transloco }}</small>
         }
       </button>
     }
@@ -183,7 +183,7 @@
         </div>
         @for (p of store.pending().slice(0, 5); track p.payment.id) {
           <div class="payment-row">
-            <div class="payment-icon"><app-icon [name]="categoryIcons[p.category]" /></div>
+            <div class="payment-icon"><app-icon [name]="paymentIcon(p)" /></div>
             <div>
               <strong>{{ p.title }}</strong>
               <span>{{ p.payment.concept }} · {{ p.reservation.provider }}</span>
@@ -224,7 +224,7 @@
               <option [value]="c">{{ categoryLabels[c] }}</option>
             }
             <!-- Plans without a date: insurance, eSIM, city tax… -->
-            <option value="undated">{{ 'shared.noDate' | transloco }}</option>
+            <option value="undated">{{ 'budget.expenses.generalFilter' | transloco }}</option>
           </select>
           <select [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)" [attr.aria-label]="'budget.expenses.status' | transloco">
             <option value="all">{{ 'budget.expenses.allStatuses' | transloco }}</option>
@@ -273,7 +273,7 @@
                   @if (carItem(l); as item) {
                     <button (click)="planner.convertToRental(item)"><app-icon name="car" /> {{ 'shared.convertToRental.action' | transloco }}</button>
                   }
-                  <button (click)="planner.booking(l.targetType, l.targetId)"><app-icon name="ticket" /> {{ (l.reservation ? 'studio.agenda.bookingAndPayments' : 'budget.expenses.confirmBooking') | transloco }}</button>
+                  <button (click)="planner.booking(l.targetType, l.targetId)"><app-icon name="ticket" /> {{ 'studio.agenda.bookingAndPayments' | transloco }}</button>
                   <button class="danger" (click)="removeLine(l)"><app-icon name="trash" /> {{ 'shared.actions.delete' | transloco }}</button>
                 </div>
               }

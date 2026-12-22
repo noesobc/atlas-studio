@@ -33,7 +33,8 @@
     "tripStatus": {
       "planning": "În planificare",
       "confirmed": "Confirmată",
-      "finished": "Încheiată"
+      "finished": "Încheiată",
+      "ongoing": "În desfășurare"
     },
     "lineStatus": {
       "estimated": "Estimat",
@@ -169,7 +170,6 @@
     },
     "actions": {
       "cancel": "Anulează",
-      "save": "Salvează",
       "done": "Gata",
       "undo": "Anulează acțiunea",
       "edit": "Editează",
@@ -207,7 +207,7 @@
       "studio": "Trip Studio",
       "scenarios": "Scenarii",
       "calendar": "Calendar",
-      "budget": "Bugete"
+      "budget": "Buget"
     },
     "shell": {
       "skipToContent": "Sari la conținut",
@@ -387,7 +387,7 @@
     },
     "stayForm": {
       "eyebrow": {
-        "edit": "EDITEAZĂ ȘEDEREA"
+        "edit": "EDITEAZĂ CAZAREA"
       },
       "heading": "Adaugă o cazare",
       "name": "Numele cazării",
@@ -405,12 +405,13 @@
       "priceMode": "Preț",
       "priceModes": {
         "night": "Pe noapte",
-        "total": "Tot sejurul"
+        "total": "Total"
       },
-      "pricePerNight": "Preț pe noapte și cameră",
-      "priceTotal": "Preț total pe cameră",
+      "pricePerNight": "Preț pe noapte",
+      "priceTotal": "Preț total",
       "rooms": "Camere",
-      "bookingAmountHint": "Preț × nopți × camere. Schimbă-l dacă suma confirmată e alta."
+      "bookingAmountHint": "Preț × nopți × camere. Schimbă-l dacă suma confirmată e alta.",
+      "bookingAmountHintTotal": "Prețul total. Schimbă-l dacă suma confirmată e alta."
     },
     "stayOverlap": {
       "title": "Cazări care se suprapun",
@@ -442,11 +443,10 @@
       "nameRequired": "Dă-i un nume",
       "description": "Descriere",
       "descriptionPlaceholder": "Ce îl face diferit?",
-      "create": "Creează scenariul",
+      "create": "Adaugă scenariul",
       "copyName": "{{name}} (copie)"
     },
     "booking": {
-      "due": "Scadent pe {{date}}",
       "deletePayment": "Șterge plata",
       "addPayment": "Adaugă o plată",
       "concept": "Descriere",
@@ -477,16 +477,16 @@
         "message": "Va fi eliminat din itinerar și din buget ({{category}})."
       },
       "stay": {
-        "message": "Șederea și costul ei vor fi eliminate din buget."
+        "message": "Cazarea și costul ei vor fi eliminate din buget."
       },
       "destinationWithBookings": {
-        "title": "{{name}} are șederi rezervate",
-        "message": "Eliminarea destinației șterge șederile ei, iar {{booked}} {{summary}}; acele înregistrări se vor șterge și ele. Atlas șterge doar înregistrarea și plățile din planul tău; nu anulează nimic la furnizor. Planurile asociate rămân fără destinație.",
+        "title": "{{name}} are cazări rezervate",
+        "message": "Eliminarea destinației șterge cazările ei, iar {{booked}} {{summary}}; acele înregistrări se vor șterge și ele. Atlas șterge doar înregistrarea și plățile din planul tău; nu anulează nimic la furnizor. Planurile asociate rămân fără destinație.",
         "confirm": "Elimină destinația și {{records}}"
       },
       "destination": {
         "title": "Elimini {{name}} din traseu?",
-        "message": "Se vor șterge și șederile ei. Planurile asociate rămân fără destinație.",
+        "message": "Se vor șterge și cazările ei. Planurile asociate rămân fără destinație.",
         "confirm": "Elimină destinația"
       },
       "booked": {
@@ -494,7 +494,7 @@
         "message": "Rezervat la {{provider}} {{summary}}. Dacă îl ștergi, se șterge și înregistrarea rezervării și nu mai contează în buget, inclusiv ce s-a plătit deja. Atlas nu anulează rezervări: dacă e nevoie, anuleaz-o direct la {{provider}}.",
         "confirm": {
           "plan": "Șterge planul și înregistrarea rezervării",
-          "stay": "Șterge șederea și înregistrarea rezervării",
+          "stay": "Șterge cazarea și înregistrarea rezervării",
           "rental": "Șterge închirierea și înregistrarea rezervării"
         }
       },
@@ -524,7 +524,8 @@
       "resolvedNoRoom": "Orele au fost ajustate, cu excepția {{plans}}: pe {{date}} nu mai există niciun interval liber.",
       "noRoom": "Pe {{date}} nu există niciun interval liber: niciun plan nu a fost mutat.",
       "convertedToStay": "„{{name}}” este acum o cazare",
-      "convertedToRental": "„{{name}}” este acum o închiriere auto"
+      "convertedToRental": "„{{name}}” este acum o închiriere auto",
+      "visitAdded": "O altă vizită în {{name}} la sfârșitul traseului: trage-o la locul ei și mută acolo cazările."
     },
     "resize": {
       "valueText": "{{px}} pixeli lățime"
@@ -533,7 +534,6 @@
       "choose": "Alege limba"
     },
     "arrivalCheck": {
-      "tooLong": "Cu ziua de sosire aleasă ({{chosen}}), călătoria ar dura {{duration}}, peste 72 de ore. Verifică ziua și orele.",
       "use": "Folosește {{date}}"
     },
     "states": {
@@ -577,7 +577,7 @@
         "edit": "EDITEAZĂ ÎNCHIRIEREA AUTO"
       },
       "heading": "Adaugă o închiriere auto",
-      "destination": "Preluată la oprirea",
+      "destination": "Destinația de preluare",
       "name": "Mașină",
       "namePlaceholder": "Ex. Mașină compactă, Dacia Logan",
       "nameRequired": "Spune ce mașină",
@@ -609,6 +609,20 @@
       "confirmTitle": "Transformi „{{name}}” în închiriere auto?",
       "confirmMessage": "Comparația de opțiuni se șterge: opțiunile unei călătorii nu pot deveni opțiunile unei închirieri. Poți compara închirieri din nou după aceea.",
       "confirm": "Continuă"
+    },
+    "dateField": {
+      "pattern": "zz/ll/aaaa",
+      "hint": "Scrie data ca {{pattern}} sau apasă Alt+Jos ca s-o alegi dintr-un calendar.",
+      "open": "Alege data",
+      "dialog": "Alege data",
+      "previousMonth": "Luna anterioară",
+      "nextMonth": "Luna următoare"
+    },
+    "timeField": {
+      "pattern": "hh:mm",
+      "hint": "Scrie ora în format de 24 de ore, ca hh:mm, sau apasă Alt+Jos ca s-o alegi dintr-o listă.",
+      "open": "Alege ora",
+      "list": "Ore"
     }
   },
   "home": {
@@ -719,13 +733,13 @@
       "status": "Stare",
       "toRoute": "Continuă spre traseu",
       "dragToReorder": "Trage pentru a reordona",
-      "stopKind": "Tipul opririi în {{city}}",
+      "stopKind": "Tipul vizitei în {{city}}",
       "overnight": "Înnoptăm",
       "dayTrip": "Excursie",
       "nights": "Nopți",
       "noNight": "Fără noapte",
       "removeCity": "Elimină orașul",
-      "emptyRoute": "Încă nu există orașe. Caută prima oprire mai jos.",
+      "emptyRoute": "Încă nu există orașe. Caută prima destinație mai jos.",
       "addCityLabel": "Adaugă un oraș în traseu",
       "addCityPlaceholder": "Adaugă alt oraș…",
       "nightsSummary": "{{planned}} din {{total}}.",
@@ -829,11 +843,11 @@
     "dayNumber": "Ziua {{n}}",
     "panels": {
       "label": "Panouri vizibile",
-      "left": "Traseu și agendă",
-      "toggleLeft": "Afișează sau ascunde traseul și agenda",
+      "left": "Planificare",
+      "toggleLeft": "Afișează sau ascunde planificarea",
       "right": "Buget",
       "itinerary": "Itinerar",
-      "resizeLeft": "Ajustează lățimea agendei"
+      "resizeLeft": "Ajustează lățimea planificării"
     },
     "map": {
       "label": "Harta pentru {{trip}}",
@@ -857,7 +871,7 @@
       "nextDay": "Ziua următoare",
       "dayOf": "Ziua {{n}} din {{total}}",
       "noDestination": "Fără destinație atribuită",
-      "usualTime": "Ora obișnuită; o poți stabili editând șederea",
+      "usualTime": "Ora obișnuită; o poți stabili editând cazarea",
       "arrival": "Sosire · a plecat {{date}} la {{time}}",
       "toDecide": "de decis",
       "free": "Gratuit",
@@ -894,6 +908,7 @@
       "noDates": "Încă fără date",
       "optionsFor": "Opțiuni pentru {{name}}",
       "editDestination": "Editează destinația",
+      "addVisit": "Adaugă altă vizită",
       "removeFromRoute": "Elimină din traseu",
       "empty": "Traseu gol",
       "emptyMessage": "Adaugă prima destinație ca să începi să schițezi călătoria.",
@@ -910,7 +925,8 @@
       "rentalPickupAt": "Preluare: {{place}}",
       "rentalDropoffAt": "Predare: {{place}}",
       "rentalSamePlace": "predată în același loc",
-      "carriedRental": "Mașină închiriată din {{place}}"
+      "carriedRental": "Mașină închiriată din {{place}}",
+      "approxTimes": "ore aprox."
     },
     "details": {
       "detail": "Detaliu"
@@ -940,10 +956,12 @@
     },
     "export": {
       "menu": "Exportă PDF",
-      "eyebrow": "EXPORT PDF",
+      "eyebrow": "EXPORTĂ PDF",
       "subtitle": "Un rezumat al acestui scenariu pe care îl poți trimite celor cu care călătorești: traseul, itinerarul zi cu zi și cazarea.",
       "includePrices": "Include prețurile",
-      "includePricesHint": "Costul fiecărei zile și un rezumat pe categorii, cu totalul și prețul de persoană.",
+      "includePricesHint": "Totalul fiecărei cazări și un rezumat pe categorii, cu totalul și prețul de persoană.",
+      "includeUnbooked": "Include planurile nerezervate",
+      "includeUnbookedHint": "Ziua cu zi arată transporturile, cazările, închirierile auto și ce e rezervat; asta adaugă activitățile, mesele și celelalte planuri încă nerezervate.",
       "privacyNote": "Notițele interne, opțiunile la care ai renunțat și datele rezervărilor, cum ar fi codurile de confirmare, nu se includ niciodată.",
       "download": "Descarcă PDF",
       "share": "Distribuie",
@@ -962,11 +980,8 @@
           "day": "Nr.",
           "date": "Data",
           "place": "Locul",
-          "plans": "Planuri principale",
-          "cost": "Cost"
+          "plans": "Planuri"
         },
-        "freeDay": "Zi liberă",
-        "more": "+{{count}} în plus",
         "bookedNote": "Planurile scrise îngroșat cu verde sunt rezervate.",
         "generalExpenses": "Cheltuieli generale",
         "stays": "Cazare",
@@ -1018,7 +1033,6 @@
   },
   "calendar": {
     "scenarioLabel": "Scenariu · {{total}}",
-    "addActivity": "Adaugă o activitate",
     "viewLabel": "Vizualizarea calendarului",
     "views": {
       "day": "Zi",
@@ -1026,12 +1040,6 @@
       "week": "Săptămână",
       "month": "Lună",
       "agenda": "Agendă"
-    },
-    "heading": {
-      "day": "Ziua ta, în detaliu",
-      "three": "Următoarele trei zile",
-      "week": "Săptămâna ta, dintr-o privire",
-      "agenda": "Zi de zi"
     },
     "previous": "Înapoi",
     "next": "Înainte",
@@ -1042,7 +1050,6 @@
     "dayCaps": "ZIUA {{n}}",
     "outsideTrip": "ÎN AFARA CĂLĂTORIEI",
     "legend": {
-      "food": "Mese",
       "hint": "Trage un plan ca să-i schimbi ziua sau ora · dublu clic pe un spațiu liber ca să creezi unul"
     },
     "conflict": {
@@ -1075,7 +1082,7 @@
       "empty": "Nimic planificat în această zi",
       "emptyMessage": "Adaugă un plan cu butonul +."
     },
-    "addToDay": "Adaugă un plan în această zi"
+    "until": "Până la {{time}}"
   },
   "budget": {
     "title": "Buget",
@@ -1084,7 +1091,6 @@
     "compareScenarios": "Compară scenariile",
     "addExpense": "Adaugă o cheltuială",
     "scenario": "Scenariu",
-    "currentCaps": "CURENT",
     "target": {
       "label": "Buget țintă",
       "editLabel": "Editează bugetul țintă, acum {{amount}}",
@@ -1142,9 +1148,9 @@
       },
       "changedAfterBooking": "Planul s-a schimbat după rezervare; contează suma confirmată",
       "planEstimate": "Plan: {{amount}}",
-      "confirmBooking": "Confirmă rezervarea",
       "empty": "Nicio cheltuială nu corespunde filtrelor.",
-      "enteredAs": "Introdus ca {{amount}}, convertit în moneda călătoriei la salvare"
+      "enteredAs": "Introdus ca {{amount}}, convertit în moneda călătoriei la salvare",
+      "generalFilter": "Cheltuieli generale"
     },
     "currency": {
       "heading": "În ce monedă vezi bugetul?",

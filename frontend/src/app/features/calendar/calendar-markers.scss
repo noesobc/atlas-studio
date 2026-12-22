@@ -1,26 +1,37 @@
-// Check-in and check-out in the time grid: a marker at their time, drawn over the
-// plans. They take no lane and never raise conflicts (see findConflicts).
+// Check-in and check-out in the time grid: a thin line at their time, drawn over
+// the plans, and its label under them, so it never covers a plan's title. They
+// take no lane and never raise conflicts (see findConflicts).
+// No z-index of its own: the line and the label stack separately with the plans (2 to 9).
 .stay-marker {
+  --marker-line: #7d93b8;
   position: absolute;
-  z-index: 12;
   left: 0;
   right: 0;
   height: 0;
   padding: 0;
   border: 0;
-  border-top: 2px solid #7d93b8;
   background: none;
   cursor: pointer;
 
-  // The label hangs just below the line, in the hour it marks (like a plan that starts then).
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: 12;
+    left: 0;
+    right: 0;
+    top: 0;
+    border-top: 2px solid var(--marker-line);
+  }
+
+  // The label hangs just below the line, in the hour it marks, behind any plan there.
   span {
     position: absolute;
+    z-index: 1;
     left: 4px;
     top: 1px;
     max-width: calc(100% - 8px);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    // Whole, on as many lines as a narrow column needs: it sits under the plans, so it hides nothing.
+    white-space: normal;
     padding: 1px 6px 1px 20px;
     border-radius: 0 6px 6px 6px;
     background: #edf1fa;
@@ -31,9 +42,8 @@
   }
   .icon {
     position: absolute;
-    z-index: 1;
-    left: 9px;
-    top: 4px;
+    left: 5px;
+    top: 3px;
     width: 12px;
     height: 12px;
     color: #49627e;
@@ -41,7 +51,7 @@
 
   // A car's pick-up or drop-off: the colours of journeys.
   &.rental {
-    border-top-color: #a27f96;
+    --marker-line: #a27f96;
 
     span {
       background: #f2ebf0;
@@ -57,7 +67,7 @@
   }
 
   // The usual time (not set by the user): a dashed line.
-  &.usual {
+  &.usual::before {
     border-top-style: dashed;
   }
 

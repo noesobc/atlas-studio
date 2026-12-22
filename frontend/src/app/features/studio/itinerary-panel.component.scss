@@ -165,12 +165,11 @@
     margin-bottom: 3px;
     line-height: 1.3;
   }
+  // Dates, times and places wrap rather than being cut ("Check-in 15:00 (approx. time)").
   span {
     font-size: 11px;
     color: var(--muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
   }
   .badge {
     margin-top: 4px;
@@ -437,12 +436,11 @@
     font-size: 12px;
     line-height: 1.3;
   }
+  // Dates, times and places wrap rather than being cut ("Check-in 15:00 (approx. time)").
   span {
     font-size: 11px;
     color: var(--muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
   }
   .badge {
     margin-top: 3px;
@@ -745,5 +743,14 @@
     width: 44px;
     height: 44px;
     margin: -6px -4px 0 0;
+  }
+}
+
+// Phones: "Edit in Route & logistics" under a context row is a 44 px touch target.
+@media (max-width: 767.98px) {
+  .edit-in-route {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 }

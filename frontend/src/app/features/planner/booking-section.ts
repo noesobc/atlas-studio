@@ -6,6 +6,7 @@ import { CurrencyCode, formatMoney, ID, Reservation } from '@atlas/domain';
 import { DialogService } from '../../shared/dialog/dialog.service';
 import { IconComponent } from '../../shared/icon.component';
 import { AtlasStore, BookingEdit } from '../../state/atlas.store';
+import { DateFieldComponent } from '../../shared/date-field.component';
 
 type PaymentGroup = FormGroup<{
   /** The saved payment it edits; empty for a new one. */
@@ -177,7 +178,7 @@ export function confirmRemoveBooking(dialogs: DialogService, provider: string): 
 /** The booking part of a plan, stay or rental form (see BookingEditor). */
 @Component({
   selector: 'app-booking-section',
-  imports: [TranslocoPipe, ReactiveFormsModule, IconComponent],
+  imports: [DateFieldComponent, TranslocoPipe, ReactiveFormsModule, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './planner-forms.scss',
   template: `
@@ -201,7 +202,7 @@ export function confirmRemoveBooking(dialogs: DialogService, provider: string): 
         <div class="form-row">
           <label class="field">
             <span>{{ 'studio.alternatives.form.provider' | transloco }} <span class="req" aria-hidden="true">*</span></span>
-            <input formControlName="provider" name="provider" required autocomplete="off" [placeholder]="'shared.booking.providerPlaceholder' | transloco" [attr.aria-invalid]="showError(e.form.controls.provider)" />
+            <input formControlName="provider" name="provider" required [attr.cdk-focus-initial]="e.focus ? '' : null" autocomplete="off" [placeholder]="'shared.booking.providerPlaceholder' | transloco" [attr.aria-invalid]="showError(e.form.controls.provider)" />
             @if (showError(e.form.controls.provider)) {
               <span class="field-error">{{ 'shared.itemForm.booking.providerRequired' | transloco }}</span>
             }
@@ -235,7 +236,7 @@ export function confirmRemoveBooking(dialogs: DialogService, provider: string): 
                 <span>{{ 'shared.booking.amount' | transloco }} <span class="req" aria-hidden="true">*</span></span>
                 <input type="number" min="0.01" step="0.01" formControlName="amount" [name]="'paymentAmount-' + i" required autocomplete="off" inputmode="decimal" />
               </label>
-              <label class="field">{{ 'shared.booking.dueDate' | transloco }}<input type="date" formControlName="dueDate" [name]="'dueDate-' + i" autocomplete="off" /></label>
+              <label class="field">{{ 'shared.booking.dueDate' | transloco }}<app-date-field formControlName="dueDate" [name]="'dueDate-' + i" /></label>
               <label class="paid-check"><input type="checkbox" formControlName="paid" [name]="'paid-' + i" /> {{ 'shared.itemForm.booking.paid' | transloco }}</label>
               <button type="button" class="icon-button plain" (click)="e.removePayment(i)" [attr.aria-label]="'shared.booking.deletePayment' | transloco"><app-icon name="trash" /></button>
             </fieldset>
@@ -262,16 +263,16 @@ export class BookingSectionComponent {
 
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    // Opened from "Booking and payments": bring the section into view, on its provider.
+    // Opened from "Booking and payments": bring the section into view. The dialog
+    // itself puts the focus on the provider (cdk-focus-initial), so nothing takes it away.
     afterNextRender(() => {
-      if (!this.editor().focus) return;
-      host.scrollIntoView({ block: 'start' });
-      host.querySelector<HTMLInputElement>('input[name="provider"]')?.focus({ preventScroll: true });
+      if (this.editor().focus) host.scrollIntoView({ block: 'start' });
     });
   }
 
+  /** An error shows once the field was edited and left, or on saving; never for a field only focused. */
   protected showError(control: AbstractControl): boolean {
-    return control.invalid && (control.touched || this.submitted());
+    return control.invalid && ((control.touched && control.dirty) || this.submitted());
   }
 
   protected showPaymentError(): boolean {
