@@ -106,7 +106,8 @@ function rentalOrder(group: AbstractControl): ValidationErrors | null {
             </select>
           </label>
         }
-        <div class="form-row wide-first">
+        <!-- The car and its company share the row evenly: a company name is as long as a car's. -->
+        <div class="form-row">
           <label class="field">
             <span>{{ 'shared.rentalForm.name' | transloco }} <span class="req" aria-hidden="true">*</span></span>
             <input formControlName="name" name="name" required autocomplete="off" [placeholder]="'shared.rentalForm.namePlaceholder' | transloco" />

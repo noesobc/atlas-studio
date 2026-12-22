@@ -84,6 +84,18 @@ export class CalendarPage {
   protected readonly statusLabels = LINE_STATUS_LABELS;
   protected readonly icon = itemIcon;
   protected readonly timeLabel = itemTimeLabel;
+
+  /**
+   * The line under a plan in the phone agenda, whose start is already in the
+   * time column: when it ends ("Until 14:00") and where. A check-in or a
+   * pick-up is a moment: only its place.
+   */
+  protected agendaDetail(item: ItineraryItem, marker: boolean): string {
+    const place = item.location?.name ?? '';
+    if (marker || !item.startTime || !item.endTime) return place;
+    const end = endsOnLaterDay(item) ? itemTimeLabel(item).split(' → ')[1] : t('calendar.until', { time: formatTime(item.endTime) });
+    return [endsOnLaterDay(item) ? '→ ' + end : end, place].filter(Boolean).join(' · ');
+  }
   /** "… ends on Sun 11 at 01:05 …" when the first plan ends another day. */
   protected readonly conflictMessage = conflictMessage;
   /** Labels: `calendar.views.<value>`. */

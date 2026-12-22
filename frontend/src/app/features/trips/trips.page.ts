@@ -29,7 +29,7 @@ type Filter = 'all' | TripStatus;
     .filters button.active { background: var(--navy); color: white; }
     .filters button span { opacity: .6; margin-left: 4px; }
     .search { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; background: white; border: 1px solid var(--line); border-radius: 10px; min-width: 240px; }
-    .search:focus-within { border-color: var(--teal); }
+    .search:focus-within { border-color: var(--teal); outline: 2px solid var(--teal); outline-offset: 1px; }
     .search .icon { width: 16px; color: var(--muted); }
     .search input { border: 0; outline: 0; flex: 1; font-size: 13px; background: transparent; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 15px; }

@@ -178,7 +178,7 @@ const cents = (n: number) => Math.round(n * 100) / 100;
             } @else {
               <small>
                 {{ 'shared.itemForm.legs.arrivesIn' | transloco: { name: destinationName(destinationId()) } }}
-                <button type="button" class="link-button" (click)="editingDestination.set(true)">{{ 'shared.itemForm.legs.change' | transloco }}</button>
+                <button type="button" class="link-button change-destination" (click)="editingDestination.set(true)">{{ 'shared.itemForm.legs.change' | transloco }}</button>
               </small>
             }
           </div>

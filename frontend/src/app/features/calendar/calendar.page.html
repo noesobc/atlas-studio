@@ -63,7 +63,7 @@
                         @case ('departure') { {{ 'calendar.segment.departure' | transloco: { time: (row.item.startTime | time), date: (row.item.endDate | day: 'short') } }} }
                         @case ('arrival') { {{ 'calendar.segment.arrival' | transloco: { time: (row.item.endTime | time), date: (row.item.date | day: 'short') } }} }
                         @case ('through') { {{ 'calendar.segment.through' | transloco }} }
-                        @default { {{ row.stay || row.rental ? (row.item.location?.name ?? '') : timeLabel(row.item) + (row.item.location ? ' · ' + row.item.location.name : '') }} }
+                        @default { {{ agendaDetail(row.item, !!(row.stay || row.rental)) }} }
                       }
                     </span>
                     @if (!row.stay && !row.rental && routeLabel(row.item); as stops) {

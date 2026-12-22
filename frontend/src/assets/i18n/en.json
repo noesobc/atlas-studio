@@ -170,7 +170,6 @@
     },
     "actions": {
       "cancel": "Cancel",
-      "save": "Save",
       "done": "Done",
       "undo": "Undo",
       "edit": "Edit",
@@ -448,7 +447,6 @@
       "copyName": "{{name}} (copy)"
     },
     "booking": {
-      "due": "Due {{date}}",
       "deletePayment": "Delete payment",
       "addPayment": "Add payment",
       "concept": "Description",
@@ -536,7 +534,6 @@
       "choose": "Choose language"
     },
     "arrivalCheck": {
-      "tooLong": "With the arrival day you chose ({{chosen}}), this journey would take {{duration}}, more than 72 hours. Check the day and the times.",
       "use": "Use {{date}}"
     },
     "states": {
@@ -914,7 +911,8 @@
       "rentalPickupAt": "Pick-up: {{place}}",
       "rentalDropoffAt": "Drop-off: {{place}}",
       "rentalSamePlace": "dropped off at the same place",
-      "carriedRental": "Car rented in {{place}}"
+      "carriedRental": "Car rented in {{place}}",
+      "approxTimes": "approx. times"
     },
     "details": {
       "detail": "Detail"
@@ -1070,7 +1068,8 @@
     "agenda": {
       "empty": "Nothing planned this day",
       "emptyMessage": "Add a plan with the + button."
-    }
+    },
+    "until": "Until {{time}}"
   },
   "budget": {
     "title": "Budget",

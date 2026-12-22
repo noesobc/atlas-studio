@@ -257,3 +257,10 @@
     }
   }
 }
+
+// Phones: each exchange rate is a 44 px tall field.
+@media (max-width: 767.98px) {
+  .rates-grid input {
+    height: 44px;
+  }
+}

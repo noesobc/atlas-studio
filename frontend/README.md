@@ -194,7 +194,7 @@ Checked at 390×844, 360×740 and 768 px with Android Chrome emulation (touch, m
   - **Hidden on phones:** links that the bottom bar already gives, like "View budget" on Scenarios.
 - **Bottom bar (five entries):** Home · Map · Calendar · Budget · the user's avatar, which opens Settings directly (signing out is there). My trips, Trip Studio and Scenarios are not in it: Home leads to them. It sits above the safe area, and `.main` is padded by its height (`--bottom-bar`), so it never covers the end of a page.
 - **Home:**
-  - while the current trip is under way, a "Today" card on top (`features/dashboard/today-card.component.ts`): today's plans with their times, the ones already started greyed, and the next plan (later today, or the first one on a later day). Tapping it opens the calendar's agenda on today;
+  - while the current trip is under way, a "Today" card on top (`features/dashboard/today-card.component.ts`): today's plans with their times, the ones already started greyed, and the next plan: marked "Next" in the list when it is there, written below only when it is not (later than the rows shown, or on a later day). Tapping it opens the calendar's agenda on today;
   - "Open trip" on the featured trip, and tapping a trip card, open its Trip Studio and make it the current trip;
   - under the featured trip, buttons to its Scenarios and its calendar; each trip card has a ⋯ menu with Trip Studio, Scenarios and Calendar;
   - "See all" opens My trips.
@@ -218,7 +218,7 @@ Planning only: the map and the budget have their own pages in the bottom bar. Th
 ### Calendar on phones
 
 - **Views:** Agenda (the default) and Month. Day, 3 days, Week and the map are desktop only; crossing the width switches the view.
-- **Agenda:** the day strip, then the chosen day's plans as a list with their times. A journey over several days shows on each of them ("leaves", "on the way", "arrives"). Schedule conflicts are marked in the list, with the notice and its "Adjust times" button above it. Tapping a plan opens it for editing; the floating button adds a plan to the chosen day. Titles wrap instead of being cut.
+- **Agenda:** the day strip, then the chosen day's plans as a list, the start in the time column and below it only the end ("Until 14:00") and the place; a check-in or a pick-up shows only its place. A journey over several days shows on each of them ("leaves", "on the way", "arrives"). Schedule conflicts are marked in the list, with the notice and its "Adjust times" button above it. Tapping a plan opens it for editing; the floating button adds a plan to the chosen day. Titles wrap instead of being cut.
 - **Month:** the seven days across, one row per week of the month, dots for each day's plans. Tapping a day opens its agenda.
 - **Swipes** (`shared/swipe.directive.ts`): a sideways swipe over the agenda shows the next day (to the left) or the previous one (to the right), within the trip's days; over the month, the next or previous month. The new day or month slides in from that side, and the day strip scrolls to keep the chosen day in view. Only clearly sideways moves count (at least 56 px, 1.6 times more sideways than up or down, under 0.8 s). The listeners are passive, so vertical scrolling is untouched, and touches that start on the day strip are left to it.
 - **No dragging.** The phone styles are in `calendar-mobile.scss`.

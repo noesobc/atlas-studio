@@ -170,7 +170,6 @@
     },
     "actions": {
       "cancel": "Anulează",
-      "save": "Salvează",
       "done": "Gata",
       "undo": "Anulează acțiunea",
       "edit": "Editează",
@@ -448,7 +447,6 @@
       "copyName": "{{name}} (copie)"
     },
     "booking": {
-      "due": "Scadent pe {{date}}",
       "deletePayment": "Șterge plata",
       "addPayment": "Adaugă o plată",
       "concept": "Descriere",
@@ -536,7 +534,6 @@
       "choose": "Alege limba"
     },
     "arrivalCheck": {
-      "tooLong": "Cu ziua de sosire aleasă ({{chosen}}), călătoria ar dura {{duration}}, peste 72 de ore. Verifică ziua și orele.",
       "use": "Folosește {{date}}"
     },
     "states": {
@@ -914,7 +911,8 @@
       "rentalPickupAt": "Preluare: {{place}}",
       "rentalDropoffAt": "Predare: {{place}}",
       "rentalSamePlace": "predată în același loc",
-      "carriedRental": "Mașină închiriată din {{place}}"
+      "carriedRental": "Mașină închiriată din {{place}}",
+      "approxTimes": "ore aprox."
     },
     "details": {
       "detail": "Detaliu"
@@ -1070,7 +1068,8 @@
     "agenda": {
       "empty": "Nimic planificat în această zi",
       "emptyMessage": "Adaugă un plan cu butonul +."
-    }
+    },
+    "until": "Până la {{time}}"
   },
   "budget": {
     "title": "Buget",

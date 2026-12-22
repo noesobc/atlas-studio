@@ -9,7 +9,6 @@ import { dialogFormId, ModalComponent } from '../../shared/dialog/modal.componen
 import { IconComponent } from '../../shared/icon.component';
 import { AtlasStore } from '../../state/atlas.store';
 import { PluralPipe } from '../../shared/pipes';
-import { formContext } from './form-context';
 
 export interface ScenarioFormData {
   /** Rename mode when present. */

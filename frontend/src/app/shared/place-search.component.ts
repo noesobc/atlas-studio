@@ -23,6 +23,8 @@ let nextListId = 0;
     .clear { position: absolute; right: 5px; top: 5px; width: 32px; height: 32px; border-radius: 7px; display: grid; place-items: center; color: var(--muted); }
     .clear:hover { background: var(--ivory); color: var(--ink); }
     .clear .icon { position: static; width: 13px; height: 13px; }
+    /* Phones: a 44 px touch target, centred on the field. */
+    @media (max-width: 767.98px) { .clear { width: 44px; height: 44px; top: 50%; right: 0; transform: translateY(-50%); } .place-input.clearable input { padding-right: 46px !important; } }
     .suggestions { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); background: white; border: 1px solid var(--line);
       border-radius: 10px; padding: 4px; box-shadow: 0 14px 30px #17324d24; max-height: 240px; overflow: auto; }
     .suggestions button { width: 100%; text-align: left; padding: 8px 10px; border-radius: 7px; display: block; }

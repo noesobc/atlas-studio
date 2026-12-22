@@ -252,7 +252,7 @@ describe('Route & logistics and the daily agenda', () => {
   it('shows the usual check-in and check-out times, as approximate, when a stay has none set', async () => {
     const { fixture, el } = await render('route');
     const row = () => [...el.querySelectorAll('.route-stop .logistics-row')].find((r) => r.textContent!.includes('Apartment in the center'))!;
-    expect(text(row())).toContain('Check-in 15:00 (hora aprox.) · Check-out 11:00 (hora aprox.)');
+    expect(text(row())).toContain('Check-in 15:00 · Check-out 11:00 (horas aprox.)');
     const stay = store.activeScenario()!.stays[0];
     store.saveStay({ ...stay, checkOutTime: '10:30' });
     fixture.detectChanges();

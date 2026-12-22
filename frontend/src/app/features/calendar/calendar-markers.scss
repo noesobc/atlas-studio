@@ -30,9 +30,8 @@
     left: 4px;
     top: 1px;
     max-width: calc(100% - 8px);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    // Whole, on as many lines as a narrow column needs: it sits under the plans, so it hides nothing.
+    white-space: normal;
     padding: 1px 6px 1px 20px;
     border-radius: 0 6px 6px 6px;
     background: #edf1fa;

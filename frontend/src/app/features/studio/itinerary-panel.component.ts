@@ -174,12 +174,15 @@ export class ItineraryPanelComponent {
 
   /**
    * "Check-in 15:00 · Check-out 11:00", with the usual time where none is set,
-   * marked as approximate as in the agenda ("11:00 approx. time").
+   * marked as approximate as in the agenda ("11:00 approx. time"); when both
+   * are, once at the end ("Check-in 15:00 · Check-out 11:00 (approx. times)").
    */
   protected stayTimes(stay: Stay): string {
+    const both = !stay.checkInTime && !stay.checkOutTime;
     const part = (label: string, time: string | undefined, usual: string) =>
-      `${t(label)} ${formatTime(time ?? usual)}${time ? '' : ` (${t('studio.agenda.approxTime')})`}`;
-    return `${part('shared.checkIn', stay.checkInTime, DEFAULT_CHECK_IN)} · ${part('shared.checkOut', stay.checkOutTime, DEFAULT_CHECK_OUT)}`;
+      `${t(label)} ${formatTime(time ?? usual)}${time || both ? '' : ` (${t('studio.agenda.approxTime')})`}`;
+    const line = `${part('shared.checkIn', stay.checkInTime, DEFAULT_CHECK_IN)} · ${part('shared.checkOut', stay.checkOutTime, DEFAULT_CHECK_OUT)}`;
+    return both ? `${line} (${t('studio.route.approxTimes')})` : line;
   }
 
   /**

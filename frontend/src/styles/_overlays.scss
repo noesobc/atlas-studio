@@ -285,9 +285,10 @@ html.dialog-open.cdk-global-scrollblock {
     right: 10px;
     top: 10px;
   }
-  // The title wraps before the close button instead of running under it.
+  // The label and the title wrap before the 44 px close button instead of touching it.
+  .modal-head > .eyebrow,
   .modal-head h2 {
-    padding-right: 34px;
+    padding-right: 44px;
   }
   .toast-stack {
     left: 12px;

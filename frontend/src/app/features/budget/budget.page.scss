@@ -409,6 +409,13 @@
     align-items: center;
     gap: 6px;
 
+    // The field has no outline of its own: its box shows the focus.
+    &:focus-within {
+      border-color: var(--teal);
+      outline: 2px solid var(--teal);
+      outline-offset: 1px;
+    }
+
     .icon {
       width: 13px;
       color: var(--muted);
