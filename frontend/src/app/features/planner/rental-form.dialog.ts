@@ -30,6 +30,7 @@ import { TimePipe } from '../../shared/pipes';
 import { DialogService } from '../../shared/dialog/dialog.service';
 import { BookingEditor, BookingSectionComponent, confirmRemoveBooking } from './booking-section';
 import { formContext } from './form-context';
+import { destinationForDate, destinationLabels } from '../../shared/destination-visits';
 
 export interface RentalFormData {
   rental?: Rental;
@@ -46,12 +47,12 @@ export interface RentalFormData {
 const plainPlace = (p: Place | undefined): Place | undefined => (p ? { name: p.name, lat: p.lat, lng: p.lng } : undefined);
 
 /** The rental a car journey describes: its days and times, where it starts, and its price (as entered) for the whole rental. */
-export function rentalFromItem(item: ItineraryItem, fallbackDestination: ID, fallbackDate: ISODate): Omit<Rental, 'id'> {
+export function rentalFromItem(item: ItineraryItem, destination: ID, fallbackDate: ISODate): Omit<Rental, 'id'> {
   const pickupDate = item.date ?? fallbackDate;
   const dropoffDate = item.endDate && item.endDate > pickupDate ? item.endDate : pickupDate;
   const entered = enteredPrice(item.cost, item.costOriginal);
   return {
-    destinationId: item.destinationId ?? fallbackDestination,
+    destinationId: destination,
     name: item.title,
     pickup: plainPlace(item.origin ?? item.location),
     pickupDate,
@@ -100,7 +101,7 @@ function rentalOrder(group: AbstractControl): ValidationErrors | null {
             <span>{{ 'shared.rentalForm.destination' | transloco }} <span class="req" aria-hidden="true">*</span></span>
             <select formControlName="destinationId" name="destinationId" required>
               @for (d of scenario()?.destinations ?? []; track d.id) {
-                <option [value]="d.id">{{ d.name }}</option>
+                <option [value]="d.id">{{ destinationLabels().get(d.id) ?? d.name }}</option>
               }
             </select>
           </label>
@@ -210,6 +211,8 @@ export class RentalFormDialog implements DirtyAware {
   protected readonly formId = dialogFormId('rental');
 
   protected readonly store = inject(AtlasStore);
+  /** Each destination as lists show it: a city visited twice with its dates. */
+  protected readonly destinationLabels = computed(() => { const sc = this.store.activeScenario(); return sc ? destinationLabels(sc, this.store.days()) : new Map<string, string>(); });
   protected readonly ref = inject(DialogRef);
   protected readonly data = inject<RentalFormData>(DIALOG_DATA);
   private readonly fb = inject(FormBuilder);
@@ -226,7 +229,7 @@ export class RentalFormDialog implements DirtyAware {
   private readonly source: Partial<Rental> | undefined =
     this.data.rental ??
     (this.data.fromItem
-      ? rentalFromItem(this.data.fromItem, this.store.days().find((d) => d.date === this.data.fromItem!.date)?.destinationId ?? this.scenario()?.destinations[0]?.id ?? '', this.trip.startDate)
+      ? rentalFromItem(this.data.fromItem, destinationForDate(this.scenario()!, this.store.days(), this.data.fromItem.destinationId, this.data.fromItem.date), this.trip.startDate)
       : undefined);
   protected readonly itemBooked = !!this.data.fromItem && !!this.store.reservationFor(this.data.fromItem.id);
 

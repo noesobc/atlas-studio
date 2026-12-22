@@ -4,7 +4,7 @@ import { StayOverlapNoticeComponent } from '../../shared/stay-overlap-notice.com
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { NgTemplateOutlet } from '@angular/common';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, signal } from '@angular/core';
-import { CATEGORY_LABELS, ITEM_TYPE_LABELS, arrivalDayIssue, formatMinutes, budgetLines, compactRange, Destination, formatDate, ID, ItemType, ItineraryItem, itemTimeLabel, itemZoneLabel, Layover, layoverSummary, leaveStopLabel, stopKind, LINE_STATUS_LABELS, LineStatus, Place, plural, Rental, rentalQuantityLabel, rentalTotal, dropoffPlace, DEFAULT_PICKUP, DEFAULT_DROPOFF, shortDayLabel, Stay, stayTotal, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, formatTime, totalNights } from '@atlas/domain';
+import { CATEGORY_LABELS, ITEM_TYPE_LABELS, arrivalDayIssue, formatMinutes, budgetLines, compactRange, Destination, formatDate, ID, ItemType, ItineraryItem, itemTimeLabel, itemZoneLabel, Layover, layoverSummary, leaveStopLabel, stopKind, LINE_STATUS_LABELS, LineStatus, Place, plural, Rental, rentalQuantityLabel, rentalTotal, dropoffPlace, DEFAULT_PICKUP, DEFAULT_DROPOFF, shortDayLabel, Stay, stayRooms, stayTotal, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, formatTime, totalNights } from '@atlas/domain';
 import { ClickOutsideDirective } from '../../shared/click-outside.directive';
 import { MenuDirective } from '../../shared/menu.directive';
 import { IconComponent } from '../../shared/icon.component';
@@ -19,6 +19,7 @@ import { RouteStop } from './route-logistics';
 import { Viewport } from '../../core/viewport';
 import { DayStripComponent } from '../../shared/day-strip.component';
 import { IconName } from '../../shared/icon.component';
+import { visitForDate, visitRanges } from '../../shared/destination-visits';
 
 /** Distance in km between two points (haversine). */
 function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
@@ -37,8 +38,10 @@ function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: numb
   templateUrl: './itinerary-panel.component.html',
 })
 export class ItineraryPanelComponent {
-  /** A stay's price: per night × nights × rooms, or the total × rooms. */
+  /** A stay's price: per night × nights × rooms, or the total. */
   protected readonly stayTotal = stayTotal;
+  /** Rooms the price counts (1 for a total). */
+  protected readonly stayRooms = stayRooms;
   /** A rental's price: per day × days, or the total. */
   protected readonly rentalTotal = rentalTotal;
   protected readonly store = inject(AtlasStore);
@@ -116,8 +119,11 @@ export class ItineraryPanelComponent {
    */
   protected addDuringLayover(entry: Extract<AgendaEntry, { kind: 'layover' }>): void {
     const { place, startDate, start } = entry.layover;
-    const destination = this.scenario()?.destinations.find((d) => distanceKm(d, place) < 50);
-    void this.planner.editItem({ date: startDate, startTime: start, destinationId: destination?.id, location: place, types: this.agendaTypes }).then((id) => {
+    const scenario = this.scenario();
+    const near = scenario?.destinations.find((d) => distanceKm(d, place) < 50);
+    // A city visited twice: the visit of that day.
+    const destinationId = scenario ? visitForDate(scenario, visitRanges(scenario, this.store.days()), near?.id, startDate) : undefined;
+    void this.planner.editItem({ date: startDate, startTime: start, destinationId, location: place, types: this.agendaTypes }).then((id) => {
       if (id) this.state.select({ kind: 'item', id });
     });
   }

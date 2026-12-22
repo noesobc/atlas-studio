@@ -195,6 +195,25 @@ describe('Route & logistics and the daily agenda', () => {
     await TestBed.inject(TripSync).whenIdle();
   });
 
+  it('adds another visit of a stop: the same city at the end of the route, without stays or plans', async () => {
+    const before = store.activeScenario()!;
+    const chisinau = before.destinations[0];
+    const { fixture, el } = await render('route');
+    el.querySelector<HTMLButtonElement>('.route-stop [aria-haspopup=menu]')!.click();
+    fixture.detectChanges();
+    const add = [...document.querySelectorAll<HTMLButtonElement>('.menu button')].find((b) => text(b) === 'Añadir otra visita')!;
+    add.click();
+    fixture.detectChanges();
+    const after = store.activeScenario()!;
+    const visit = after.destinations.at(-1)!;
+    expect(after.destinations).toHaveLength(before.destinations.length + 1);
+    expect(visit).toMatchObject({ name: chisinau.name, lat: chisinau.lat, lng: chisinau.lng, timeZone: chisinau.timeZone });
+    expect(visit.id).not.toBe(chisinau.id);
+    expect(after.stays.some((x) => x.destinationId === visit.id) || after.items.some((i) => i.destinationId === visit.id)).toBe(false);
+    fixture.destroy();
+    await TestBed.inject(TripSync).whenIdle();
+  });
+
   it('shows the usual check-in and check-out times, as approximate, when a stay has none set', async () => {
     const { fixture, el } = await render('route');
     const row = () => [...el.querySelectorAll('.route-stop .logistics-row')].find((r) => r.textContent!.includes('Apartment in the center'))!;

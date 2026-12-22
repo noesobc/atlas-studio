@@ -132,13 +132,13 @@ export interface Stay {
   /** Departure time from the accommodation; unset means "usual" (see DEFAULT_CHECK_OUT). */
   checkOutTime?: TimeOfDay;
   /**
-   * Price in the trip's currency, per room: per night, or for the whole stay
-   * (`priceMode`). See stayTotal.
+   * Price in the trip's currency: per night and room, or the total for the
+   * whole stay (`priceMode`). See stayTotal.
    */
   nightlyRate: Money;
   /** How the price is given: per night (the default) or for the whole stay. */
   priceMode?: StayPriceMode;
-  /** Rooms booked at that price (1 by default). */
+  /** Rooms booked at a price per night (1 by default; always 1 for a total). */
   rooms?: number;
   /** The price per night as entered, when it was in another currency. */
   nightlyRateOriginal?: OriginalPrice;
@@ -339,6 +339,22 @@ export const TRANSPORT_MODES: readonly TransportMode[] = ['flight', 'train', 'bu
  */
 export function withCurrentMode<T extends { transportMode?: string }>(item: T): T {
   return item.transportMode === 'transfer' ? { ...item, transportMode: 'car' } : item;
+}
+/**
+ * A stay saved "for the whole stay" with several rooms when that price was per
+ * room: the total keeps its value as price × rooms, with one room. Applied where
+ * old local data is read; the database was migrated (`*_stay_total_whole_stay`).
+ */
+export function withStayTotal<T extends { priceMode?: string; rooms?: number; nightlyRate: { amount: number; currency: string }; nightlyRateOriginal?: { amount: number; currency: string; rate: number } }>(stay: T): T {
+  const rooms = Math.floor(stay.rooms ?? 1);
+  if (stay.priceMode !== 'total' || rooms <= 1) return stay;
+  const times = (m: { amount: number }) => Math.round(m.amount * rooms * 100) / 100;
+  return {
+    ...stay,
+    rooms: 1,
+    nightlyRate: { ...stay.nightlyRate, amount: times(stay.nightlyRate) },
+    nightlyRateOriginal: stay.nightlyRateOriginal && { ...stay.nightlyRateOriginal, amount: times(stay.nightlyRateOriginal) },
+  };
 }
 export const TRIP_STATUSES: readonly TripStatus[] = ['planning', 'confirmed', 'finished'];
 export const ALTERNATIVE_KINDS: readonly AlternativeKind[] = ['transport', 'stay', 'activity', 'rental'];

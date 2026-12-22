@@ -271,7 +271,8 @@ describe('converting a car journey into a rental', () => {
       quantity: 3,
       notes: 'Full insurance',
     };
-    expect(rentalFromItem(drive, 'lis', '2028-06-01')).toEqual({
+    // The form resolves its destination by date (destinationForDate): here, the journey's own.
+    expect(rentalFromItem(drive, 'opo', '2028-06-01')).toEqual({
       destinationId: 'opo',
       name: 'Car to Orheiul Vechi',
       pickup: { name: 'Lisbon airport', lat: 38.77, lng: -9.13 },

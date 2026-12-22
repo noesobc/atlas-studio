@@ -102,11 +102,16 @@ describe('trips and their resources', () => {
       assert.equal(plain.priceMode, 'night');
       assert.equal(plain.rooms, 1);
 
+      const perRoom = { ...s.scenario.stays[0], priceMode: 'night', rooms: 2 };
+      assert.equal((await t.request('PUT', s.scenarioPath, { token: s.token, body: { ...s.scenario, stays: [perRoom] } })).status, 200);
+      assert.equal((await stays())[0].rooms, 2);
+
+      // A total is the price of the whole stay: it is kept with one room.
       const total = { ...s.scenario.stays[0], priceMode: 'total', rooms: 2 };
       assert.equal((await t.request('PUT', s.scenarioPath, { token: s.token, body: { ...s.scenario, stays: [total] } })).status, 200);
       const [saved] = await stays();
       assert.equal(saved.priceMode, 'total');
-      assert.equal(saved.rooms, 2);
+      assert.equal(saved.rooms, 1);
 
       for (const bad of [{ priceMode: 'week' }, { rooms: 0 }, { rooms: 1.5 }, { rooms: 1000 }]) {
         const res = await t.request('PUT', s.scenarioPath, { token: s.token, body: { ...s.scenario, stays: [{ ...s.scenario.stays[0], ...bad }] } });

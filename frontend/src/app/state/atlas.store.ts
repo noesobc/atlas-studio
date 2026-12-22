@@ -523,6 +523,19 @@ export class AtlasStore {
     return destination;
   }
 
+  /**
+   * "Add another visit": the same city again, as a destination of its own at the
+   * end of the route (to be dragged into place), with no stays or plans.
+   */
+  addVisit(destinationId: ID): Destination | undefined {
+    const source = this.activeScenario()?.destinations.find((d) => d.id === destinationId);
+    if (!source) return undefined;
+    const { name, lat, lng, country, timeZone } = source;
+    const visit = this.addDestination({ name, lat, lng, country, timeZone });
+    this.toast.show(t('shared.store.visitAdded', { name }), 'success', 6000);
+    return visit;
+  }
+
   updateDestination(id: ID, patch: Partial<Omit<Destination, 'id'>>): void {
     // Moving a destination re-derives its zone.
     this.mutateScenario((s) => ({

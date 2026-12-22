@@ -203,7 +203,8 @@ export function stayColumns(dto: StayDto, position: number) {
     nightlyRateOriginalCurrency: dto.nightlyRateOriginal?.currency ?? null,
     nightlyRateExchangeRate: dto.nightlyRateOriginal?.rate ?? null,
     priceMode: dto.priceMode ?? 'night',
-    rooms: dto.rooms ?? 1,
+    // A total is the price of the whole stay: it counts one room.
+    rooms: dto.priceMode === 'total' ? 1 : (dto.rooms ?? 1),
     address: dto.address ?? null,
     locationLat: dto.location?.lat ?? null,
     locationLng: dto.location?.lng ?? null,

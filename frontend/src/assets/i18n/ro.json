@@ -407,10 +407,11 @@
         "night": "Pe noapte",
         "total": "Tot sejurul"
       },
-      "pricePerNight": "Preț pe noapte și cameră",
-      "priceTotal": "Preț total pe cameră",
+      "pricePerNight": "Preț pe noapte",
+      "priceTotal": "Preț total",
       "rooms": "Camere",
-      "bookingAmountHint": "Preț × nopți × camere. Schimbă-l dacă suma confirmată e alta."
+      "bookingAmountHint": "Preț × nopți × camere. Schimbă-l dacă suma confirmată e alta.",
+      "bookingAmountHintTotal": "Prețul total. Schimbă-l dacă suma confirmată e alta."
     },
     "stayOverlap": {
       "title": "Cazări care se suprapun",
@@ -524,7 +525,8 @@
       "resolvedNoRoom": "Orele au fost ajustate, cu excepția {{plans}}: pe {{date}} nu mai există niciun interval liber.",
       "noRoom": "Pe {{date}} nu există niciun interval liber: niciun plan nu a fost mutat.",
       "convertedToStay": "„{{name}}” este acum o cazare",
-      "convertedToRental": "„{{name}}” este acum o închiriere auto"
+      "convertedToRental": "„{{name}}” este acum o închiriere auto",
+      "visitAdded": "O altă vizită în {{name}} la sfârșitul traseului: trage-o la locul ei și mută acolo cazările."
     },
     "resize": {
       "valueText": "{{px}} pixeli lățime"
@@ -894,6 +896,7 @@
       "noDates": "Încă fără date",
       "optionsFor": "Opțiuni pentru {{name}}",
       "editDestination": "Editează destinația",
+      "addVisit": "Adaugă altă vizită",
       "removeFromRoute": "Elimină din traseu",
       "empty": "Traseu gol",
       "emptyMessage": "Adaugă prima destinație ca să începi să schițezi călătoria.",

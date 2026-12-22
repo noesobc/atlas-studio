@@ -407,10 +407,11 @@
         "night": "Por noche",
         "total": "Estancia completa"
       },
-      "pricePerNight": "Precio por noche y habitación",
-      "priceTotal": "Precio total por habitación",
+      "pricePerNight": "Precio por noche",
+      "priceTotal": "Precio total",
       "rooms": "Habitaciones",
-      "bookingAmountHint": "Precio × noches × habitaciones. Cámbialo si el importe confirmado es otro."
+      "bookingAmountHint": "Precio × noches × habitaciones. Cámbialo si el importe confirmado es otro.",
+      "bookingAmountHintTotal": "El precio total. Cámbialo si el importe confirmado es otro."
     },
     "stayOverlap": {
       "title": "Alojamientos que coinciden",
@@ -524,7 +525,8 @@
       "resolvedNoRoom": "Horarios ajustados, salvo {{plans}}: el {{date}} no queda ningún hueco libre.",
       "noRoom": "El {{date}} no hay ningún hueco libre: no se ha movido ningún plan.",
       "convertedToStay": "«{{name}}» ahora es un alojamiento",
-      "convertedToRental": "«{{name}}» ahora es un alquiler de coche"
+      "convertedToRental": "«{{name}}» ahora es un alquiler de coche",
+      "visitAdded": "Otra visita a {{name}} al final de la ruta: arrástrala a su sitio y lleva allí sus alojamientos."
     },
     "resize": {
       "valueText": "{{px}} píxeles de ancho"
@@ -894,6 +896,7 @@
       "noDates": "Sin fechas todavía",
       "optionsFor": "Opciones de {{name}}",
       "editDestination": "Editar destino",
+      "addVisit": "Añadir otra visita",
       "removeFromRoute": "Quitar de la ruta",
       "empty": "Ruta vacía",
       "emptyMessage": "Añade el primer destino para empezar a trazar el viaje.",

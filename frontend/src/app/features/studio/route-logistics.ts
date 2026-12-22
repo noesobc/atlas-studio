@@ -1,4 +1,5 @@
-import { addDays, Day, Destination, distanceKm, dropoffPlace, ID, ISODate, ItineraryItem, Rental, Scenario, Stay, stayNights } from '@atlas/domain';
+import { addDays, Day, Destination, distanceKm, dropoffPlace, ID, ISODate, ItineraryItem, Rental, Scenario, Stay, stayNights, timeToMinutes } from '@atlas/domain';
+import { visitForDate, visitRanges } from '../../shared/destination-visits';
 
 /** Nights covered by some stay, each counted once: two stays sharing a night (a warning) do not double it. */
 function nightsCovered(stays: Stay[]): number {
@@ -48,6 +49,20 @@ function rentalReaches(rental: Rental, stop: RouteStop): boolean {
 
 const byTime = (a: ItineraryItem, b: ItineraryItem) => `${a.date}${a.startTime ?? '99'}`.localeCompare(`${b.date}${b.startTime ?? '99'}`);
 
+/** How far apart one journey's arrival and the next one's departure can be to make a connection (an airport and its bus stop). */
+const CONNECTION_KM = 30;
+
+/**
+ * Whether `next` continues `prev`: it leaves, the day `prev` arrives and not
+ * before it, from where `prev` arrives (a flight to Charleroi, then the bus
+ * from Charleroi to Ghent).
+ */
+function connects(prev: ItineraryItem, next: ItineraryItem): boolean {
+  if (!prev.location || !next.origin || next.date !== (prev.endDate ?? prev.date)) return false;
+  if (prev.endTime && next.startTime && timeToMinutes(next.startTime) < timeToMinutes(prev.endTime)) return false;
+  return distanceKm(prev.location, next.origin) < CONNECTION_KM;
+}
+
 /**
  * The route as logistics: each destination with its stays, car rentals and the journeys
  * that reach it, the ones during the stay, and the way home. Only dated
@@ -63,10 +78,13 @@ const byTime = (a: ItineraryItem, b: ItineraryItem) => `${a.date}${a.startTime ?
  */
 export function routeLogistics(scenario: Scenario, days: Day[], tripEnd: ISODate): RouteLogistics {
   const dated = scenario.items.filter((i) => !!i.date);
+  // A place visited twice is two destinations: records go to the visit that covers their date.
+  const ranges = visitRanges(scenario, days);
+  const visitOf = (item: ItineraryItem) => visitForDate(scenario, ranges, item.destinationId, item.date);
   const stops: RouteStop[] = scenario.destinations.map((destination, index) => {
     const stays = scenario.stays.filter((s) => s.destinationId === destination.id);
     // Without stays, its plans give the dates; the journey home does not (a flight back from where it started).
-    const plans = dated.filter((i) => i.destinationId === destination.id);
+    const plans = dated.filter((i) => visitOf(i) === destination.id);
     const beforeHome = plans.filter((i) => i.date! < tripEnd);
     const dates = stays.length
       ? stays.flatMap((s) => [s.checkIn, s.checkOut])
@@ -101,9 +119,11 @@ export function routeLogistics(scenario: Scenario, days: Day[], tripEnd: ISODate
     }
   }
 
-  for (const item of dated.filter((i) => i.type === 'transport').sort(byTime)) {
+  const journeys = dated.filter((i) => i.type === 'transport').sort(byTime);
+  for (const item of journeys) {
     const date = item.date!;
-    const stop = item.destinationId ? byId.get(item.destinationId) : undefined;
+    const destinationId = visitOf(item);
+    const stop = destinationId ? byId.get(destinationId) : undefined;
     if (date >= tripEnd) home.push(item);
     else if (stop && (!stop.start || date <= stop.start)) stop.arrival.push(item);
     else if (stop) stop.local.push(item);
@@ -112,6 +132,26 @@ export function routeLogistics(scenario: Scenario, days: Day[], tripEnd: ISODate
       if (dayStop) dayStop.local.push(item);
       else home.push(item);
     }
+  }
+
+  // Connected journeys travel together: a flight and the bus that continues it
+  // go in the leg (or the way home) where the last of them arrives.
+  const lists = [...stops.flatMap((s) => [s.arrival, s.local]), home];
+  const listOf = (item: ItineraryItem) => lists.find((l) => l.includes(item))!;
+  for (let i = 0; i < journeys.length; ) {
+    let j = i;
+    while (j + 1 < journeys.length && connects(journeys[j], journeys[j + 1])) j++;
+    const target = listOf(journeys[j]);
+    if (j > i && (target === home || stops.some((s) => s.arrival === target))) {
+      for (const item of journeys.slice(i, j)) {
+        const from = listOf(item);
+        if (from === target) continue;
+        from.splice(from.indexOf(item), 1);
+        target.push(item);
+      }
+      target.sort(byTime);
+    }
+    i = j + 1;
   }
   return { stops, return: home };
 }

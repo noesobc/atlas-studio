@@ -407,10 +407,11 @@
         "night": "Per night",
         "total": "Whole stay"
       },
-      "pricePerNight": "Price per night and room",
-      "priceTotal": "Total price per room",
+      "pricePerNight": "Price per night",
+      "priceTotal": "Total price",
       "rooms": "Rooms",
-      "bookingAmountHint": "Price × nights × rooms. Change it if the confirmed amount is different."
+      "bookingAmountHint": "Price × nights × rooms. Change it if the confirmed amount is different.",
+      "bookingAmountHintTotal": "The total price. Change it if the confirmed amount is different."
     },
     "stayOverlap": {
       "title": "Stays on the same night",
@@ -524,7 +525,8 @@
       "resolvedNoRoom": "Times adjusted, except {{plans}}: there is no free slot left on {{date}}.",
       "noRoom": "There is no free slot on {{date}}: no plan was moved.",
       "convertedToStay": "“{{name}}” is now a stay",
-      "convertedToRental": "“{{name}}” is now a car rental"
+      "convertedToRental": "“{{name}}” is now a car rental",
+      "visitAdded": "Another visit to {{name}} at the end of the route: drag it into place, then move its stays there."
     },
     "resize": {
       "valueText": "{{px}} pixels wide"
@@ -894,6 +896,7 @@
       "noDates": "No dates yet",
       "optionsFor": "Options for {{name}}",
       "editDestination": "Edit destination",
+      "addVisit": "Add another visit",
       "removeFromRoute": "Remove from route",
       "empty": "Empty route",
       "emptyMessage": "Add the first destination to start sketching the trip.",

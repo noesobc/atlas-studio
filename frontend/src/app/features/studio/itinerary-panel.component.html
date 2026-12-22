@@ -270,6 +270,7 @@
               <div class="menu" appMenu [attr.aria-label]="'studio.route.optionsFor' | transloco: { name: stop.destination.name }" (click)="menuFor.set(null); $event.stopPropagation()">
                 <button (click)="addLocal(stop)"><app-icon name="route" /> {{ 'studio.route.addLocal' | transloco }}</button>
                 <button (click)="planner.editDestination(stop.destination)"><app-icon name="pin" /> {{ 'studio.route.editDestination' | transloco }}</button>
+                <button (click)="store.addVisit(stop.destination.id)"><app-icon name="plus" /> {{ 'studio.route.addVisit' | transloco }}</button>
                 <button class="danger" (click)="planner.deleteDestination(stop.destination)"><app-icon name="trash" /> {{ 'studio.route.removeFromRoute' | transloco }}</button>
               </div>
             }
@@ -281,7 +282,7 @@
                 <div class="tile stay"><app-icon name="hotel" /></div>
                 <div class="row-copy">
                   <strong>{{ s.stay.name }}</strong>
-                  <span>{{ s.stay.checkIn | day: 'short' }} → {{ s.stay.checkOut | day: 'short' }} · {{ s.nights | plural: 'night' }}{{ (s.stay.rooms ?? 1) > 1 ? ' · ' + (s.stay.rooms! | plural: 'room') : '' }}</span>
+                  <span>{{ s.stay.checkIn | day: 'short' }} → {{ s.stay.checkOut | day: 'short' }} · {{ s.nights | plural: 'night' }}{{ stayRooms(s.stay) > 1 ? ' · ' + (stayRooms(s.stay) | plural: 'room') : '' }}</span>
                   <!-- A time not set is the usual one, marked as approximate like in the agenda. -->
                   <span [title]="s.stay.checkInTime && s.stay.checkOutTime ? '' : ('studio.agenda.usualTime' | transloco)">{{ stayTimes(s.stay) }}</span>
                   @if (lineStatus()[s.stay.id] !== 'estimated') {

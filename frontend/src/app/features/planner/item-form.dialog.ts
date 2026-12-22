@@ -40,6 +40,7 @@ import { BookingEditor, BookingSectionComponent, confirmRemoveBooking } from './
 import { JourneyLegsComponent } from './journey-legs.component';
 import { arrivalDestination, initialLegs, journeyFields, legGroup, LegGroup, legsCheck, mergedLeg, MULTI_LEG_MODES } from './journey-legs';
 import { formContext } from './form-context';
+import { destinationLabels } from '../../shared/destination-visits';
 
 export interface ItemFormData {
   item?: ItineraryItem;
@@ -145,7 +146,7 @@ const cents = (n: number) => Math.round(n * 100) / 100;
               <select formControlName="destinationId" name="destinationId">
                 <option value="">{{ 'shared.itemForm.noDestination' | transloco }}</option>
                 @for (d of scenario()?.destinations ?? []; track d.id) {
-                  <option [value]="d.id">{{ d.name }}</option>
+                  <option [value]="d.id">{{ destinationLabels().get(d.id) ?? d.name }}</option>
                 }
               </select>
             </label>
@@ -170,7 +171,7 @@ const cents = (n: number) => Math.round(n * 100) / 100;
                   <option value="auto" [selected]="destinationOverride() === null">{{ 'shared.itemForm.legs.destinationAuto' | transloco: { name: destinationName(autoDestinationId()) } }}</option>
                   <option value="" [selected]="destinationOverride() === ''">{{ 'shared.itemForm.noDestination' | transloco }}</option>
                   @for (d of scenario()?.destinations ?? []; track d.id) {
-                    <option [value]="d.id" [selected]="destinationOverride() === d.id">{{ d.name }}</option>
+                    <option [value]="d.id" [selected]="destinationOverride() === d.id">{{ destinationLabels().get(d.id) ?? d.name }}</option>
                   }
                 </select>
               </label>
@@ -279,6 +280,8 @@ export class ItemFormDialog implements DirtyAware {
   }
 
   protected readonly store = inject(AtlasStore);
+  /** Each destination as lists show it: a city visited twice with its dates. */
+  protected readonly destinationLabels = computed(() => { const sc = this.store.activeScenario(); return sc ? destinationLabels(sc, this.store.days()) : new Map<string, string>(); });
   protected readonly ref = inject<DialogRef<ID>>(DialogRef);
   protected readonly data = inject<ItemFormData>(DIALOG_DATA);
   private readonly fb = inject(FormBuilder);
@@ -373,7 +376,7 @@ export class ItemFormDialog implements DirtyAware {
   protected readonly arrivalZone: Signal<string | undefined> = computed((): string | undefined => this.scenario()?.destinations.find((d) => d.id === this.destinationId())?.timeZone);
 
   protected destinationName(id: string | undefined): string {
-    return this.scenario()?.destinations.find((d) => d.id === id)?.name ?? t('shared.itemForm.noDestination');
+    return (id && this.destinationLabels().get(id)) || t('shared.itemForm.noDestination');
   }
 
   protected setDestination(value: string): void {
