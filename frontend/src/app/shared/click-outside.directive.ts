@@ -1,20 +1,22 @@
-import { Directive, ElementRef, inject, output } from '@angular/core';
+import { Directive, output } from '@angular/core';
 
-/** Emits when the user clicks outside the host element or presses Escape (used to close popover menus). */
+/**
+ * Closes the popover menu it wraps (its trigger and its `appMenu`): Escape
+ * emits here, and the open menu (MenuDirective) calls `close()` on a click,
+ * tap or scroll outside it, or when the browser tab is hidden. The menu does
+ * the detecting because it exists only while open, and listens in the capture
+ * phase, before any row or card can stop the click from reaching the page.
+ */
 @Directive({
   selector: '[appClickOutside]',
   host: {
-    '(document:click)': 'onDocumentClick($event)',
-    '(document:keydown.escape)': 'appClickOutside.emit()',
+    '(document:keydown.escape)': 'close()',
   },
 })
 export class ClickOutsideDirective {
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly appClickOutside = output<void>();
 
-  protected onDocumentClick(event: MouseEvent): void {
-    const target = event.target as Node | null;
-    // Ignore clicks on nodes already removed from the DOM (e.g. the menu item that closed it).
-    if (target && target.isConnected && !this.host.nativeElement.contains(target)) this.appClickOutside.emit();
+  close(): void {
+    this.appClickOutside.emit();
   }
 }

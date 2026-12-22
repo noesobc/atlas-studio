@@ -593,37 +593,6 @@ body.is-resizing {
   }
 }
 
-.view-toggle {
-  height: 41px;
-  border: 1px solid var(--line);
-  background: white;
-  border-radius: var(--radius);
-  padding: 0 12px;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
-  white-space: nowrap;
-
-  .icon {
-    width: 15px;
-    height: 15px;
-  }
-
-  &.active {
-    color: var(--teal-700);
-    border-color: #bddbd5;
-    background: #f3faf8;
-  }
-
-  &:hover:not(.active) {
-    color: var(--ink);
-    border-color: #cbd7d3;
-  }
-}
-
 .sr-only {
   position: absolute;
   width: 1px;
@@ -714,8 +683,7 @@ body.is-resizing {
   .primary-button,
   .secondary-button,
   .danger-button,
-  .ghost-button,
-  .view-toggle {
+  .ghost-button {
     height: 44px;
     min-height: 44px;
   }

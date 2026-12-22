@@ -687,8 +687,6 @@
       "confirmed": "Confirmate",
       "finished": "Încheiate"
     },
-    "searchLabel": "Caută călătorii după nume sau țară",
-    "searchPlaceholder": "Caută după nume sau țară…",
     "listHeading": "Lista călătoriilor",
     "newCard": {
       "title": "Planifică o călătorie nouă",
@@ -775,7 +773,7 @@
     },
     "noResults": {
       "title": "Nicio călătorie nu corespunde",
-      "message": "Încearcă alt status sau alt termen de căutare.",
+      "message": "Încearcă alt status.",
       "clear": "Șterge filtrele"
     },
     "card": {
@@ -843,10 +841,6 @@
     "editTrip": "Editează călătoria",
     "dayNumber": "Ziua {{n}}",
     "panels": {
-      "label": "Panouri vizibile",
-      "left": "Planificare",
-      "toggleLeft": "Afișează sau ascunde planificarea",
-      "right": "Buget",
       "itinerary": "Itinerar",
       "resizeLeft": "Ajustează lățimea planificării"
     },
@@ -943,7 +937,6 @@
   },
   "scenarios": {
     "title": "Compară versiuni ale călătoriei",
-    "viewBudget": "Vezi bugetul",
     "new": "Scenariu nou",
     "newHint": "Gol sau duplicând unul existent",
     "active": "Activ",
@@ -1086,9 +1079,6 @@
   },
   "budget": {
     "title": "Buget",
-    "currencyButtonLabel": "Moneda călătoriei: {{currency}}. Schimbă moneda și cursurile de schimb",
-    "currencyButtonTitle": "Moneda călătoriei și cursurile de schimb",
-    "compareScenarios": "Compară scenariile",
     "addExpense": "Adaugă o cheltuială",
     "scenario": "Scenariu",
     "target": {
@@ -1156,6 +1146,8 @@
       "heading": "În ce monedă vezi bugetul?",
       "subtitle": "Totalurile, ținta și limitele se afișează în această monedă. Fiecare cheltuială își păstrează moneda în care ai înregistrat-o.",
       "label": "Moneda călătoriei",
+      "change": "Schimbă",
+      "changeLabel": "Schimbă moneda și cursurile de schimb",
       "current": "Actuală",
       "convertNotice": "Ținta și limitele vor fi convertite în {{currency}} cu cursurile de schimb de mai jos.",
       "rates": "Cursuri de schimb",

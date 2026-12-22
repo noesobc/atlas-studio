@@ -244,7 +244,20 @@ describe('general expenses on Budget', () => {
     const host = fixture.nativeElement as HTMLElement;
     expect(host.querySelector('h1')!.textContent!.trim()).toBe('Presupuesto');
     expect(host.querySelector('.expenses-section h2')!.firstChild!.textContent!.trim()).toBe('Gastos');
-    expect(host.textContent).not.toContain('del viaje');
+    // The headings only: the currency card does say "Moneda del viaje".
+    for (const h of host.querySelectorAll('h1, h2')) expect(h.textContent).not.toContain('del viaje');
+    fixture.destroy();
+  });
+
+  it('puts "Añadir gasto" beside the expenses filters and the currency card under the payments card (desktop)', async () => {
+    const fixture = await renderBudget();
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('.page-head button')).toBeNull();
+    expect(host.querySelector('.expense-tools .add-expense')!.textContent!.trim()).toBe('Añadir gasto');
+    const currency = host.querySelector('.payments-column > .payments + .currency-card')!;
+    expect(currency.querySelector('.kicker')!.textContent!.trim()).toBe('Moneda del viaje');
+    expect(currency.querySelector('strong')!.textContent!.trim()).toBe('EUR · Euro');
+    expect(currency.querySelector('button')!.textContent!.trim()).toBe('Cambiar');
     fixture.destroy();
   });
 

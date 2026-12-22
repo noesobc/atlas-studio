@@ -18,7 +18,7 @@
   - known limitation: the token lives in `localStorage`; the doc has the plan for httpOnly cookies.
 - `frontend/`: Angular app (`npm start`, `npm test`). Needs the API running for every account except the local demo.
   - One scrollbar per screen.
-  - ⋯ menus (`appMenu`) float in a CDK overlay anchored to their trigger, opening upwards when there is no room below.
+  - ⋯ menus (`appMenu`) float in a CDK overlay anchored to their trigger, opening upwards when there is no room below. Any press outside (capture phase), a scroll or a hidden tab closes them, and that press does not also click what is underneath unless it is another ⋯; Escape closes and returns the focus to the trigger.
   - Dialogs use `app-modal`: a fixed header (with a `modal-tabs` slot), a body that scrolls, and the actions in `modal-actions`. Those are outside the `<form>`, linked with `[attr.form]="formId"`.
   - See frontend/README.md, "Scrolling and dialogs".
   - Phones (below 768px: `max-width: 767.98px`, `Viewport` in `core/viewport.ts`; frontend/README.md "Phones"):
@@ -41,7 +41,8 @@
   - A city can be visited twice: each visit is its own destination ("Add another visit" in the stop's ⋯ adds it right after the original, `AtlasStore.addVisit`); journeys and plans go to the visit that covers their date, lists name visits by their dates (`shared/destination-visits.ts`). Connected journeys (one leaves within 30 km of where the other arrived, the same day, not before it) travel together to the leg where the last one arrives, but only through a place that is not a stop: arriving within 30 km of a stop of the route ends the chain.
   - Route & logistics (desktop): stays are dragged onto another stop (`moveStayTo`, warning when outside that visit's dates) and journeys onto another leg (`pinJourneyToLeg`: `ItineraryItem.pinnedLeg`, migration `*_pinned_leg`, also set by "Arrives in … · Change"); a pinned journey stays in its leg whatever its date or connections. Grip on hover, highlighted drop zones, Escape cancels; phones and keyboard use the forms.
   - Splitters (`ResizeHandleDirective`) sit beside the panel's scrollbar, never over it.
-  - Trip Studio has no budget panel: its "Budget" button opens the budget page.
+  - Trip Studio has no budget panel (the budget page is in the sidebar) and its planning panel is always shown; the trip is edited from My trips.
+  - Desktop headings carry no button for what the sidebar or a card already gives ("Plan a new trip", "New scenario"); Budget has "Add expense" in the expenses heading and the trip's currency as a card under the payments card (phones too). Phones keep the floating buttons.
   - Trip Studio's tabs: Route & logistics (legs "Getting there" / "A → B" / "Way home" with their journeys, stops with stays, car rentals and local journeys; `routeLogistics`), then Daily agenda (activities, food, other; journeys, stays and rentals only as context rows that open the route). Stays, rentals and journeys are added and edited in the route, plans in the agenda; general expenses in neither.
   - Stays: check-in/check-out are markers (never conflicts, never busy when adjusting times); the price is per night and room (× nights × rooms) or the total for the whole stay, never multiplied, with the rooms hidden and saved as 1 (`priceMode`, `rooms`, `stayTotal`; migrations `*_stay_price_mode` and `*_stay_total_whole_stay`, `withStayTotal` for local data). "Adjust times" never squeezes plans to 23:59: what does not fit stays put and the toast says so. Two stays sharing a night are a warning in Route & logistics and Budget (`overlappingStays`), never a conflict.
   - Car rentals: `Rental` in `Scenario.rentals` (table `Rental`, migration `*_rentals`; `rentals.ts` in @atlas/domain, frontend/README.md "Car rentals"):

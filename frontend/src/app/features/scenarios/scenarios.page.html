@@ -5,10 +5,10 @@
       <span class="eyebrow">{{ trip.name }} · {{ trip.scenarios.length | plural: 'scenario' }}</span>
       <h1 class="page-title">{{ 'scenarios.title' | transloco }}</h1>
     </div>
-    <div class="heading-actions">
-      <a class="secondary-button" [routerLink]="['/trips', trip.id, 'budget']"><app-icon name="wallet" /> {{ 'scenarios.viewBudget' | transloco }}</a>
+    <!-- Desktop: the "New scenario" card is enough; phones keep it as the floating button too. -->
+    @if (mobile()) {
       <button class="primary-button collapse-mobile" (click)="planner.newScenario()"><app-icon name="plus" /> {{ 'scenarios.new' | transloco }}</button>
-    </div>
+    }
   </div>
 
   <div class="scenario-cards">

@@ -7,6 +7,7 @@ import { MenuDirective } from '../../shared/menu.directive';
 import { IconComponent } from '../../shared/icon.component';
 import { MoneyPipe, PluralPipe } from '../../shared/pipes';
 import { AtlasStore } from '../../state/atlas.store';
+import { Viewport } from '../../core/viewport';
 import { DialogService } from '../../shared/dialog/dialog.service';
 import { PlannerActions } from '../planner/planner-actions.service';
 import { ExportPdfData, ExportPdfDialog } from './export/export-pdf.dialog';
@@ -40,6 +41,7 @@ export class ScenariosPage {
   protected readonly categories = CATEGORY_ORDER;
   protected readonly categoryLabels = CATEGORY_LABELS;
   protected readonly menuFor = signal<ID | null>(null);
+  protected readonly mobile = inject(Viewport).mobile;
   /** Scenarios hidden from the comparison table. */
   protected readonly hidden = signal<Set<ID>>(new Set());
 

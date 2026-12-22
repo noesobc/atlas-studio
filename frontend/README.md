@@ -96,7 +96,7 @@ Data access goes through **asynchronous repository interfaces** in `data/reposit
 
 - While the trips load, each screen shows a **skeleton** shaped like itself (Home, My trips, Trip Studio, Scenarios, Calendar, Budget; `shared/states/skeleton.component.ts`). Screen readers hear "Loading…" once, and animations stop with reduced motion.
 - If loading fails, the screen shows an **error with Retry** (`shared/states/load-error.component.ts`), which loads the data again.
-- **Empty states**: no trips yet (Home and My trips), no trips matching the filters (with "Clear filters"), nothing with a date in the calendar, an empty route or day in Trip Studio, no pending payments and no expenses in Budget. An unknown trip shows "We couldn't find this trip".
+- **Empty states**: no trips yet (Home and My trips, with the "Plan a new trip" card under it), no trips matching the status (with "Clear filters"), nothing with a date in the calendar, an empty route or day in Trip Studio, no pending payments and no expenses in Budget. An unknown trip shows "We couldn't find this trip".
 - Until the app has started (restoring the session) `index.html` shows a small splash instead of a blank page.
 
 ## Modules
@@ -105,8 +105,8 @@ Data access goes through **asynchronous repository interfaces** in `data/reposit
 | --- | --- |
 | `/` | **Home**: next trip with a route map, countdown, tasks and financial summary; on phones, today's plans while a trip is under way |
 | `/map` | **Map** (phones): the current trip's map, day by day |
-| `/trips` | **My trips**: create (2-step wizard), edit, filter and delete |
-| `/trips/:id/studio` | **Trip Studio**: route and logistics, daily agenda and map; the "Budget" button in its heading opens the budget page. Each flight, stay or activity can have alternative options, compared in a side panel (optional) |
+| `/trips` | **My trips**: create (2-step wizard, from the "Plan a new trip" card, there also with no trips), edit, filter by status and delete |
+| `/trips/:id/studio` | **Trip Studio**: route and logistics, daily agenda and map; the budget is its own page, in the sidebar, and the trip is edited from My trips. Each flight, stay or activity can have alternative options, compared in a side panel (optional) |
 | `/trips/:id/scenarios` | **Scenarios** (optional): complete versions of the trip compared side by side, each one exportable as a PDF |
 | `/trips/:id/calendar` | **Calendar**: day / 3-day / week / month views with drag & drop (see "Calendar: dragging and conflicts") and conflict detection. Every view opens on today if it falls within the trip, else on the trip's first day; a date in the URL is kept only inside the trip |
 | `/trips/:id/budget` | **Budget**: categories, limits, bookings, pending payments and currencies |
@@ -161,7 +161,7 @@ A journey can stop on the way (a flight with a layover), or join several cities 
   - no label repeats the title, the tab or the button that opened it, and no hint repeats its field.
 - **While a dialog is open** (`DialogService`), the page does not scroll and hides its scrollbar, padded by the same width so nothing moves. The backdrop then darkens and blurs the whole window evenly; the overlay panel has no background of its own.
 - **On phones** (below 768px), a dialog is a bottom sheet: full width, anchored to the bottom edge, up to the full height. Its actions stay at the bottom, above the safe area (`env(safe-area-inset-bottom)`). Drawers are bottom sheets too, as tall as their content.
-- **⋯ menus** (`appMenu`, `shared/menu.directive.ts`) float in a CDK overlay anchored to their trigger (the `aria-haspopup="menu"` button beside them): above everything, so no scrolling table or card clips them, below the trigger or above it when there is no room, and following it when a panel scrolls. Style them with selectors that do not depend on where they sit in the page (`.menu-pane > .menu` resets the old in-place offsets).
+- **⋯ menus** (`appMenu`, `shared/menu.directive.ts`) float in a CDK overlay anchored to their trigger (the `aria-haspopup="menu"` button beside them): above everything, so no scrolling table or card clips them, below the trigger or above it when there is no room, and following it when a panel scrolls. Style them with selectors that do not depend on where they sit in the page (`.menu-pane > .menu` resets the old in-place offsets). An open menu closes on any press outside it (caught in the capture phase, so rows and cards that stop their clicks do not hide it: on another row, an empty part of the panel, the map, a scrollbar), on scrolling the page or a panel, and when the browser tab is hidden; Escape (`appClickOutside` on the wrapper) closes it and returns the focus to its trigger. The press that closes it is not also a click on what lies underneath, except on another ⋯ button, which opens its own menu.
 
 ## Maps
 
@@ -194,8 +194,9 @@ Checked at 390×844, 360×740 and 768 px with Android Chrome emulation (touch, m
 - **Text size:** `text-size-adjust: 100%` (with its prefixes, in `styles.scss`) turns off the browser's automatic text sizing, which on Android changed text sizes while the address bar showed and hid. No font size depends on the window's height or width.
 - **Action buttons:**
   - **Main action** ("+", or "Create trip" on Home): a button marked `collapse-mobile` becomes a round floating button at the bottom right, 16px above the bottom bar, in the same place on every page. Pages leave room for it after their last content.
-  - **Secondary actions** (like the currency on Budget): on the title line, on its right. The heading is a grid: the eyebrow, then the title with those actions, then the subtitle at full width.
-  - **Hidden on phones:** links that the bottom bar already gives, like "View budget" on Scenarios.
+  - **Secondary actions**: on the title line, on its right. The heading is a grid: the eyebrow, then the title with those actions, then the subtitle at full width.
+  - **Desktop headings** carry no button for what the sidebar or a card already gives: Home and My trips create trips from the "Plan a new trip" card, Scenarios from the "New scenario" card, and Budget has "Add expense" beside the expenses' search and filters. Phones keep those floating buttons.
+  - **Budget's trip currency** is a card under "Upcoming confirmed payments" (both on phones too): "TRIP CURRENCY", "EUR · Euro" and a "Change" link like "Limits" that opens the currency dialog. On desktop that right column ends level with the chart card, the payments card (at most three payments) taking any spare height. On phones every block of the page is `--card-gap` apart, the four figures are as tall as each other, and the scenarios wrap under their label instead of being cut.
 - **Bottom bar (five entries):** Home · Map · Calendar · Budget · the user's avatar, which opens Settings directly (signing out is there). My trips, Trip Studio and Scenarios are not in it: Home leads to them. It sits above the safe area, and `.main` is padded by its height (`--bottom-bar`), so it never covers the end of a page.
 - **Home:**
   - while the current trip is under way, a "Today" card on top (`features/dashboard/today-card.component.ts`): today's plans with their times, the ones already started greyed, and the next plan: marked "Next" in the list when it is there, written below only when it is not (later than the rows shown, or on a later day). Tapping it opens the calendar's agenda on today;

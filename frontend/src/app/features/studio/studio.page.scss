@@ -14,11 +14,6 @@
   }
 }
 
-.view-toggles {
-  display: flex;
-  gap: 6px;
-}
-
 // One scrollbar per screen. Wide: the page is exactly the window's height, the
 // workspace takes what the heading leaves, and only its side panels scroll.
 // Narrower (≤1200px): the panels take their natural height and the page scrolls.
@@ -63,10 +58,6 @@
   border-right: 1px solid var(--line);
 }
 
-.workspace.hide-left {
-  grid-template-columns: minmax(0, 1fr);
-}
-
 .handle-left {
   left: var(--left-w);
 }
@@ -78,9 +69,6 @@
 @media (max-width: 1200px) {
   .handle-left {
     display: none;
-  }
-  .workspace.hide-left {
-    grid-template-columns: 1fr;
   }
   .studio.page {
     display: block;
@@ -134,10 +122,6 @@
   }
   .itinerary-panel {
     border: 0;
-  }
-  .heading-actions .secondary-button:not(.primary-flag),
-  .view-toggles {
-    display: none;
   }
 }
 

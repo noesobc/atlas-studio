@@ -17,7 +17,7 @@ import { IconComponent } from './icon.component';
       display: block;
     }
     .stay-overlap {
-      margin-bottom: 12px;
+      margin-bottom: var(--card-gap, 12px);
       display: grid;
       grid-template-columns: 18px minmax(0, 1fr);
       gap: 9px;

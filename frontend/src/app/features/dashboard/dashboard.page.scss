@@ -5,12 +5,6 @@
   animation: pageIn 0.24s ease backwards;
 }
 
-.dashboard-head {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 16px;
-}
-
 .hero-map {
   position: absolute;
   inset: 0;
@@ -474,9 +468,6 @@
   .dashboard {
     // The bottom leaves room for the floating "Create trip" button.
     padding: 18px var(--page-gutter) 96px;
-  }
-  .dashboard-head {
-    margin-bottom: 0;
   }
   .hero-trip {
     height: clamp(230px, 40svh, 290px);
