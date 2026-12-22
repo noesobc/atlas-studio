@@ -188,6 +188,14 @@ export function textWidth(text: string, bold = false): number {
 /** Kerning and rounding are not measured: keep a little room. */
 const SAFETY = 0.97;
 
+/**
+ * Lines a day's line takes in the plans column: a text wider than the column
+ * wraps (a PDF has no other way to show it whole), it is never cut.
+ */
+export function wrappedLines(text: string, bold = false): number {
+  return Math.max(1, Math.ceil(textWidth(text, bold) / (plansColumnWidth() * SAFETY)));
+}
+
 export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: ExchangeRates, options: ReportOptions): ScenarioReport {
   const { includePrices, includeUnbooked = false } = options;
   const lines = budgetLines(trip, scenario, rates);
@@ -196,7 +204,6 @@ export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: Excha
   const booked = (id: ID) => (lineFor.get(id)?.status ?? 'estimated') !== 'estimated';
   const cost = (id: ID) => lineFor.get(id)?.totalBase ?? 0;
   const summary = summarize(trip, scenario, rates);
-  const room = plansColumnWidth() * SAFETY;
 
   const placeOf = (destinationId: ID | undefined) => destinationById(scenario, destinationId)?.name ?? '';
 
@@ -210,8 +217,6 @@ export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: Excha
     return { text, booked: booked(item.id) };
   };
 
-  /** One line each, measured in points: a line longer than the column is shortened rather than wrapped. */
-  const fit = (plan: ReportPlan): ReportPlan => (textWidth(plan.text, plan.booked) > room ? { ...plan, text: shorten(plan.text, plan.booked, room) } : plan);
   /** Activities, meals and other plans show when booked, or with "Include plans not booked yet". */
   const shown = (item: ItineraryItem) => item.type === 'transport' || includeUnbooked || booked(item.id);
 
@@ -243,7 +248,7 @@ export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: Excha
         number: inTrip ? String(diffDays(trip.startDate, date) + 1) : '',
         date: formatDate(date, { weekday: 'short', day: 'numeric', month: 'short' }),
         place: day?.destinationName ?? placeOf(items.find((i) => i.destinationId)?.destinationId),
-        plans: lines.map((l) => fit(l.plan)),
+        plans: lines.map((l) => l.plan),
       },
     ];
   });
@@ -252,7 +257,7 @@ export function buildScenarioReport(trip: Trip, scenario: Scenario, rates: Excha
   // Not logistics, whatever their type (a metro pass): only the booked ones unless the export asks for all.
   const undatedItems = scenario.items.filter(isGeneralExpense).filter((i) => includeUnbooked || booked(i.id));
   const undated: ReportDay | undefined = undatedItems.length
-    ? { number: '', date: t(key('generalExpenses')), place: '', plans: undatedItems.map((i) => fit({ text: generalExpenseLabel(i), booked: booked(i.id) })) }
+    ? { number: '', date: t(key('generalExpenses')), place: '', plans: undatedItems.map((i) => ({ text: generalExpenseLabel(i), booked: booked(i.id) })) }
     : undefined;
 
   const route = routeStops(scenario).map(({ destination: d, stays: visit }): ReportStop => {
@@ -382,13 +387,6 @@ function routeStops(scenario: Scenario): { destination: Destination; stays: Stay
     .map((v, i) => ({ ...v, i }))
     .sort((a, b) => (a.start && b.start ? a.start.localeCompare(b.start) : 0) || a.order - b.order || a.i - b.i)
     .map(({ destination, stays }) => ({ destination, stays }));
-}
-
-/** Cuts a text with "…" so it fits in `width` points. */
-function shorten(text: string, bold: boolean, width: number): string {
-  const chars = [...text];
-  while (chars.length > 1 && textWidth(chars.join('') + '…', bold) > width) chars.pop();
-  return chars.join('').trimEnd() + '…';
 }
 
 /** "Amalfi Coast · Main plan" → "amalfi-coast-main-plan" (safe on every file system). */

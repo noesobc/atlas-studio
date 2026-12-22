@@ -114,9 +114,9 @@ const COMPACT_LAYOUT = {
   paddingBottom: () => 4,
 };
 
-/** The day's lines, one per journey, check-in or plan; booked ones in the app's green. */
+/** The day's lines, one per journey, check-in or plan, wrapping when longer than the column; booked ones in the app's green. */
 function plansText(day: ReportDay): Node {
-  return { stack: day.plans.map((plan): Node => (plan.booked ? { text: plan.text, bold: true, color: COLOR.tealDark, noWrap: true } : { text: plan.text, noWrap: true })), style: 'plans' };
+  return { stack: day.plans.map((plan): Node => (plan.booked ? { text: plan.text, bold: true, color: COLOR.tealDark } : { text: plan.text })), style: 'plans' };
 }
 
 function daysSection(report: ScenarioReport): Node[] {

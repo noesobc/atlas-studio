@@ -9,7 +9,7 @@ import { Language, setActiveLanguage } from '../../../core/i18n/locale';
 import '../../../core/stop-names';
 import { buildSeedTrips } from '../../../data/seed';
 import { scenarioDocument } from './scenario-pdf';
-import { buildScenarioReport, plansColumnWidth, slug, textWidth } from './scenario-report';
+import { buildScenarioReport, plansColumnWidth, slug, textWidth, wrappedLines } from './scenario-report';
 
 const SECRET = 'INTERNAL-NOTE-42';
 
@@ -192,8 +192,8 @@ describe('scenario PDF export', () => {
     const day = buildScenarioReport(trip, busy, DEFAULT_RATES, { includePrices: true }).days.find((d) => d.number === '3')!;
     expect(day.plans.map((p) => p.text)).toEqual(['07:05 Train Lisbon → Lagos', '11:20 Bus Lagos → Sagres', '14:00 Ferry Sagres → Berlengas', '18:45 Train Lagos → Faro']);
     expect('more' in day).toBe(false);
-    // Each line fits the plans column, measured in the PDF font.
-    for (const p of day.plans) expect(textWidth(p.text, p.booked)).toBeLessThanOrEqual(plansColumnWidth());
+    // Each of these fits one line of the plans column, measured in the PDF font.
+    for (const p of day.plans) expect(wrappedLines(p.text, p.booked)).toBe(1);
   });
 
   it('leaves out days with nothing to show, and keeps a check-out the morning after the trip', () => {
@@ -206,7 +206,7 @@ describe('scenario PDF export', () => {
     expect(JSON.stringify(scenarioDocument(report))).not.toMatch(/Free day/);
   });
 
-  it('measures text in the PDF font and shortens a line too long for the column', () => {
+  it('measures text in the PDF font and wraps a line too long for the column, never cutting it', () => {
     expect(textWidth('WWW')).toBeGreaterThan(textWidth('iii') * 2);
     expect(textWidth('Booked', true)).toBeGreaterThan(textWidth('Booked'));
 
@@ -215,8 +215,15 @@ describe('scenario PDF export', () => {
     const items = scenario.items.map((i) => (i.id === 'itm0-0' ? { ...i, title: long } : i));
     const day = buildScenarioReport(trip, { ...scenario, items }, DEFAULT_RATES, { includePrices: true, includeUnbooked: true }).days[0];
     const line = day.plans.find((p) => p.text.includes('remarkably'))!;
-    expect(line.text).toMatch(/^09:00 A remarkably long.*…$|^A remarkably long.*…$/);
-    expect(textWidth(line.text)).toBeLessThanOrEqual(plansColumnWidth());
+    // Whole, on as many lines as it needs.
+    expect(line.text.endsWith(long)).toBe(true);
+    expect(line.text).not.toContain('…');
+    expect(textWidth(line.text)).toBeGreaterThan(plansColumnWidth());
+    expect(wrappedLines(line.text)).toBe(2);
+    expect(wrappedLines('09:00 Short walk')).toBe(1);
+    const doc = JSON.stringify(scenarioDocument(buildScenarioReport(trip, { ...scenario, items }, DEFAULT_RATES, { includePrices: true, includeUnbooked: true })));
+    expect(doc).toContain(long);
+    expect(doc).not.toMatch(/remarkably[^"]*","noWrap":true/);
     expect(JSON.stringify(scenarioDocument(buildScenarioReport(trip, scenario, DEFAULT_RATES, { includePrices: false, includeUnbooked: true })))).not.toContain(SECRET);
   });
 

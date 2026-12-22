@@ -239,7 +239,7 @@ The PDF is a **summary**: a 20-day trip fits in two A4 pages.
 
   The general expenses row names each expense by its concept, always, with its category in brackets unless it is "Other" ("City tax (Accommodation)"; `generalExpenseLabel`).
 
-  Each line is measured in points with the font's real glyph widths (`font-metrics.ts`, generated from `public/fonts` by `scripts/font-metrics.mjs`); a line longer than the column is cut with "…". Booked plans are written in bold green, and a note under the table says so. The note and the table's last row form one unbreakable block, so the note never starts a page on its own.
+  Each line is measured in points with the font's real glyph widths (`font-metrics.ts`, generated from `public/fonts` by `scripts/font-metrics.mjs`); a line longer than the column wraps onto as many lines as it needs (`wrappedLines`), never cut: a PDF has no other way to show it whole. Booked plans are written in bold green, and a note under the table says so. The note and the table's last row form one unbreakable block, so the note never starts a page on its own.
 - **Stays**: a compact list with the name, place, dates and nights, **Booked** when it is booked, and with prices its total as the budget counts it (per night × nights × rooms, or the whole-stay price; the confirmed amount once booked).
 - **Costs**: with prices, a summary by category (booked, not booked, total) plus the price per person. The footnote explains that the total is what is booked plus what is still to book.
 - **Never included**: notes, the options a comparison didn't choose, the scenario description, and booking details (provider, confirmation code, payments).

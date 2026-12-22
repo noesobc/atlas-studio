@@ -60,7 +60,7 @@
     - day by day is logistics and what is booked: journeys, check-ins/outs and car pick-ups/drop-offs always, other plans only when booked unless "Include plans not booked yet" (off by default); empty days left out, one line per element, no cost per day; stays with their total when prices are included; the route lists each visit;
     - made in the browser with pdfmake, loaded on demand, using the fonts in `public/fonts/`;
     - never includes notes, discarded options or booking details;
-    - each line is measured with the font metrics in `font-metrics.ts` and cut with "…" if longer than the column (regenerate with `node scripts/font-metrics.mjs` if the fonts change);
+    - each line is measured with the font metrics in `font-metrics.ts` and wraps onto more lines when longer than the column (never cut) (regenerate with `node scripts/font-metrics.mjs` if the fonts change);
     - files are handed over through `FileExport`, which a Capacitor app replaces.
 - `backend/`: NestJS API (`npm run start:dev`).
   - Phase 1 done: structure, Prisma, Swagger at /api/docs and GET /api/health.
