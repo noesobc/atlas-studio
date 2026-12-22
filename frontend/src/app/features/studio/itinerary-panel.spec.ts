@@ -18,6 +18,7 @@ import { ItemFormData, ItemFormDialog } from '../planner/item-form.dialog';
 import { PlannerActions } from '../planner/planner-actions.service';
 import { RentalFormData, RentalFormDialog } from '../planner/rental-form.dialog';
 import { StayFormData, StayFormDialog } from '../planner/stay-form.dialog';
+import { TripFormData, TripFormDialog } from '../trips/trip-form.dialog';
 import { ItineraryPanelComponent } from './itinerary-panel.component';
 import { StudioState } from './studio-state';
 
@@ -28,7 +29,7 @@ vi.setConfig({ testTimeout: 60_000 });
 describe('Route & logistics and the daily agenda', () => {
   let store: AtlasStore;
   let state: StudioState;
-  let dialogData: ItemFormData | RentalFormData | StayFormData = {};
+  let dialogData: ItemFormData | RentalFormData | StayFormData | TripFormData = {};
 
   beforeEach(async () => {
     await db.closeDb();
@@ -247,6 +248,77 @@ describe('Route & logistics and the daily agenda', () => {
     form.detectChanges();
     expect((form.componentInstance as StayFormDialog).isDirty()).toBe(false);
     form.destroy();
+  });
+
+  /**
+   * Opens the calendar of a date field and reads which days can be picked around
+   * the trip (14–21 May 2027): a day before it, its first and last days, and the
+   * morning after. A field dated in another month is read there first, then May.
+   */
+  const tripCalendar = async (fixture: { detectChanges(): void; whenStable(): Promise<unknown>; nativeElement: HTMLElement }, name: string, early = '2027-05-13') => {
+    const trip = store.currentTrip()!;
+    const field = fixture.nativeElement.querySelector(`app-date-field input[name="${name}"]`)!.closest('app-date-field')!;
+    field.querySelector<HTMLButtonElement>('.open')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const pick = (date: string) => document.querySelector<HTMLButtonElement>(`.calendar-picker .picker-day[data-date="${date}"]`);
+    const state = (date: string) => (pick(date) ? !pick(date)!.disabled : 'not shown');
+    const before = state(early);
+    if (!pick(trip.startDate)) {
+      document.querySelectorAll<HTMLButtonElement>('.calendar-picker .picker-nav')[1].click();
+      fixture.detectChanges();
+    }
+    const days = { before, first: state(trip.startDate), last: state(trip.endDate), nextMorning: state('2027-05-22') };
+    // Escape closes the calendar (and only it).
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    return { name, ...days };
+  };
+
+  it('limits the calendar to the trip for stays and rentals (until the morning after), never for payment due dates', async () => {
+    const trip = store.currentTrip()!;
+    expect([trip.startDate, trip.endDate]).toEqual(['2027-05-14', '2027-05-21']);
+
+    // A stay: check-in within the trip, check-out until the morning after its last day.
+    dialogData = { stay: store.activeScenario()!.stays.find((x) => !store.reservationFor(x.id))! };
+    const stay = TestBed.createComponent(StayFormDialog);
+    stay.detectChanges();
+    expect(await tripCalendar(stay, 'checkIn')).toEqual({ name: 'checkIn', before: false, first: true, last: true, nextMorning: false });
+    expect(await tripCalendar(stay, 'checkOut')).toEqual({ name: 'checkOut', before: false, first: true, last: true, nextMorning: true });
+    // Its booking's payments are usually due before the trip: any day.
+    const stayEl = stay.nativeElement as HTMLElement;
+    stayEl.querySelector<HTMLInputElement>('app-booking-section input[name="booked"]')!.click();
+    stay.detectChanges();
+    stayEl.querySelector<HTMLButtonElement>('app-booking-section .link-button')!.click();
+    stay.detectChanges();
+    // A deposit due a month before the trip (typed in Spanish order).
+    const due = stayEl.querySelector<HTMLInputElement>('input[name="dueDate-0"]')!;
+    due.value = '14/04/2027';
+    due.dispatchEvent(new Event('input'));
+    due.dispatchEvent(new Event('blur'));
+    stay.detectChanges();
+    expect(due.value).toBe('14/04/2027');
+    expect(await tripCalendar(stay, 'dueDate-0', '2027-04-10')).toEqual({ name: 'dueDate-0', before: true, first: true, last: true, nextMorning: true });
+    stay.destroy();
+
+    // A rental: picked up within the trip, dropped off until the morning after.
+    dialogData = { destinationId: store.activeScenario()!.destinations[0].id, pickupDate: trip.startDate };
+    const rental = TestBed.createComponent(RentalFormDialog);
+    rental.detectChanges();
+    expect(await tripCalendar(rental, 'pickupDate')).toEqual({ name: 'pickupDate', before: false, first: true, last: true, nextMorning: false });
+    expect(await tripCalendar(rental, 'dropoffDate')).toEqual({ name: 'dropoffDate', before: false, first: true, last: true, nextMorning: true });
+    rental.destroy();
+
+    await TestBed.inject(TripSync).whenIdle();
+  });
+
+  it('lets the trip itself, and only it among these, take any day', async () => {
+    dialogData = { trip: store.currentTrip()! };
+    const tripForm = TestBed.createComponent(TripFormDialog);
+    tripForm.detectChanges();
+    expect(await tripCalendar(tripForm, 'startDate')).toEqual({ name: 'startDate', before: true, first: true, last: true, nextMorning: true });
+    expect(await tripCalendar(tripForm, 'endDate')).toEqual({ name: 'endDate', before: true, first: true, last: true, nextMorning: true });
+    tripForm.destroy();
   });
 
   it('shows the usual check-in and check-out times, as approximate, when a stay has none set', async () => {
